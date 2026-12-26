@@ -177,7 +177,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     </ul>
     <p class="src">Stations et horaires : Réseau urbain Naolib (GTFS du 3 décembre 2026), Nantes Métropole, Licence Ouverte 2.0. Voie, rues, eau et bâtiments : © contributeurs OpenStreetMap (licence ODbL). Hauteurs en partie estimées, lieux remarquables simplifiés ; signaux et limites de vitesse fictifs. Simulation amateur, sans lien avec Naolib ni les constructeurs. <a href="credits.html" target="_blank" style="color:var(--clair)">Crédits et sources</a></p>
   </div>
-  <p id="fluid" style="margin:10px 0 4px;font-weight:600"></p>
+  <p id="fluid" hidden style="margin:10px 0 4px;font-weight:600"></p>
   <div class="rang"><button id="son">Couper le son</button><button id="imprevus">Imprévus : oui</button><button id="eco">Économie batterie : non</button><button id="changer">Nouveau service</button><button id="fermer">Retour à la voie</button></div>
 </div></div>
 
@@ -598,7 +598,8 @@ for(const code of MONDE.fer){
 const chaussees0=[];for(const r of MONDE.rues){if(r[0]!==0||r[2])continue;const p=lire(r[3]);for(let i=1;i<p.length;i++)chaussees0.push([p[i-1],p[i],r[1]/2]);}
 function enRoute(x,z,m=.2){return voisins(x,z).some(([a,b,w])=>{if(x<Math.min(a[0],b[0])-20||x>Math.max(a[0],b[0])+20||z<Math.min(a[1],b[1])-20||z>Math.max(a[1],b[1])+20)return false;const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<w+m;});}
 /* écarte un mât qui tomberait sur la chaussée : de l'autre côté de la voie, ou plus loin */
-function mat_hors_route(ch,s,off,dec){const p=ch.pt(s,dec+off);if(!enRoute(p.x,p.z))return p;
+function distVoie(x,z){let d=99;for(const c of RESEAU){const v=c.proche(x,z,6);if(!v)continue;const q=c.pt(v.s);d=Math.min(d,Math.hypot(q.x-x,q.z-z));}return d;}
+function mat_hors_route(ch,s,off,dec){const p=ch.pt(s,dec+off);if(!enRoute(p.x,p.z)&&distVoie(p.x,p.z)>=1.35)return p;
   for(const k of[-1,1.5,-1.5,2.2,-2.2,3,-3]){const q=ch.pt(s,dec+off*k);if(enRoute(q.x,q.z))continue;
     if(RESEAU.some(c=>{const v=c.proche(q.x,q.z,4);if(!v)return false;const r=c.pt(v.s);return Math.hypot(r.x-q.x,r.z-q.z)<1.7;}))continue;return q;}
   return null;}
@@ -937,7 +938,7 @@ function gareNouvelle(chs,pos,nom){
   bande(ch,cd>0?1.47:-1.75,cd>0?1.75:-1.47,.353,0xffffff,"aire",sr-24,sr+24);
   if(quaiAjoute)bande(ch,cd>0?1.55:-4.6,cd>0?4.6:-1.55,.34,0xb1ada4,"aire",sr-28,sr+28);
   const en=(d,lat,y)=>{const p=ch.pt(sr+d,cd*lat,y);return[p.x,p.y,p.z];};
-  const nomme=(d,lat,y)=>{const t=en(d,lat,y);poser(panneau(nom,3.4,.44,"#007a45","#ffffff"),t[0],t[1],t[2],capCh(ch,sr+d)-cd*Math.PI/2,decor);};
+  const nomme=(d,lat,y)=>{const t=en(d,lat,y);if(distVoie(t[0],t[2])<1.6)return;poser(panneau(nom,3.4,.44,"#007a45","#ffffff"),t[0],t[1],t[2],capCh(ch,sr+d)-cd*Math.PI/2,decor);};
   const autreVoie=(d,lat)=>{const p=ch.pt(sr+d,cd*lat);return RESEAU.some(c=>{if(c===ch)return false;const r=c.proche(p.x,p.z,1.7);return !!r;});};
   const mats=(ds,lat,h,col,e)=>{for(const d of ds){if(autreVoie(d,lat))continue;poutre(en(d,lat,.34),en(d,lat,h),e,col);}};
   const gardeCorps=lat=>{for(let d=-22;d<22;d+=2){if((d>-16&&d<-6)||(d>5&&d<15))continue;const a=en(d,lat,.34),b=en(d+2,lat,.34);
@@ -1188,7 +1189,7 @@ const LOIRE=(function(){
     troncs.push({p:V(q[0],h/2,q[1]),w:.3,h,l:.3,c:0x6a5440});couronnes.push([q[0],h+w*.7,q[1],w]);
     houppiers.push({p:V(q[0],h+w*.62,q[1]),w,h:w*.86,l:w,r:hasard()*6,c:verts[hasard()*5|0]});
     for(let k=0;k<2;k++)houppiers.push({p:V(q[0]+(hasard()-.5)*w*1.1,h+w*(.35+hasard()*.5),q[1]+(hasard()-.5)*w*1.1),w:w*.62,h:w*.55,l:w*.62,r:hasard()*6,c:verts[hasard()*5|0]});};
-  const buissons=[],buisson=(u,v,r,c)=>{const q=W(u,v);buissons.push({p:V(q[0],r*.55,q[1]),w:r,h:r*.75,l:r,r:hasard()*6,c});};
+  const buissons=[],buisson=(u,v,r,c)=>{const q=W(u,v);if(distVoie(q[0],q[1])<r+1.25){hasard();return;}buissons.push({p:V(q[0],r*.55,q[1]),w:r,h:r*.75,l:r,r:hasard()*6,c});};
 
   /* ---- voitures et car garés ---- */
   const caisses=[],vitres=[],toits=[],roues=[];
@@ -1501,7 +1502,7 @@ function inst(geo,liste,m){
   const arbre=(x,z)=>{
     if(dansTranchee(x,z,2))return;
     const k=Math.floor(x/300)+","+Math.floor(z/300);let c=cases.get(k);if(!c)cases.set(k,c={t:[],f:[],x:(Math.floor(x/300)+.5)*300,z:(Math.floor(z/300)+.5)*300});
-    const h=2.4+alea()*1.8,w=1.7+alea()*1.4;
+    let h=2.4+alea()*1.8,w=1.7+alea()*1.4;const dv=distVoie(x,z);if(dv<2.4){alea();return;}w=Math.min(w,dv-1.25);
     c.t.push({p:V(x,h/2,z),w:.3,h,l:.3,c:0x6a5440});couronnes.push([x,h+w*.7,z,w]);
     c.f.push({p:V(x,h+w*.7,z),w,h:w*1.1,l:w,r:alea()*3,c:[0x4f7a45,0x668b4a,0x3f6b41,0x77934c][alea()*4|0]});
   };
@@ -2703,15 +2704,20 @@ addEventListener("keyup",e=>{if(e.key===" "&&!menuClavier())e.preventDefault();}
 /* ---------- place des informations ---------- */
 const avisV=new THREE.Vector3();
 function placerAvis(){
-  let y=$("bas").getBoundingClientRect().top;
+  let y=$("bas").getBoundingClientRect().top,dx=0,vu=true;
   if(innerWidth>=1000&&document.body.classList.contains("cabine")&&cab.visible){
-    /* bord supérieur du tableau de bord de la rame choisie, tel qu'il apparaît à l'écran */
+    /* ordinateur : accrochées au milieu du bord supérieur du tableau de bord, elles restent avec lui quand on tourne la tête */
     camera.updateMatrixWorld();cab.updateMatrixWorld(true);
+    let haut=Infinity;
     poste.traverseVisible(m=>{const g=m.geometry&&m.geometry.parameters;if(!g||!(g.outerRadius>=.9)||!(g.thetaLength>1.5))return;
-      avisV.set(0,g.outerRadius,0);m.localToWorld(avisV).project(camera);const h=(1-avisV.y)/2*innerHeight;if(h>0)y=Math.min(y,h);});
+      avisV.set(0,g.outerRadius,0);m.localToWorld(avisV).applyMatrix4(camera.matrixWorldInverse);if(avisV.z>-.1){if(haut===Infinity)vu=false;return;}
+      avisV.applyMatrix4(camera.projectionMatrix);const h=(1-avisV.y)/2*innerHeight;if(h<haut){haut=h;dx=avisV.x*innerWidth/2;vu=true;}});
+    if(haut<y)y=haut;
   }
-  const b=Math.round(Math.min(innerHeight*.72,innerHeight-y+6))+"px";
-  if($("avis").style.bottom!==b)$("avis").style.bottom=b;
+  const a=$("avis"),b=Math.round(Math.max(0,Math.min(innerHeight-90,innerHeight-y+6)))+"px",t=dx?"translateX("+Math.round(dx)+"px)":"",v=vu?"":"hidden";
+  if(a.style.bottom!==b)a.style.bottom=b;
+  if(a.style.transform!==t)a.style.transform=t;
+  if(a.style.visibility!==v)a.style.visibility=v;
 }
 setInterval(placerAvis,200);addEventListener("resize",placerAvis);
 
@@ -3548,6 +3554,9 @@ function creerSignaux(){
       trouve:for(const ds of[0,-2,-4,-6,-8,-11,-14,-18,-22,-28,-35,-45,-60,-80,2,4,7])for(const l of[1,.82,1.35,1.7,2.3,3,3.7,4.5,5.5,6.5].flatMap(k=>[lat*k,-lat*k])){
         const s2=s+ds;if(ch===aller&&gare.some(m=>m>s2-2&&m<s))continue;
         const q=ch.pt(s2,l);if(surRoute(q.x,q.z)||hauteurBati(q.x,q.z)||surVoie(q.x,q.z))continue;p=q;s=s2;break trouve;}}
+    if(distVoie(p.x,p.z)<2.15){
+      cote:for(const strict of[true,false])for(const ds of[0,-3,3,-6,6,-10,10,-15,15,-22])for(const l of[2.3,-2.3,2.8,-2.8,3.5,-3.5,4.4,-4.4,5.5,-5.5,7,-7]){
+        const q=ch.pt(s+ds,l);if(distVoie(q.x,q.z)<2.15||hauteurBati(q.x,q.z)||(strict&&surRoute(q.x,q.z)))continue;p=q;break cote;}}
     return Object.assign({s,x:p.x,z:p.z,stop:true,losange:false,occupe:false,demande:false,bloque:0,t:0},signe(ch,s),o);};
   const notres=[],enFace=[];
   for(const c of carrefours){
@@ -4387,7 +4396,7 @@ function demarrer(d){
     for(const o of rame.vantaux){const ouv=o.c===cote[E.k]?E.ouv:0;o.v.position.z=o.z+o.f*(o.g||.62)*ouv;o.v.position.x=o.c*(1.19+Math.min(1,ouv*5)*.08);}
     placer(rame,E.s,aller);placer(croise,sCroise,retour);animerRetros(dt);
     rame.groupe.updateMatrixWorld(true);
-    son.maj(enPause());cadrer();if(enService&&!enPause())amb.horloge(dt*mult);amb.maj(dt);trierZones(camera.position.y);hud();rendu.render(scene,camera);
+    son.maj(enPause());cadrer();if(enService&&!enPause())amb.horloge(dt*mult);amb.maj(dt);trierZones(camera.position.y);hud();rendu.render(scene,camera);if(enService&&document.body.classList.contains("cabine"))placerAvis();
     requestAnimationFrame(boucle);
   })(prec);
   window.__jeu={choisirTrajet,get trajet(){return nord+"|"+ouest+"|"+sens},trier(){camera.updateProjectionMatrix();trierZones(camera.position.y)},get sens(){return sens},get cibleGare(){return cibleGare},get Q(){return Q},TABLES,changerCabine,get LONGUEUR(){return LONG},get sStopActuel(){return sStop},get nomsActuels(){return noms},get signauxTram(){return sigTram},choisirRame,get rame(){return rame},get croise(){return croise},get panne(){return panne},rameSuivante,FLOTTE,cab,amb,son,E,pas,partir,marque,sStop,signaux,touches,evt,bord,trafic,camera,set vue(v){vue=v;majVue()},LONG,sCroise:()=>sCroise,rendu};
@@ -4460,7 +4469,7 @@ function bilan(){
   return t.n?{score:Math.floor(100*t.bons/t.n),images:Math.round(1000*t.n/t.ms),qualite:qualite().nom,secondes:mesure.minute.length}:null;
 }
 function afficherScore(){
-  const b=bilan();$("fluid").textContent=b&&b.secondes>=5?"Fluidité sur ce téléphone : "+b.score+" % · "+b.images+" images/s · qualité "+b.qualite:"Fluidité : conduisez quelques secondes pour obtenir le score.";
+  const b=bilan();$("fluid").hidden=location.protocol!=="file:";$("fluid").textContent=b&&b.secondes>=5?"Fluidité sur ce téléphone : "+b.score+" % · "+b.images+" images/s · qualité "+b.qualite:"Fluidité : conduisez quelques secondes pour obtenir le score.";
 }
 $("aide").addEventListener("click",afficherScore);
 $("eco").onclick=()=>{eco=!eco;try{localStorage.setItem("tram-eco",eco?"1":"0");}catch(e){}mesure.minute=[];appliquerQualite();};
