@@ -2414,7 +2414,7 @@ const miroirs=[retroviseur(-31,.27,.2,.13,retro.g,true),retroviseur(31,.25,.14,.
 const ZOOMS={
   debout:[[96,0,-.33,0],[104,0,-.1,0],[110,-.05,-.06,0,.08]],
   couche:[[76,0,-.31,0],[82,0,-.27,-.06],[90,-.15,-.19,-.07,.07]],
-  large:[[76,0,-.31,0],[84,0,-.27,-.03],[92,-.2,-.15,0,.08]]},NOMS_ZOOM=["actuel","A","B"];
+  large:[[76,0,-.31,0],[84,0,-.27,-.03],[92,0,0,0,0]]},NOMS_ZOOM=["actuel","A","B"];
 let zoom=2;try{const z=localStorage.getItem("tram-zoom");if(z!==null)zoom=+z;}catch(e){}
 if(!ZOOMS.debout[zoom])zoom=2;
 function format(){return innerWidth<innerHeight?"debout":innerHeight<=500?"couche":"large";}
