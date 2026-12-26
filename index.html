@@ -667,13 +667,14 @@ MONDE.bat.forEach(([h,st,code],n)=>{
   if(a<260&&h<9)comble(r,h,h+2.2,2.6,toit);else surfacePlane("plat",[r],h,toit);
 });
 /* texte peint sur un panneau */
-function panneau(txt,w,h,fond,encre){
+const DOS_PANNEAU=new THREE.MeshBasicMaterial({color:0x6b7176});
+function panneau(txt,w,h,fond,encre,dosUni){
   const c=document.createElement("canvas");c.width=512;c.height=Math.round(512*h/w);const x=c.getContext("2d");
   if(fond){x.fillStyle=fond;x.fillRect(0,0,c.width,c.height);}x.fillStyle=encre;x.textAlign="center";x.textBaseline="middle";
   let t=c.height*.72;do{x.font="700 "+t+"px 'Barlow Condensed',Arial";t-=2}while(x.measureText(txt).width>490&&t>10);
   x.fillText(txt,256,c.height/2);
   /* deux faces dos à dos : le texte reste à l'endroit des deux côtés */
-  const g=new THREE.PlaneGeometry(w,h),ma=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:!fond}),av=new THREE.Mesh(g,ma),ar=new THREE.Mesh(g,ma);
+  const g=new THREE.PlaneGeometry(w,h),ma=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:!fond}),av=new THREE.Mesh(g,ma),ar=new THREE.Mesh(g,dosUni?DOS_PANNEAU:ma);
   ar.rotation.y=Math.PI;av.add(ar);return av;
 }
 function poser(obj,x,y,z,yaw,parent=scene){obj.position.set(x,y,z);obj.rotation.y=yaw;parent.add(obj);return obj;}
@@ -816,7 +817,7 @@ LIGNE.stops.forEach((st,k)=>{
   poser(new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:losange,transparent:true,side:THREE.DoubleSide})),l.x,3.35,l.z,cap(tang(s+20)),decor);
   /* repère d'arrêt de l'avant */
   const r=new THREE.Group();r.position.copy(point(marque(k),VOIE+cd*1.7));r.rotation.y=cap(tang(marque(k)));
-  boite(r,.08,2,.08,0,1.3,0,0x222222);const h=panneau("STOP",.8,.45,"#ffc14d","#111111");h.position.y=2.4;r.add(h);decor.add(r);
+  boite(r,.08,2,.08,0,1.3,0,0x222222);const h=panneau("STOP",.8,.45,"#ffc14d","#111111",true);h.position.y=2.4;r.add(h);decor.add(r);
   const file=[];
   for(let i=0;i<13;i++){const p=personne(),ds=-20+alea()*40;p.position.copy(point(s+ds,VOIE+cd*(o+.3+alea()*.9),.34));p.rotation.y=alea()*6;p.userData.ds=p.position.clone();foule.add(p);file.push(p);}
   attentes.push(file);
@@ -850,7 +851,7 @@ const TABLES={1:{aller,retour,sStop,cote,st:MONDE.st,stops:LIGNE.stops,attentes}
     if(quaiAjoute){bande(retour,cd>0?1.55:-4.6,cd>0?4.6:-1.55,.34,0xb1ada4,"aire",sr-28,sr+28);for(const d of[-10,11])abri(retour,sr+d,cd,o,nom,decor,false);}
     const m=sr+DEMI,cap2=s=>cap(retour.pt(s+1.5).sub(retour.pt(s-1.5)).normalize());
     const r=new THREE.Group();r.position.copy(retour.pt(m,cd*1.7));r.rotation.y=cap2(m);
-    boite(r,.08,2,.08,0,1.3,0,0x222222);const h=panneau("STOP",.8,.45,"#ffc14d","#111111");h.position.y=2.4;r.add(h);decor.add(r);
+    boite(r,.08,2,.08,0,1.3,0,0x222222);const h=panneau("STOP",.8,.45,"#ffc14d","#111111",true);h.position.y=2.4;r.add(h);decor.add(r);
     const l=retour.pt(sr+20,cd*(o+1.2));poutre([l.x,.34,l.z],[l.x,3,l.z],.09,0x23302c);
     poser(new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:losange,transparent:true,side:THREE.DoubleSide})),l.x,3.35,l.z,cap2(sr+20),decor);
     const file=[];
@@ -863,8 +864,8 @@ const TABLES={1:{aller,retour,sStop,cote,st:MONDE.st,stops:LIGNE.stops,attentes}
 {const s=aller.proche(REPERE_GARE[0],REPERE_GARE[1],40).s,g=new THREE.Group(),q=aller.pt(s,1.9);
   g.position.copy(q);g.rotation.y=cap(aller.pt(s+1.5).sub(aller.pt(s-1.5)).normalize());
   boite(g,.09,2.6,.09,0,1.3,0,0x222222);
-  const a=panneau("STOP",.9,.5,"#ffffff","#c0262d");a.position.y=2.85;g.add(a);
-  const b=panneau("CHANGEMENT DE CABINE",2.2,.34,"#ffc14d","#111111");b.position.y=2.35;g.add(b);
+  const a=panneau("STOP",.9,.5,"#ffffff","#c0262d",true);a.position.y=2.85;g.add(a);
+  const b=panneau("CHANGEMENT DE CABINE",2.2,.34,"#ffc14d","#111111",true);b.position.y=2.35;g.add(b);
   scene.add(g);decors.push({g,c:q,R:600});}
 
 await souffle(42,'Branches Beaujoire et Mitterrand…');
@@ -982,7 +983,7 @@ function gareNouvelle(chs,pos,nom){
   const l=en(20,o+1.2,.34);poutre(l,[l[0],3,l[2]],.09,0x23302c);
   poser(new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:losange,transparent:true,side:THREE.DoubleSide})),l[0],3.35,l[2],capCh(ch,sr+20),decor);
   const r=new THREE.Group();r.position.copy(ch.pt(sr+DEMI,cd*1.7));r.rotation.y=capCh(ch,sr+DEMI);
-  boite(r,.08,2,.08,0,1.3,0,0x222222);const h=panneau("STOP",.8,.45,"#ffc14d","#111111");h.position.y=2.4;r.add(h);decor.add(r);
+  boite(r,.08,2,.08,0,1.3,0,0x222222);const h=panneau("STOP",.8,.45,"#ffc14d","#111111",true);h.position.y=2.4;r.add(h);decor.add(r);
   const file=[];
   for(let i=0;i<13;i++){const p=habitant(),ds=-20+Math.random()*40,q=ch.pt(sr+ds,cd*(o+.3+Math.random()*.9),.34);p.position.copy(q);p.rotation.y=Math.random()*6;p.userData.ds=q.clone();foule.add(p);file.push(p);}
   TOUTES_FILES.push(file);
@@ -993,8 +994,8 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
 {const ch=BR.tA,s=ch.proche(RES.gare[0],RES.gare[1],40).s,g=new THREE.Group(),q=ch.pt(s,1.9);
   g.position.copy(q);g.rotation.y=capCh(ch,s);
   boite(g,.09,2.6,.09,0,1.3,0,0x222222);
-  const a=panneau("STOP",.9,.5,"#ffffff","#c0262d");a.position.y=2.85;g.add(a);
-  const b=panneau("CHANGEMENT DE CABINE",2.2,.34,"#ffc14d","#111111");b.position.y=2.35;g.add(b);
+  const a=panneau("STOP",.9,.5,"#ffffff","#c0262d",true);a.position.y=2.85;g.add(a);
+  const b=panneau("CHANGEMENT DE CABINE",2.2,.34,"#ffc14d","#111111",true);b.position.y=2.35;g.add(b);
   scene.add(g);decors.push({g,c:q,R:600});}
 
 /* ---------- haies taillées, parkings, terrains de sport et stade de la Beaujoire ---------- */
@@ -2994,9 +2995,9 @@ evt=(()=>{
       return new THREE.Mesh(new THREE.CircleGeometry(.48,32),new THREE.MeshBasicMaterial({map:t}));};
     const panneauSur=(s,obj,y,sous)=>{const lat=degage(s,2.2*c)?2.2:1.8,h=pose(s,lat);boite(h,.08,y,.08,0,y/2,0,0x55595d);obj.position.set(0,y,.06);h.add(obj);
       if(sous){sous.position.set(0,y-.75,.06);h.add(sous);}};
-    panneauSur(ev.s-28,panneau("TRAVAUX",1.5,.42,"#ffd21f","#111111"),2.3);
-    panneauSur(ev.s-4,rond("15"),2.75,panneau("15 km/h",1.1,.34,"#ffd21f","#111111"));
-    panneauSur(ev.s+ev.L+4,rond("//",true),2.4,panneau("FIN",.8,.34,"#ffffff","#111111"));
+    panneauSur(ev.s-28,panneau("TRAVAUX",1.5,.42,"#ffd21f","#111111",true),2.3);
+    panneauSur(ev.s-4,rond("15"),2.75,panneau("15 km/h",1.1,.34,"#ffd21f","#111111",true));
+    panneauSur(ev.s+ev.L+4,rond("//",true),2.4,panneau("FIN",.8,.34,"#ffffff","#111111",true));
   }
   function manif(ev){
     const g=ev.g=groupe(ev.s),c=ev.cote=dehors(ev.s+8),N=84;
