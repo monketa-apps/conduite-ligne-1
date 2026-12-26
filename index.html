@@ -171,7 +171,7 @@ dialog{box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:no
       <li>Ouvrez les portes, attendez les voyageurs, refermez, repartez.</li>
       <li>Au terminus Jamet ou François Mitterrand : avancez jusqu'à l'arrière-gare, changez de cabine, puis repartez dans l'autre sens par l'autre voie.</li>
       <li>Un signal à chaque traversée de route et à l'entrée de la voie unique. Barre horizontale : arrêt. Barre verticale : passez. Losange orange : votre rame est détectée. « ! » bleu clignotant : la barre verticale arrive dans quelques secondes. Losange sans « ! » : préparez-vous à vous arrêter.</li>
-      <li>Clavier : ↑ traction, ↓ frein, Espace frein d'urgence, A pilote auto / conduire, Z portes, E gong, R vue.</li>
+      <li>Clavier : ↑ traction, ↓ frein, Espace frein d'urgence, A pilote auto / conduire, Z portes, E gong, R vue, Échap aide.</li>
       <li>Des imprévus surviennent en route (piéton, voiture, travaux, rame en panne, manifestation) : suivez le bandeau jaune. Le gong fait dégager piétons et voitures.</li>
       <li>Le son démarre dès que vous touchez l'écran. Sur iPhone, désactivez le mode silencieux.</li>
       <li>En vue suivi, glissez pour tourner autour de la rame ; en vue conducteur, pour tourner la tête.</li>
@@ -2695,11 +2695,11 @@ const enPause=()=>$("panneau").open||$("flotte").open;
 addEventListener("keydown",e=>{
   if(enPause()||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key.toLowerCase(),fleche=k==="arrowup"||k==="arrowdown";
-  if(!fleche&&![" ","a","z","e","r"].includes(k))return;
+  if(!fleche&&![" ","a","z","e","r","escape"].includes(k))return;
   e.preventDefault();
   if(fleche){if(E.auto)commandes(false);E.urg=false;E.cmd=Math.max(-1,Math.min(1,Math.round((E.cmd+(k==="arrowup"?.2:-.2))*5)/5));$("levier").value=Math.round(E.cmd*100);return;}
   if(e.repeat)return;
-  if(k===" ")$("urg").click();else if(k==="a")$("auto").click();else if(k==="z")ouvrir();else if(k==="e"){son.gong();evt.gong();}else changerVue();
+  if(k===" ")$("urg").click();else if(k==="a")$("auto").click();else if(k==="z")ouvrir();else if(k==="e"){son.gong();evt.gong();}else if(k==="escape")$("aide").click();else changerVue();
 });
 /* Firefox actionne le bouton qui a le focus au relâchement d'Espace */
 addEventListener("keyup",e=>{if(e.key===" "&&!enPause())e.preventDefault();});
