@@ -3127,7 +3127,8 @@ evt=(()=>{
 
   /* --- les objets de chaque imprévu --- */
   function voiture(ev){
-    ev.cote=dehors(ev.s);const g=ev.g=groupe(ev.s),v=ev.objet=new THREE.Group();v.rotation.y=-Math.PI/2*ev.cote+.12;g.add(v);
+    const g=ev.g=groupe(ev.s),v=ev.objet=new THREE.Group();v.rotation.y=Math.atan2(-ev.dir[0],-ev.dir[1])-g.rotation.y;g.add(v);
+    ev.avant=[-Math.sin(v.rotation.y),-Math.cos(v.rotation.y)];ev.cote=ev.avant[0]<0?-1:1;
     const c=[0xc0392b,0x2b5fa8,0xe8e8e6,0x6d7278,0xd9a22b][Math.random()*5|0];
     boite(v,1.78,.52,4.1,0,.72,0,c);boite(v,1.66,.52,2.1,0,1.24,.25,VITRE);boite(v,1.7,.08,1.7,0,1.53,.3,c);
     for(const x of[-.82,.82])for(const z of[-.55,.3,1.15])boite(v,.06,.5,.09,x,1.24,z,c);
@@ -3139,7 +3140,7 @@ evt=(()=>{
   }
   function partirDeLaVoie(ev){
     ev.depart=true;ev.x=0;ev.vit=.4;
-    const c=point(ev.s,VOIE),q=point(ev.s,VOIE+ev.cote),l=Math.hypot(q.x-c.x,q.z-c.z)||1,ux=(q.x-c.x)/l,uz=(q.z-c.z)/l;
+    const c=point(ev.s,VOIE),[ux,uz]=ev.dir;
     const voie=trafic.sortie(c.x,c.z,ux,uz);if(!voie)return;       // pas de chaussée de ce côté : elle se dégage tout droit
     const r=ev.g.rotation.y+ev.objet.rotation.y,hx=-Math.sin(r),hz=-Math.cos(r);
     ev.g.rotation.y=r;ev.objet.rotation.y=0;
@@ -3216,26 +3217,68 @@ evt=(()=>{
   /* --- répartition sur le parcours --- */
   function creer(type,s,extra){return Object.assign({type,s,t:0,etat:"prevu",cote:Math.random()<.5?1:-1,L:Math.round(hasard(90,130))},extra);}
   function jeter(ev){if(ev.hote)trafic.retirerInvite(ev.hote);if(ev.g){scene.remove(ev.g);ev.g=null;}if(ev.type==="panne")panne.groupe.visible=false;}
+  /* un endroit de plain-pied, avec de la place des deux côtés pour arriver et repartir */
+  const plat=s=>{const p=point(s);return Math.abs(relief(p.x,p.z))<.3&&!dansTalus(p.x,p.z,5)&&!(unique&&s>unique.a-150&&s<unique.b+150);};
+  const enTravers=(s,x,z)=>{const t=tang(s),l=Math.hypot(x,z)||1;return Math.abs(t.x*x+t.z*z)/l<.85;};
+  /* la chaussée dessinée : une voiture ne tombe que là où l'on voit une rue de part et d'autre de la voie */
+  let chaussees=null;
+  function surRue(x,z,s){
+    if(!chaussees){chaussees=[];for(const r of MONDE.rues){if(r[0]!==0)continue;const p=lire(r[3]);for(let i=1;i<p.length;i++)chaussees.push([p[i-1][0],p[i-1][1],p[i][0],p[i][1],r[1]/2+.8]);}}
+    return chaussees.some(([ax,az,bx,bz,l])=>{if(x<Math.min(ax,bx)-l||x>Math.max(ax,bx)+l||z<Math.min(az,bz)-l||z>Math.max(az,bz)+l)return false;
+      const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-ax-t*dx,z-az-t*dz)<l&&(s===undefined||enTravers(s,dx/(Math.hypot(dx,dz)||1),dz/(Math.hypot(dx,dz)||1)));});
+  }
+  /* les rues (avec circulation) qui croisent la voie que l'on suit */
+  function rues(){
+    const l=[];
+    for(const c of trafic.traversees()){
+      const sur=[];for(const[x,z]of c.pts){const r=aller.proche(x,z,3.3);if(r)sur.push(r.s);}
+      if(!sur.length||c.pts.length<2)continue;
+      const s=(Math.min(...sur)+Math.max(...sur))/2,a=c.pts[0],b=c.pts[c.pts.length-1],n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dir=[(b[0]-a[0])/n,(b[1]-a[1])/n];
+      const m=point(s);
+      if(plat(s)&&enTravers(s,dir[0],dir[1])&&[-9,-4.5,0,4.5,9].every(d=>surRue(m.x+dir[0]*d,m.z+dir[1]*d,d?undefined:s)))l.push({s,dir});
+    }
+    return l;
+  }
+  /* les passages piétons : ces mêmes rues, et les chemins qui traversent les voies */
+  function passages(){
+    const l=rues().map(r=>r.s);
+    for(const r of MONDE.rues){if(r[0]!==1||r[2])continue;const p=lire(r[3]);
+      for(let i=1;i<p.length;i++){const[ax,az]=p[i-1],[bx,bz]=p[i],n=Math.hypot(bx-ax,bz-az);if(!n||!aller.proche((ax+bx)/2,(az+bz)/2,n/2+2))continue;
+        for(let d=0;d<=n;d+=1){const v=aller.proche(ax+(bx-ax)*d/n,az+(bz-az)*d/n,.8);if(!v)continue;if(plat(v.s)&&enTravers(v.s,bx-ax,bz-az))l.push(v.s);break;}}}
+    return l.filter(s=>degage(s,4.6)&&degage(s,-4.6)&&degage(s,2.6)&&degage(s,-2.6));
+  }
+  const auHasard=l=>l[Math.random()*l.length|0];
   function reset(k){
     liste.forEach(jeter);liste=[];if(!actifs)return;
-    const creux=[];
+    const voitures=rues(),pietons=passages(),creux=[];
     for(let j=k;j<dernier;j++){
-      const a=sStop[j]+DEMI+135,b=sStop[j+1]-125;if(b<a+10)continue;
-      const s=hasard(a,b),p=point(s);
-      if(unique&&s>unique.a-150&&s<unique.b+150)continue;
-      if(Math.abs(relief(p.x,p.z))>.3||relief(point(s+90).x,point(s+90).z)<-.3)continue;
-      creux.push({j,a,b,s});
+      const de=sStop[j]+DEMI,vers=sStop[j+1],ici={j};
+      const a=de+135,b=vers-125;
+      if(b>=a+10){const s=hasard(a,b),p=point(s);
+        if(!(unique&&s>unique.a-150&&s<unique.b+150)&&Math.abs(relief(p.x,p.z))<=.3&&relief(point(s+90).x,point(s+90).z)>=-.3)Object.assign(ici,{a,b,s});}
+      const v=voitures.filter(x=>x.s>de+80&&x.s<vers-50),w=pietons.filter(x=>x>de+60&&x<vers-40);
+      if(v.length)ici.voiture=auHasard(v);
+      if(w.length)ici.pieton=auHasard(w);
+      /* la manifestation : uniquement entre Gare Nord et Médiathèque */
+      const ma=de+50,mb=vers-45;
+      if(mb>ma){const s=hasard(ma,mb);if(entre(s,"Gare Nord","Médiathèque")&&entre(s+17,"Gare Nord","Médiathèque")&&plat(s))ici.manif=s;}
+      creux.push(ici);
     }
-    const sacs=["pieton","travaux","voiture","panne","pieton","travaux","voiture"].sort(()=>Math.random()-.5);
-    const centre=creux.filter(c=>entre(c.s,"Manufacture","Chantiers Navals",60));
-    const pris=new Set();
-    if(centre.length){const c=centre[Math.random()*centre.length|0];liste.push(creer("manif",c.s));pris.add(c.j);}
+    const pris=new Set(),centre=creux.filter(c=>c.manif!==undefined);
+    if(centre.length){const c=auHasard(centre);liste.push(creer("manif",c.manif));pris.add(c.j);}
     /* un imprévu dès les premières stations, puis environ un intervalle sur trois */
-    const reste=creux.filter(c=>!pris.has(c.j)),voulu=Math.min(sacs.length,Math.max(1,Math.round(creux.length*.4)));
+    const possible=(c,t)=>t==="voiture"?!!c.voiture:t==="pieton"?c.pieton!==undefined:c.s!==undefined;
+    const reste=creux.filter(c=>!pris.has(c.j)&&["voiture","pieton","travaux"].some(t=>possible(c,t)));
+    const sacs=["pieton","travaux","voiture","panne","pieton","travaux","voiture"].sort(()=>Math.random()-.5),voulu=Math.min(sacs.length,Math.max(1,Math.round(creux.length*.4)));
     const choisis=reste.length?[reste.shift()]:[];
     reste.sort(()=>Math.random()-.5);
     for(const c of reste){if(choisis.length>=voulu)break;if(choisis.every(d=>Math.abs(d.j-c.j)>1))choisis.push(c);}
-    choisis.forEach((c,i)=>{const type=sacs[i%sacs.length];const s=type==="travaux"?Math.min(c.s,c.b-60):c.s;liste.push(creer(type,Math.max(c.a,s)));});
+    choisis.forEach((c,i)=>{
+      let n=sacs.findIndex(t=>possible(c,t));if(n<0)return;const type=sacs.splice(n,1)[0];
+      if(type==="voiture")liste.push(creer(type,c.voiture.s,{dir:c.voiture.dir}));
+      else if(type==="pieton")liste.push(creer(type,c.pieton));
+      else liste.push(creer(type,Math.max(c.a,type==="travaux"?Math.min(c.s,c.b-60):c.s)));
+    });
     liste.sort((a,b)=>a.s-b.s);
   }
 
@@ -3290,8 +3333,8 @@ evt=(()=>{
           const c=point(ev.s,VOIE),q=ev.g.position,h=ev.hote;
           if(h.phase!=="attend"&&(h.fini||h.phase==="roule"||Math.hypot(q.x-c.x,q.z-c.z)>3.7)){ev.libre=true;fin(ev,"Voie dégagée");}
           else if(!ev.choc&&d<0&&d>-3&&E.v>.3)choc(ev,"Voiture heurtée");
-        }else{ev.vit=Math.min(6,ev.vit+2.2*dt);ev.x+=ev.vit*dt;ev.objet.position.x=ev.cote*ev.x;
-          if(ev.x>7){ev.g.visible=false;ev.libre=true;fin(ev,"Voie dégagée");}else if(!ev.choc&&d<0&&d>-3&&E.v>.3&&ev.x<3.5)choc(ev,"Voiture heurtée");}
+        }else{ev.vit=Math.min(6,ev.vit+2.2*dt);ev.x+=ev.vit*dt;ev.objet.position.set(ev.avant[0]*ev.x,0,ev.avant[1]*ev.x);
+          if(ev.x*Math.abs(ev.avant[0])>6){ev.g.visible=false;ev.libre=true;fin(ev,"Voie dégagée");}else if(!ev.choc&&d<0&&d>-3&&E.v>.3&&ev.x<3.5)choc(ev,"Voiture heurtée");}
       }else if(ev.type==="travaux"){
         for(const f of ev.feux)f.visible=allume;
         for(const w of ev.ouvriers)w.w.rotation.x=Math.max(0,Math.sin(ev.t*3+w.phase))*.22;
@@ -3343,6 +3386,7 @@ evt=(()=>{
   bouton2();
   return{reset(k){reset(k);affiche="?";bandeau();},maj,gong,limite,obstacle,
     devant:()=>{for(const ev of liste)if(ev.type==="panne"&&ev.libre&&ev.etat!=="fini"){const d=ev.s-E.s;if(d>-3&&d<200)return{d,v:ev.v};}return null;},
+    voitureEn:s=>liste.some(e=>e.type==="voiture"&&e.etat==="actif"&&!e.libre&&Math.abs(s-e.s)<9),
     panneEn:s=>liste.some(e=>e.type==="panne"&&e.etat!=="fini"&&s>e.s-8&&s<e.s+LRAME+8),
     urgence:()=>{const e=obstacle();return e!==null&&e<130;},
     liste:()=>liste.map(ev=>({type:ev.type,s:Math.round(ev.s),etat:ev.etat,choc:!!ev.choc})),
@@ -3570,7 +3614,7 @@ const trafic=await(async()=>{
     return dans2(sr,sCroise,Math.max(Q.v,4),0,true);
   }
   function alerte(c){
-    return demande(c.sa)||demandeEnFace(c.sr)||panne.groupe.visible&&c.sa!==null&&evt.panneEn(c.sa);
+    return demande(c.sa)||demandeEnFace(c.sr)||panne.groupe.visible&&c.sa!==null&&evt.panneEn(c.sa)||c.sa!==null&&!!evt&&evt.voitureEn(c.sa);
   }
   let battement=0;
   function regler(dt){
