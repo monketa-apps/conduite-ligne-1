@@ -51,6 +51,9 @@ dialog{box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:no
 #amb .choix{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
 #amb .choix button{min-width:0;padding:6px 2px;font-size:13px}
 #amb .choix.bas{grid-template-columns:2fr 1fr;margin:0}
+#zoom{position:fixed;right:8px;top:82px;z-index:3;display:none;min-height:32px;padding:4px 10px;font-size:12px;background:rgba(13,22,20,.75)}
+.cabine #zoom{display:block}
+.cabine #amb{top:122px;max-height:calc(100% - 130px)}
 .cabine #amb-ouvrir{top:46px;min-height:32px;padding:4px 10px;font-size:12px;background:rgba(13,22,20,.7)}
 .cabine #amb{top:84px;max-height:calc(100% - 92px)}
 #alerte{position:fixed;left:8px;top:84px;max-width:calc(100% - 132px);box-sizing:border-box;display:none;align-items:center;gap:8px;background:#ffc21f;color:#17191b;border-radius:12px;padding:7px 10px;font:700 15px/1.25 var(--f);z-index:3}
@@ -134,6 +137,7 @@ dialog{box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:no
   <div class="nav"><button id="retour">‹ Retour</button><button id="reprendre">Reprendre le service en cours</button></div>
 </div></dialog>
 <button id="amb-ouvrir" aria-controls="amb">Ambiance</button>
+<button id="zoom">Zoom : actuel</button>
 <div id="amb" role="group" aria-label="Ambiance">
   <span>Heure</span><div class="choix" id="amb-h"></div>
   <span>Météo</span><div class="choix" id="amb-m"></div>
@@ -2407,7 +2411,18 @@ for(const x of[-.12,.12]){bloc(poste,.09,.05,.11,x,-1.06,-.78,0x3b4046);cyl(post
 /* rétroviseurs-écrans en hauteur */
 function retroviseur(th,y,w,h,cible,miroir){const g=new THREE.Group();g.add(vitreVideo(w,h,cible,miroir));bloc(g,w+.035,h+.035,.035,0,0,-.022,noir);bloc(g,.025,.16,.025,0,h/2+.09,-.03,noir);arc(g,th,1.0,y);return g;}
 const miroirs=[retroviseur(-31,.27,.2,.13,retro.g,true),retroviseur(31,.25,.14,.18,retro.d,true)];
-function placerMiroirs(portrait){consoleG.position.set(portrait?-.32:-.5,portrait?-.67:-.6,portrait?-.6:-.53);[[-1,.27],[1,.25]].forEach(([c,y],i)=>{const g=miroirs[i];poste.remove(g);arc(g,c*(portrait?21:33),1.0,portrait?y+.14:y);tdbCit.add(g);});orienterCabine(portrait);}
+const ZOOMS={
+  debout:[[96,0,-.33,0],[104,0,-.1,0],[110,-.05,-.06,0,.08]],
+  couche:[[76,0,-.31,0],[82,0,-.27,-.06],[90,-.15,-.19,-.07,.07]],
+  large:[[76,0,-.31,0],[84,0,-.27,-.03],[92,-.2,-.15,0,.08]]},NOMS_ZOOM=["actuel","A","B"];
+let zoom=2;try{const z=localStorage.getItem("tram-zoom");if(z!==null)zoom=+z;}catch(e){}
+if(!ZOOMS.debout[zoom])zoom=2;
+function format(){return innerWidth<innerHeight?"debout":innerHeight<=500?"couche":"large";}
+function cadrage(){return ZOOMS[format()][zoom];}
+let libre={};try{libre=JSON.parse(localStorage.getItem("tram-angle"))||{};}catch(e){}
+function angle(){return libre[format()]||cadrage()[0];}
+function garderAngle(){try{localStorage.setItem("tram-angle",JSON.stringify(libre));}catch(e){}}
+function placerMiroirs(portrait){consoleG.position.set(portrait?-.32:-.5,portrait?-.67:-.6,portrait?-.6:-.53);[[-1,.27],[1,.25]].forEach(([c,y],i)=>{const g=miroirs[i];poste.remove(g);arc(g,c*(portrait?21:33),1.0,portrait?y+.14:zoom&&innerHeight<=500?y-.12:y);tdbCit.add(g);});orienterCabine(portrait);}
 {const g=new THREE.Group();bloc(g,.34,.1,.05,0,0,-.03,0x2a3038);bloc(g,.2,.055,.01,-.04,0,0,noir);cyl(g,.014,.012,.12,0,0,0xaab3ba);arc(g,2,1.05,.66);}
 poste.add(new THREE.PointLight(0xffffff,.22,2.5));
 
@@ -2636,12 +2651,12 @@ cv.addEventListener("pointermove",e=>{
 });
 for(const t of["pointerup","pointercancel"])cv.addEventListener(t,e=>{doigts.delete(e.pointerId);pince=0});
 cv.addEventListener("pointerup",e=>{if(VUES[vue]==="conducteur"&&depart&&Math.hypot(e.clientX-depart[0],e.clientY-depart[1])<7)toucher(e.clientX,e.clientY);depart=null;});
-cv.addEventListener("wheel",e=>{recul=Math.max(10,Math.min(120,recul*(1+Math.sign(e.deltaY)*.1)))},{passive:true});
+cv.addEventListener("wheel",e=>{if(VUES[vue]==="conducteur"){if(e.ctrlKey)return;const d=Math.max(-3,Math.min(3,e.deltaY*(e.deltaMode===1?.66:.02)));libre[format()]=Math.max(45,Math.min(125,angle()+d));garderAngle();ecrireZoom();return;}recul=Math.max(10,Math.min(120,recul*(1+Math.sign(e.deltaY)*.1)))},{passive:true});
 let elev=.3,sQuai=0,tete=0,incl=-.3,image=0,depart=null;
 function cadrer(){
   const v=VUES[vue],f=tang(E.s);
   const enCab=v==="conducteur";rame.mods[0].visible=!enCab;cab.visible=enCab;
-  camera.fov=enCab?(camera.aspect<1?96:76):v==="voyageur"?70:55;camera.near=enCab?.05:.3;camera.updateProjectionMatrix();
+  camera.fov=enCab?angle():v==="voyageur"?70:55;camera.near=enCab?.05:.3;camera.updateProjectionMatrix();
   if(v==="suivi"){
     const c=point(E.s-14,VOIE,2),k=Math.min(1,Math.max(0,-point(E.s-23).y/2.5)),a=cap(tang(E.s-14))+lacet*(1-k),d=recul*(camera.aspect<1?1.25:1);
     const vers=(e,t)=>c.y+Math.sin(e)*d*t;
@@ -2654,7 +2669,7 @@ function cadrer(){
     camera.position.set(c.x+Math.sin(a)*Math.cos(elev)*d,c.y+Math.sin(elev)*d,c.z+Math.cos(a)*Math.cos(elev)*d);camera.lookAt(c);
   }else if(enCab){
     const g=rame.mods[0];cab.position.copy(g.position);cab.rotation.copy(g.rotation);cab.position.add(V(0,0,-(rame.MODS[0].len-MODS[0].len)/2).applyEuler(g.rotation));cab.updateMatrixWorld(true);
-    poste.getWorldPosition(camera.position);camera.rotation.order="YXZ";camera.rotation.set(incl+g.rotation.x*Math.cos(tete),g.rotation.y+tete,0);
+    poste.getWorldPosition(camera.position);camera.rotation.order="YXZ";camera.rotation.set(incl+g.rotation.x*Math.cos(tete),g.rotation.y+tete,0);{const R=cadrage()[1];camera.position.x+=Math.sin(g.rotation.y)*R;camera.position.z+=Math.cos(g.rotation.y)*R;camera.position.y+=cadrage()[4]||0;}
     manip.rotation.x=-Math.max(-1,Math.min(1,E.urg?-1:E.cmd))*.45;
     if(image%5===0)majEcrans();if(image%(eco?6:4)===0)majRetros();image++;
   }else if(v==="voyageur"){
@@ -2674,7 +2689,7 @@ function cadrer(){
 $("levier").addEventListener("input",e=>{if(E.auto)commandes(false);E.cmd=e.target.value/100;E.urg=false;});
 function commandes(auto){E.auto=auto;$("auto").textContent=auto?"Conduire":"Pilote auto";$("auto").classList.toggle("on",auto);
   if(!auto){E.cmd=Math.min(0,E.cmd<0?E.cmd:-.3);$("levier").value=Math.round(E.cmd*100);}}
-function majVue(){const enCab=VUES[vue]==="conducteur";document.body.classList.toggle("cabine",enCab);$("cam").textContent="Vue : "+VUES[vue];tete=0;incl=innerWidth<innerHeight?-.33:-.31;image=0;placerMiroirs(innerWidth<innerHeight);taille();
+function majVue(){const enCab=VUES[vue]==="conducteur";document.body.classList.toggle("cabine",enCab);$("cam").textContent="Vue : "+VUES[vue];tete=0;incl=cadrage()[2];image=0;placerMiroirs(innerWidth<innerHeight);taille();
   if(enCab)dire("Glissez pour tourner la tête. Le coup-de-poing rouge et les boutons de porte fonctionnent.",5);}
 function changerVue(){vue=(vue+1)%VUES.length;majVue();}
 $("auto").onclick=()=>{commandes(!E.auto);dire(E.auto?"Pilote automatique.":"À vous : poussez vers Traction.");};
@@ -2756,8 +2771,10 @@ function hud(){
   plan();
 }
 function taille(){rendu.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;
-  const dec=($("bas").offsetHeight-$("haut").offsetHeight)/2;camera.setViewOffset(innerWidth,innerHeight,0,dec,innerWidth,innerHeight);}
-addEventListener("resize",()=>{if(VUES[vue]==="conducteur")placerMiroirs(innerWidth<innerHeight);taille()});taille();
+  const dec=($("bas").offsetHeight-$("haut").offsetHeight)/2-(document.body.classList.contains("cabine")?cadrage()[3]*innerHeight:0);camera.setViewOffset(innerWidth,innerHeight,0,dec,innerWidth,innerHeight);}
+let formatVu=format();addEventListener("resize",()=>{const f=format();if(VUES[vue]==="conducteur"){if(f!==formatVu)incl=cadrage()[2];placerMiroirs(innerWidth<innerHeight);}formatVu=f;ecrireZoom();taille()});taille();
+function ecrireZoom(){$("zoom").textContent="Zoom : "+(libre[format()]?"libre":NOMS_ZOOM[zoom])+" · "+Math.round(angle())+"°";}
+$("zoom").onclick=()=>{if(libre[format()]){delete libre[format()];garderAngle();}else zoom=(zoom+1)%3;try{localStorage.setItem("tram-zoom",zoom);}catch(e){}ecrireZoom();incl=cadrage()[2];placerMiroirs(innerWidth<innerHeight);taille();};ecrireZoom();
 
 /* ---------- sons fabriqués par le navigateur (aucun enregistrement) ---------- */
 const son=(()=>{
