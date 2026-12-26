@@ -75,7 +75,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <div id="titre"><span id="pastille">1</span><span id="prochain">Babinière</span><span id="dist"></span></div>
   <canvas id="plan" aria-label="Plan de la ligne"></canvas>
 </div>
-<div id="msg" role="status"></div>
 <div id="flotte" role="dialog" aria-label="Prise de service"><div class="fcarte">
   <div class="etape" data-e="0"><h2>Tramway de Nantes</h2><p>Simulateur de conduite en 3D.</p><button id="prise" class="principal">Prise de service</button></div>
   <div class="etape" data-e="1"><h2>Choisissez votre ligne</h2><div id="lignes"></div></div>
@@ -90,7 +89,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <span>Météo</span><div class="choix" id="amb-m"></div>
   <div class="choix bas"><button id="amb-n" data-k="n">Noël</button><button id="amb-fermer">Fermer</button></div>
 </div>
-<div id="alerte" role="alert"><span id="al-txt"></span><button id="al-gong">Gong</button></div>
 
 <style>
 #bas{position:fixed;left:8px;right:8px;bottom:8px;background:var(--pupitre);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
@@ -124,8 +122,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 @media(min-width:1000px),(orientation:landscape) and (max-height:500px){.cabine #bas{left:8px;right:8px;width:auto;max-width:1080px;margin:0 auto;transform:none;flex-wrap:nowrap}
 .cabine #manip{flex:2 1 0;min-width:0}}
 </style>
+<style>
+#avis{position:fixed;left:8px;right:8px;bottom:240px;z-index:3;display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none}
+#avis #alerte,#avis #msg{position:static;transform:none;pointer-events:auto;box-sizing:border-box;flex:0 1 auto;min-width:0;max-width:100%;margin:0}
+#avis #sig{position:static;flex:none;white-space:nowrap}
+.cabine #avis #sig{font-size:13px;padding:3px 8px}
+.cabine #avis #sig .feu{transform:scale(.85)}
+/* écran étroit : une seule ligne, donc un seul texte à la fois, l'alerte d'abord */
+@media(max-width:999px){#avis #alerte.voir~#msg{display:none}#avis #alerte,#avis #msg{font-size:13px}#avis #sig{gap:5px;padding:4px 8px;font-size:13px}#sig:not(.lo) .lo,#sig:not(.ex) .ex{display:none}}
+@media(orientation:landscape) and (max-height:500px){#avis{right:96px}}
+</style>
+<div id="avis"><div id="alerte" role="alert"><span id="al-txt"></span><button id="al-gong">Gong</button></div><div id="msg" role="status"></div><div id="sig" role="img"><i class="feu"></i><i class="lo">◆</i><i class="ex">!</i><span></span></div></div>
 <div id="bas">
-  <div id="sig" role="img"><i class="feu"></i><i class="lo">◆</i><i class="ex">!</i><span></span></div>
   <div id="cadrans">
     <div id="vit">0<small>km/h</small></div>
     <div id="lim" title="Limite de vitesse (fictive)">50</div>
@@ -162,7 +170,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
       <li>Ouvrez les portes, attendez les voyageurs, refermez, repartez.</li>
       <li>Au terminus Jamet ou François Mitterrand : avancez jusqu'à l'arrière-gare, changez de cabine, puis repartez dans l'autre sens par l'autre voie.</li>
       <li>Un signal à chaque traversée de route et à l'entrée de la voie unique. Barre horizontale : arrêt. Barre verticale : passez. Losange orange : votre rame est détectée. « ! » bleu clignotant : la barre verticale arrive dans quelques secondes. Losange sans « ! » : préparez-vous à vous arrêter.</li>
-      <li>Clavier : ↑ ↓ manipulateur, O portes, C vue, A pilote auto, G gong, Espace urgence.</li>
+      <li>Clavier : ↑ traction, ↓ frein, Espace frein d'urgence, A pilote auto / conduire, Z portes, E gong, R vue.</li>
       <li>Des imprévus surviennent en route (piéton, voiture, travaux, rame en panne, manifestation) : suivez le bandeau jaune. Le gong fait dégager piétons et voitures.</li>
       <li>Le son démarre dès que vous touchez l'écran. Sur iPhone, désactivez le mode silencieux.</li>
       <li>En vue suivi, glissez pour tourner autour de la rame ; en vue conducteur, pour tourner la tête.</li>
@@ -2206,7 +2214,7 @@ function ouvrir(){
     if(!premier)E.score+=prec+ponct+conf;
     E.descend=E.k===dernier?E.pax:Math.round(E.pax*alea()*.3);E.monte=E.k===dernier?0:4+(alea()*10|0);
     E.pax+=E.monte-E.descend;
-    if(!premier)dire(noms[E.k]+" : précision +"+prec+", horaire +"+ponct+", confort +"+conf,5);
+    
     E.brusque=false;
   }
 }
@@ -2259,14 +2267,14 @@ function pas(dt){
   if(E.v===0&&E.a<0){E.a=0;E.urg=false;}
   E.s+=E.v*dt;
   if(E.a<-1.55&&E.v>1&&!evt.urgence())E.brusque=true;
-  if(E.v*3.6>limite(E.s)+3){E.exces+=dt;if(E.exces>1){E.exces=0;E.score-=5;dire("Trop vite : -5",2);}}
-  for(const g of signaux)if(g.stop&&avant<g.s&&E.s>=g.s){E.score-=200;dire("Signal d'arrêt franchi : -200");}
+  if(E.v*3.6>limite(E.s)+3){E.exces+=dt;if(E.exces>1){E.exces=0;E.score-=5;dire("Trop vite",2);}}
+  for(const g of signaux)if(g.stop&&avant<g.s&&E.s>=g.s){E.score-=200;dire("Signal d'arrêt franchi");}
   /* portes et voyageurs */
   E.ouv+=Math.max(-dt/1.4,Math.min(dt/1.4,(E.portes?1:0)-E.ouv));
   if(E.portes)E.quai+=dt;
   else if(E.servi&&E.ouv<.02&&(E.v>.5||E.s-marque(E.k)>12))suivant();
   bord.maj(dt);evt.maj(dt);trafic.maj(dt);
-  if(!E.servi&&E.s-marque(E.k)>14){E.score-=150;dire("Station "+noms[E.k]+" manquée : -150");suivant();}
+  if(!E.servi&&E.s-marque(E.k)>14){E.score-=150;dire("Station "+noms[E.k]+" manquée");suivant();}
   if(E.s>LONG-5){E.s=LONG-5;E.v=0;if(!E.manoeuvre&&!E.fini)terminer();}
   majCroise(dt);
   if(sCroise>retour.L-5||retour.pt(sCroise).distanceToSquared(point(E.s))>810000){rameSuivante();placerCroise(versRetour(E.s+450));}
@@ -2679,13 +2687,33 @@ $("tps").onclick=()=>{mult=mult===1?3:mult===3?6:1;$("tps").textContent="Temps �
 $("depart").onchange=e=>partir(+e.target.value,sens);
 $("aide").onclick=()=>$("panneau").classList.add("voir");
 $("fermer").onclick=()=>{$("panneau").classList.remove("voir");if(E.fini){$("fermer").textContent="Retour à la voie";partir(0,1);}};
+const menuClavier=()=>$("panneau").classList.contains("voir")||$("flotte").classList.contains("voir");
 addEventListener("keydown",e=>{
-  if(e.target.tagName==="SELECT")return;
-  const k=e.key.toLowerCase();
-  if(k==="arrowup"||k==="arrowdown"){e.preventDefault();if(E.auto)commandes(false);E.urg=false;E.cmd=Math.max(-1,Math.min(1,Math.round((E.cmd+(k==="arrowup"?.2:-.2))*5)/5));$("levier").value=Math.round(E.cmd*100);}
-  else if(k==="g"){son.gong();evt.gong();}else if(k==="o")ouvrir();else if(k==="c")changerVue();else if(k==="a")$("auto").click();
-  else if(k===" "&&e.target.tagName!=="BUTTON"){e.preventDefault();$("urg").click();}
+  if(menuClavier()||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase(),fleche=k==="arrowup"||k==="arrowdown";
+  if(!fleche&&![" ","a","z","e","r"].includes(k))return;
+  e.preventDefault();
+  if(fleche){if(E.auto)commandes(false);E.urg=false;E.cmd=Math.max(-1,Math.min(1,Math.round((E.cmd+(k==="arrowup"?.2:-.2))*5)/5));$("levier").value=Math.round(E.cmd*100);return;}
+  if(e.repeat)return;
+  if(k===" ")$("urg").click();else if(k==="a")$("auto").click();else if(k==="z")ouvrir();else if(k==="e"){son.gong();evt.gong();}else changerVue();
 });
+/* Firefox actionne le bouton qui a le focus au relâchement d'Espace */
+addEventListener("keyup",e=>{if(e.key===" "&&!menuClavier())e.preventDefault();});
+
+/* ---------- place des informations ---------- */
+const avisV=new THREE.Vector3();
+function placerAvis(){
+  let y=$("bas").getBoundingClientRect().top;
+  if(innerWidth>=1000&&document.body.classList.contains("cabine")&&cab.visible){
+    /* bord supérieur du tableau de bord de la rame choisie, tel qu'il apparaît à l'écran */
+    camera.updateMatrixWorld();cab.updateMatrixWorld(true);
+    poste.traverseVisible(m=>{const g=m.geometry&&m.geometry.parameters;if(!g||!(g.outerRadius>=.9)||!(g.thetaLength>1.5))return;
+      avisV.set(0,g.outerRadius,0);m.localToWorld(avisV).project(camera);const h=(1-avisV.y)/2*innerHeight;if(h>0)y=Math.min(y,h);});
+  }
+  const b=Math.round(Math.min(innerHeight*.72,innerHeight-y+6))+"px";
+  if($("avis").style.bottom!==b)$("avis").style.bottom=b;
+}
+setInterval(placerAvis,200);addEventListener("resize",placerAvis);
 
 /* ---------- affichage ---------- */
 function plan(){
@@ -3029,8 +3057,8 @@ evt=(()=>{
   const face=ev=>ev.type==="voiture"?ev.s-1.3:ev.s;
   function obstacle(){for(const ev of liste){if(!bloque(ev))continue;const e=face(ev)-E.s;if(e>-3&&e<300)return e;}return null;}
   function limite(s){for(const ev of liste)if(ev.type==="travaux"&&s>ev.s-6&&s<ev.s+ev.L+LRAME)return 15;return 0;}
-  function choc(ev,texte){E.score-=300;E.v=0;E.a=0;E.urg=false;E.cmd=0;$("levier").value=0;E.s=Math.min(E.s,face(ev)-.8);ev.choc=true;dire(texte+" : -300",4);}
-  function fin(ev,bravo){ev.etat="fini";if(bravo&&!ev.choc){E.score+=50;dire(bravo+" : +50",3);}}
+  function choc(ev,texte){E.score-=300;E.v=0;E.a=0;E.urg=false;E.cmd=0;$("levier").value=0;E.s=Math.min(E.s,face(ev)-.8);ev.choc=true;dire(texte,4);}
+  function fin(ev,bravo){ev.etat="fini";if(bravo&&!ev.choc){E.score+=50;dire(bravo,3);}}
 
   function maj(dt){
     clignote+=dt;const allume=clignote%.8<.45;
