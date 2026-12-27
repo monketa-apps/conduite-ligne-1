@@ -396,7 +396,7 @@ function boite(g,w,h,l,x,y,z,m){const b=new THREE.Mesh(BOITE,m.isMaterial?m:mat(
 const ANISO=window.ANISO={x16:false,liste:[]};
 {const Toile=THREE.CanvasTexture;THREE.CanvasTexture=class extends Toile{constructor(...a){super(...a);let v=this.anisotropy;
   Object.defineProperty(this,"anisotropy",{get:()=>ANISO.x16?16:v,set:n=>{v=n;}});ANISO.liste.push(this);}};}
-let CALQUE=null;const CALQUES={on:new THREE.Group(),off:new THREE.Group()};
+let CALQUE=null;const CALQUES={on:new THREE.Group(),off:new THREE.Group()};   /* « off » : voirie simplifiée, remplacée par les marquages et non construite */
 const VARIANTE=1;
 function trottoir(pts,w,teinte0){
   if(VARIANTE===0||teinte0===0x99948b){trait(pts,w,-.015,teinte0,"aire");return;}
@@ -412,7 +412,7 @@ function genreDe(m,col){
   if(m==="plat"||m==="mur"||m==="verre"||m==="rail"||m==="eau")return 0;
   const c=teinte.set(col),h=c.getHex(),l=.3*c.r+.59*c.g+.11*c.b,vert=c.g>c.r*1.08&&c.g>c.b*1.1&&h!==0x6f8069;
   if(l>.76||h===0x77746c)return 0;
-  if(h===0xb1ada4||h===0xaeb0aa)return 3.25;   /* les quais : leur texture reste même sans les textures du sol */
+  if(h===0xb1ada4||h===0xaeb0aa)return 3.25;   /* les quais */
   if(h===0xb3a48a)return 7;
   if(vert)return 4;
   if(m==="parc")return 0;
@@ -470,6 +470,7 @@ const MAT={plat:couche(0),parc:couche(1),route:couche(2),aire:couche(3),lit:couc
 const lots=new Map(),zones=[],teinte=new THREE.Color();
 const UV0=[.05,.05];
 function tri(m,a,b,c,col,ua=UV0,ub=UV0,uc=UV0){
+  if(CALQUE==="off")return;
   const k=(CALQUE||"")+m+":"+Math.floor(a[0]/250)+","+Math.floor(a[2]/250);
   const large_=Math.max(Math.hypot(b[0]-a[0],b[2]-a[2]),Math.hypot(c[0]-a[0],c[2]-a[2]),Math.hypot(c[0]-b[0],c[2]-b[2]));
   let L=lots.get(k);if(!L)lots.set(k,L={m,p:[],c:[],u:[],g:[],cal:CALQUE});
@@ -588,7 +589,8 @@ const TREMIE=[];
     for(let i=0;i<n;i++){const s0=d+(f-d)*i/n,s1=d+(f-d)*(i+1)/n;if(Math.max(profS(s0),profS(s1))<=.03)continue;
       const q=[pt(s0,-hw),pt(s0,hw),pt(s1,hw),pt(s1,-hw)];let A=0;for(let k=0;k<4;k++){const a=q[k],b=q[(k+1)%4];A+=a[0]*b[1]-b[0]*a[1];}
       TREMIE.push(A>0?q:q.reverse());}}}
-function surTremie(x,z){return TREMIE.some(q=>q.every((a,k)=>{const b=q[(k+1)%4];return(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])>=0;}));}
+let cadreTremie=null;
+function surTremie(x,z){const k=cadreTremie||(cadreTremie=cadreDe(TREMIE.flat()));if(x<k[0]||x>k[1]||z<k[2]||z>k[3])return false;return TREMIE.some(q=>q.every((a,k)=>{const b=q[(k+1)%4];return(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])>=0;}));}
 /* un polygone moins les quadrilatères de la trémie : une liste de morceaux convexes */
 function horsTremie(poly){
   { /* loin de toute tranchée : rien à découper, on rend le polygone tel quel */
@@ -1472,16 +1474,35 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
         bloc3("plat",x,.5,z,.8,1,L/n+.1,Math.atan2(b[0]-a[0],b[1]-a[1]),0x3f6b2f);}}}
 }
 { /* voirie : lignes blanches sur les rues ; aucun passage ni cheminement en travers des rues et des voies */
-  const voies=[],G=new Map(),C=30;
+  const BLANC=0xe9e9e2,voies=[],G=new Map(),C=30;
   const ajoute=(pts,w,id)=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;
-    const s={a,b,L,ux:dx/L,uz:dz/L,w,id};for(let x=Math.floor((Math.min(a[0],b[0])-w)/C);x<=Math.floor((Math.max(a[0],b[0])+w)/C);x++)for(let z=Math.floor((Math.min(a[1],b[1])-w)/C);z<=Math.floor((Math.max(a[1],b[1])+w)/C);z++){const k=x+","+z;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(s);}}};
+    const s={a,b,L,ux:dx/L,uz:dz/L,w,id};for(let x=Math.floor((Math.min(a[0],b[0])-w)/C);x<=Math.floor((Math.max(a[0],b[0])+w)/C);x++)for(let z=Math.floor((Math.min(a[1],b[1])-w)/C);z<=Math.floor((Math.max(a[1],b[1])+w)/C);z++){const k=x*65536+z;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(s);}}};
   let n=0;
   for(const[c,w,pont,l]of MONDE.rues)if(c===0){const p=lire(l);ajoute(p,w,n++);}
   for(const r of PASSAGES)ajoute(r.p,r.w,n++);
   for(const p of PERIPH.ext){voies.push({p,w:6.2});ajoute(p,6.2,n++);}
   /* la chaussée qui passe sous le point (x,z), à part la rue « moi » */
-  const rue=(x,z,marge,moi,ux,uz)=>{for(const s of G.get(Math.floor(x/C)+","+Math.floor(z/C))||[]){if(s.id===moi)continue;const t=(x-s.a[0])*s.ux+(z-s.a[1])*s.uz;if(t<0||t>s.L)continue;
+  const rue=(x,z,marge,moi,ux,uz)=>{for(const s of G.get(Math.floor(x/C)*65536+Math.floor(z/C))||[]){if(s.id===moi)continue;const t=(x-s.a[0])*s.ux+(z-s.a[1])*s.uz;if(t<0||t>s.L)continue;
     const d=Math.abs((x-s.a[0])*s.uz-(z-s.a[1])*s.ux);if(d>s.w/2+marge)continue;if(moi!==null&&ux!==null&&Math.abs(s.ux*ux+s.uz*uz)>.96&&d<1.2)continue;return s;}return null;};
+  const libre=(x,z)=>Math.abs(talus(x,z))<.2&&!procheReseau(x,z,2)&&!surFerG(x,z,1.6)&&!surTremie(x,z);
+  const peint=(x,z,dx,dz,lg,la,y)=>{const nx=-dz,nz=dx,q=(u,v)=>[x+dx*u+nx*v,y,z+dz*u+nz*v];quad("lit",q(-lg/2,-la/2),q(lg/2,-la/2),q(lg/2,la/2),q(-lg/2,la/2),BLANC);};
+  /* trait continu découpé en n pas : les pas libres qui se suivent sont peints d'un seul tenant, 40 m au plus */
+  const continu=(x0,z0,ux,uz,pas,n,la,plus,ok)=>{const maxi=Math.max(1,Math.floor(40/pas));let k0=-1;
+    for(let k=0;k<=n;k++){const m=(k+.5)*pas,bon=k<n&&ok(x0+ux*m,z0+uz*m);
+      if(k0>=0&&(!bon||k-k0>=maxi)){const c=(k0+k)/2*pas;peint(x0+ux*c,z0+uz*c,ux,uz,(k-k0)*pas+plus,la,-.004);k0=-1;}
+      if(bon&&k0<0)k0=k;}};
+  /* lignes : axe en pointillés si la rue a deux files, rives continues */
+  CALQUE="on";
+  voies.forEach((v,id)=>{if(v.w<3)return;let cumul=0;
+    for(let i=1;i<v.p.length;i++){const a=v.p[i-1],b=v.p[i],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;const ux=dx/L,uz=dz/L,nb=Math.ceil(L/1.5),pas=L/nb;
+      for(const o of[-(v.w/2-.3),v.w/2-.3])continu(a[0]-uz*o,a[1]+ux*o,ux,uz,pas,nb,.13,.05,(x,z)=>libre(x,z)&&!rue(x,z,.1,id,null,null));
+      if(v.w>=5)for(let d=Math.ceil((cumul-1.5)/7)*7+1.5-cumul;d<L;d+=7){if(d<0)continue;const x=a[0]+ux*d,z=a[1]+uz*d;if(libre(x,z)&&!rue(x,z,.1,id,ux,uz))peint(x,z,ux,uz,3,.15,-.004);}
+      cumul+=L;}});
+  const marque_=(a,b,la)=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.2)return;const ux=dx/L,uz=dz/L,nb=Math.ceil(L/3),pas=L/nb;
+    continu(a[0],a[1],ux,uz,pas,nb,la,.03,(x,z)=>libre(x,z)&&!(window.BITUME&&BITUME(x,z)));};
+  for(const code of ROUTE.rives){const p=lire(code);for(let i=1;i<p.length;i++)marque_(p[i-1],p[i],.13);}
+  {const p=lire(ROUTE.tirets);for(let i=0;i+1<p.length;i+=2)marque_(p[i],p[i+1],.15);}
+  CALQUE=null;
   /* cheminements et trottoirs : seuls restent les tronçons qui ne coupent ni une rue ni les voies */
   const coupe=(x,z,ux,uz)=>{const r=rue(x,z,.5,null,null,null);
     if(r&&(Math.abs(r.ux*ux+r.uz*uz)<.87||Math.abs((x-r.a[0])*r.uz-(z-r.a[1])*r.ux)<=r.w/2))return true;
@@ -4484,8 +4505,7 @@ const amb=(()=>{
     const R=vec4(1,0,0,0),G=vec4(0,1,0,0),B=vec4(0,0,1,0),A=vec4(0,0,0,1);
     const canal=choisir(R,[[2,G],[4,B],[5,A],[7,A]]);
     const motif=dot(texture(SOLTEX,M.xz.div(ech)).sub(.50196),canal);
-    const quai=step(float(3.1),genre).mul(step(genre,float(3.4)));
-    c.mulAssign(float(1).add(motif.mul(amp).mul(quai).mul(pl)));
+    c.mulAssign(float(1).add(motif.mul(amp).mul(pl)));
     const a1=texture(SOLTEX,M.xz.div(277)).b;
     c.mulAssign(mix(vec3(1),vec3(.93,1,.87),smoothstep(.44,.60,a1).mul(pl).mul(select(est(6),float(1),float(0)))));
     c.mulAssign(float(1).sub(MOUILLE.mul(.3).mul(pl)));
