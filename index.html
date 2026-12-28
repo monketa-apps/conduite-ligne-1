@@ -2927,6 +2927,7 @@ function attendre(){   // la rame d'en face patiente à l'entrée de la voie uni
   const q=retour.pt(sCroise),r=aller.proche(q.x,q.z,8);
   return !!(r&&r.s>unique.b+4&&r.s<sigTram.uniqueB+12);
 }
+const VMAX=70/3.6;   // vitesse maximale des rames, en m/s
 function pas(dt){
   if(E.fini)return;
   E.t+=dt;majSignaux(dt);
@@ -2934,10 +2935,10 @@ function pas(dt){
   if(E.fini)return;
   let cmd=E.urg?-2.2:E.cmd;
   if(E.portes||E.ouv>.02){cmd=Math.min(cmd,0);if(E.cmd>.05&&!E.auto)dire("Refermez les portes pour repartir.",2);}
-  const vise=cmd>0?cmd*1.2*Math.min(1,9/(E.v+3)):cmd*1.3;
+  const vise=cmd>0?Math.min(cmd*1.2*Math.min(1,9/(E.v+3)),(VMAX-E.v)*1.5):cmd*1.3;   // la traction s'efface à l'approche de 70 km/h
   E.a+=Math.max(-2.5*dt,Math.min(1.8*dt,vise-E.a));if(E.urg)E.a=-2.7;
   const avant=E.s;
-  E.v=Math.max(0,E.v+(E.a-(E.v>0?.02+E.v*E.v*.00012:0))*dt);
+  E.v=Math.max(0,Math.min(VMAX,E.v+(E.a-(E.v>0?.02+E.v*E.v*.00012:0))*dt));
   if(E.v===0&&E.a<0){E.a=0;E.urg=false;}
   E.s+=E.v*dt;
   if(E.a<-1.55&&E.v>1&&!evt.urgence())E.brusque=true;
