@@ -1,8 +1,10 @@
 /* démarrage : moteur de rendu, chargement des modules dans l'ordre, profil graphique et boucle d'affichage */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE,cleLigne} from "./lignes.js";
 
 (async()=>{
 const {souffle,THREE,$}=await import("./outils.js");
+document.documentElement.style.setProperty("--vert",LIGNE_CHOISIE.couleur);
 await import("./donnees.js");
 const {marque}=await import("./city-trace.js");
 /* ---------- scène ---------- */
@@ -43,7 +45,7 @@ const {ANISO,CALQUES,zones,detectGraphicsProfile,choisirMatieres}=await import("
 await import("./city.js");
 const {gens,TABLES}=await import("./city-stations.js");
 const {signaux,PORTEE,trierZones}=await import("./city-arbres.js");
-const {INFOS,TOUTES,FLOTTE,rameSuivante,animerRetros,placer}=await import("./tram.js");
+const {TOUTES,FLOTTE,rameSuivante,animerRetros,placer}=await import("./tram.js");
 const {E,partir,pas}=await import("./tram-conduite.js");
 const {cab,touches,chaufferCabine}=await import("./tram-cabine.js");
 const {cadrer,commandes,majVue,enPause,placerAvis,hud,taille}=await import("./ui.js");
@@ -51,7 +53,7 @@ const {son}=await import("./audio.js");
 await import("./tram-voyageurs.js");
 const {trafic}=await import("./traffic.js");
 const {amb}=await import("./city-ambiance.js");
-const {animerPortes,choisirRame,listeRames,changerCabine,Q,NORDS,OUESTS,choisirTrajet}=await import("./tram-service.js");
+const {animerPortes,choisirRame,listeRames,changerCabine,Q,choisirTrajet}=await import("./tram-service.js");
 const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
 await import("./accidents.js");
 
@@ -68,8 +70,8 @@ function choisirProfil(){const p=profil();gameState.eco=p==="eco";plafond=p==="u
 choisirProfil();
 const mesure={attente:3000,parfait:0,echecs:[],fenetre:{n:0,bons:0,ms:0}};
 function demarrer(d){
-  listeRames();choisirRame(d&&INFOS[d.r]?d.r:gameState.rame.type);
-  {let t=d&&d.tr;if(!t)try{t=localStorage.getItem("tram-trajet");}catch(e){}choisirTrajet(t||NORDS[0]+"|"+OUESTS[0]+"|1");}
+  listeRames();choisirRame(d&&FLOTTE.joueur[d.r]?d.r:gameState.rame.type);
+  {let t=d&&d.tr;if(!t)try{t=localStorage.getItem(cleLigne("tram-trajet"));}catch(e){}choisirTrajet(t||"");}
   let page=0;try{page=+sessionStorage.getItem("tram-menu")||0;sessionStorage.removeItem("tram-menu");}catch(e){}   // on vient de changer de ligne
   preparerMenu();if(!d||!d.s)ouvrirMenu(page);else gameState.enService=true;
   E.auto=true;partir(d&&d.k>=0&&d.k<gameState.dernier?d.k:0,d&&d.sens?d.sens:gameState.sens);

@@ -1,5 +1,6 @@
 /* conduite : traction, freinage, urgence, portes, limites de vitesse */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE} from "./lignes.js";
 import {souffle,$,alea} from "./outils.js";
 import {LIGNE} from "./donnees.js";
 import {LRAME,point,marque,arret,versRetour,courbeEn} from "./city-trace.js";
@@ -17,10 +18,9 @@ export function limite(s){return Math.min(limiteVoie(s),gameState.evt&&gameState
 /* limite permanente, celle des panneaux : la ligne, et 10 m avant chaque courbe serrée */
 export function limiteVoie(s){const z=courbeEn(gameState.aller,s,10);return Math.min(limiteLigne(s),z?z.vmax:99);}
 function limiteLigne(s){
-  if(gameState.sens===1?s>gameState.sStop[gameState.dernier]+45:s<gameState.sStop[0]-45)return 20;          // arrière-gare de Jamet
-  if(entre(s,"Manufacture","Médiathèque",40))return 30;
-  if(entre(s,"Haluchère - Batignolles","Landreau"))return 70;
-  return 50;
+  if(gameState.sens===1?s>gameState.sStop[gameState.dernier]+45:s<gameState.sStop[0]-45)return 20;          // arrière-gare
+  for(const[a,b,m,v]of LIGNE_CHOISIE.vitesses)if(entre(s,a,b,m))return v;
+  return LIGNE_CHOISIE.vmax;
 }
 gameState.tMsg=0;export function dire(t,d=4){$("msg").textContent=t;gameState.tMsg=d;}
 export function partir(k,d=1){

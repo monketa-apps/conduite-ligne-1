@@ -1,5 +1,6 @@
 /* modèles des rames : Citadis, TFS, Incentro, CAF */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE,L1,cleLigne} from "./lignes.js";
 import {THREE,V} from "./outils.js";
 import {LRAME,cap,versRetour} from "./city-trace.js";
 import {mat,laque,verre,boite} from "./textures.js";
@@ -156,8 +157,8 @@ export const INFOS={
   tfs:{nom:"TFS",num:"302",fiche:"3 voitures · 39 m · années 1980"},
   incentro:{nom:"Incentro (Bombardier)",num:"361",fiche:"5 caissons · 36 m"},
   caf:{nom:"CAF Urbos 3",num:"387",fiche:"5 caissons · 38 m"}};
-/* en circulation : 5 Citadis, 2 Incentro, 1 CAF, 1 TFS, dans l'ordre où l'on en voit passer */
-const PARC=["incentro","citadis","caf","citadis","tfs","citadis","incentro","citadis","citadis"];
+const PARC=LIGNE_CHOISIE.parc;   // en circulation, dans l'ordre où l'on en voit passer
+export const TYPES_PARC=Object.keys(INFOS).filter(t=>PARC.includes(t));
 
 /* ---- Citadis : on complète la description des caissons existants ---- */
 MODS.forEach((m,i)=>{
@@ -495,14 +496,14 @@ function citadis(detail,dest){
   return Object.assign(r,{type:"citadis",MODS,retros:[],nl:NEZ,yPlaf:2.94,toit:3.2,long:LRAME,phares:[{x:.66,y:.93}]});
 }
 export const FLOTTE={joueur:{},face:{},panne:{}},TOUTES=[];
-for(const t of Object.keys(INFOS))for(const[role,dest]of[["joueur","Jamet"],["face","Babinière"],["panne","Jamet"]]){
+for(const t of TYPES_PARC)for(const[role,dest]of[["joueur",LIGNE_CHOISIE.ouests[0]],["face",LIGNE_CHOISIE.nords[0]],["panne",LIGNE_CHOISIE.ouests[0]]]){
   PORTES=role==="face";
   const r=t==="citadis"?citadis(role==="joueur",dest):creerModulaire(t,role==="joueur",dest);
   r.role=role;r.vue={citadis:{i:3,x:.02,y:2.4,z:3.2},tfs:{i:1,x:.02,y:2.5,z:3.4},incentro:{i:3,x:.36,y:2.35,z:3},caf:{i:3,x:.36,y:2.35,z:3.3}}[t];
   FLOTTE[role][t]=r;TOUTES.push(r);gameState.scene.remove(r.groupe);
 }
 const DEPOTS={"dalby":[[2124.38,823.24,-0.9404,0.34],[2096.6,826.36,-0.9426,0.334],[2084.04,827.26,-0.9396,0.3422],[2075.56,837.34,-0.9416,0.3368],[2171.04,791.42,-0.9289,0.3703],[2207.46,766.2,0.9246,-0.381],[2215.73,769.92,-0.9254,0.3791]],"babi":[[609.76,-3300.57,0.9923,0.1238],[611.63,-3303.91,-0.9924,-0.1233],[608.53,-3296.88,0.9922,0.1246],[610.23,-3307.69,0.9924,0.1229],[609.9,-3293.2,-0.9922,-0.1247],[609.8,-3311.34,-0.9922,-0.1243],[608.44,-3289.54,-0.9921,-0.1251]]};
-{ /* les rames en stationnement : de vrais modèles, figés, affichés seulement quand on est à portée */
+if(L1){ /* les rames en stationnement : de vrais modèles, figés, affichés seulement quand on est à portée */
   const TYPES=["citadis","incentro","citadis","tfs","citadis","caf","citadis"],avant=PORTES;PORTES=false;
   for(const nom in DEPOTS){
     const lot=new THREE.Group(),n=DEPOTS[nom].length,cx=DEPOTS[nom].reduce((a,d)=>a+d[0],0)/n,cz=DEPOTS[nom].reduce((a,d)=>a+d[1],0)/n;
@@ -518,8 +519,8 @@ const DEPOTS={"dalby":[[2124.38,823.24,-0.9404,0.34],[2096.6,826.36,-0.9426,0.33
   }
   PORTES=avant;
 }
-let choixRame="citadis";try{const v=localStorage.getItem("tram-rame");if(INFOS[v])choixRame=v;}catch(e){}
-gameState.rame=FLOTTE.joueur[choixRame];gameState.croise=FLOTTE.face.citadis;gameState.panne=FLOTTE.panne.citadis;
+const RAME0=PARC.includes("citadis")?"citadis":"incentro";let choixRame=RAME0;try{const v=localStorage.getItem(cleLigne("tram-rame"));if(TYPES_PARC.includes(v))choixRame=v;}catch(e){}
+gameState.rame=FLOTTE.joueur[choixRame];gameState.croise=FLOTTE.face[RAME0];gameState.panne=FLOTTE.panne[RAME0];
 let file=[],nFile=0;
 export function composerFile(){file=PARC.slice();file.splice(file.indexOf(gameState.rame.type),1);nFile=0;}
 export function rameSuivante(){

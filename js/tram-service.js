@@ -1,12 +1,13 @@
 /* choix de la rame et du trajet, terminus, rame d'en face */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE,cleLigne} from "./lignes.js";
 import {souffle,THREE,$,V} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
 import {lireCm,PAS,DEMI,chemin,RES,BR,point,versRetour,courbeEn} from "./city-trace.js";
 import {habiller} from "./textures.js";
 import {habitant,TABLES,TOUTES_FILES,GARES} from "./city-stations.js";
 import {signaux} from "./city-arbres.js";
-import {texFace,INFOS,materiauxNez,FLOTTE,TOUTES,composerFile,rameSuivante,placer} from "./tram.js";
+import {texFace,INFOS,TYPES_PARC,materiauxNez,FLOTTE,TOUTES,composerFile,rameSuivante,placer} from "./tram.js";
 import {E,dire,partir,attendre} from "./tram-conduite.js";
 import {chaufferCabine,choisirCabine} from "./tram-cabine.js";
 import {marcher} from "./tram-voyageurs.js";
@@ -23,14 +24,14 @@ export function choisirRame(t){
     gameState.scene.remove(gameState.rame.groupe);gameState.rame=FLOTTE.joueur[t];gameState.scene.add(gameState.rame.groupe);composerFile();rameSuivante();placerCroise(gameState.sCroise);
     choisirCabine(t);gameState.bord.changer();gameState.image=0;if(!document.getElementById("chargement"))chaufferCabine();
   }
-  try{localStorage.setItem("tram-rame",t);}catch(e){}
+  try{localStorage.setItem(cleLigne("tram-rame"),t);}catch(e){}
   titreAide();
   for(const b of $("fliste").children){const on=b.dataset.t===t;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);}
 }
 export function listeRames(){
   const images=IMAGES_RAMES;
-  for(const[t,i]of Object.entries(INFOS)){
-    const b=document.createElement("button");b.dataset.t=t;b.innerHTML='<img alt="" src="'+images[t]+'"><b>'+i.nom+'</b><span>'+i.fiche+'</span>';
+  for(const t of TYPES_PARC){
+    const i=INFOS[t],b=document.createElement("button");b.dataset.t=t;b.innerHTML='<img alt="" src="'+images[t]+'"><b>'+i.nom+'</b><span>'+i.fiche+'</span>';
     b.onclick=()=>choisirRame(t);$("fliste").appendChild(b);
   }
 }
@@ -148,9 +149,9 @@ function majCroise(dt){
 }
 
 await souffle(94,'Trajets…');
-/* ---------- choix du trajet : Babinière ⇄ Jamet ou Beaujoire ⇄ François Mitterrand ---------- */
-export const NORDS=["Babinière","Beaujoire"],OUESTS=["Jamet","François Mitterrand"];
-export const PARCOURS=NORDS.map((n,i)=>[n,OUESTS[i]]);   // deux parcours, chacun dans les deux sens
+/* ---------- choix du trajet ; ligne 1 : Babinière ⇄ Jamet ou Beaujoire ⇄ François Mitterrand ---------- */
+export const NORDS=LIGNE_CHOISIE.nords,OUESTS=LIGNE_CHOISIE.ouests;
+export const PARCOURS=NORDS.map((n,i)=>[n,OUESTS[i]]);   // chacun dans les deux sens
 const BASE={A:TABLES[1].aller,R:TABLES[1].retour,unique:gameState.unique,gare:gameState.REPERE_GARE.slice()},VOIES={};
 gameState.nord=NORDS[0];gameState.ouest=OUESTS[0];
 function voiesDe(N,O){
@@ -191,8 +192,9 @@ function installer(d,t0){
   const l=$("depart");l.length=0;gameState.noms.slice(0,gameState.dernier).forEach((n,i)=>l.add(new Option(n,i)));
 }
 export function choisirTrajet(cle,k=0){
-  const[N,O,d]=cle.split("|");if(!PARCOURS.some(p=>p[0]===N&&p[1]===O))return;
+  if(!PARCOURS.some(p=>[1,2].some(d=>cle===p.join("|")+"|"+d))){cle=PARCOURS[0].join("|")+"|1";k=0;}   // trajet inconnu : le premier de la ligne
+  const[N,O,d]=cle.split("|");
   composer(N,O);installer(+d===2?2:1,0);rameSuivante();
   partir(k>=0&&k<gameState.dernier?k:0,gameState.sens);
-  try{localStorage.setItem("tram-trajet",cle);}catch(e){}
+  try{localStorage.setItem(cleLigne("tram-trajet"),cle);}catch(e){}
 }

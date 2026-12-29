@@ -1,5 +1,6 @@
 /* caméra, commandes et affichage à l'écran */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE} from "./lignes.js";
 import {THREE,$,V} from "./outils.js";
 import {LIGNE} from "./donnees.js";
 import {DEMI,VOIE,point,tang,cap,marque} from "./city-trace.js";
@@ -120,7 +121,7 @@ function plan(){
   if(c.width!==Math.round(w*r)){c.width=w*r;c.height=h*r;}
   const x=c.getContext("2d");x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
   const X=s=>6+(s-gameState.sStop[0])/(gameState.sStop[gameState.dernier]-gameState.sStop[0])*(w-12);
-  x.fillStyle="#007a45";x.fillRect(6,7,w-12,4);
+  x.fillStyle=LIGNE_CHOISIE.couleur;x.fillRect(6,7,w-12,4);
   gameState.sStop.forEach((s,i)=>{x.fillStyle=i<E.k?"#4fe39a":"#eef4f1";x.beginPath();x.arc(X(s),9,i===E.k?5:3,0,7);x.fill();});
   x.fillStyle="#ffc14d";x.fillRect(Math.max(0,X(E.s-DEMI))-2,1,4,16);
 }

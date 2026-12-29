@@ -66,6 +66,11 @@ const essais={
       assert.equal(await p.evaluate(()=>__jeu.trajet),"Babinière|Jamet|1",q);
       assert.deepEqual(await p.$$eval("#lignes button",l=>l.map(b=>b.disabled)),[false,true,true]);await p.close();}
   },
+  async "réglages enregistrés"(){
+    for(const[tr,r,attendu]of[["Orvault|Pont-Rousseau|1","zzz",["Babinière|Jamet|1","citadis"]],["n'importe quoi","citadis",["Babinière|Jamet|1","citadis"]],["Beaujoire|François Mitterrand|2","tfs",["Beaujoire|François Mitterrand|2","tfs"]]]){
+      const p=await ouvrir("","localStorage.setItem('tram-trajet',"+JSON.stringify(tr)+");localStorage.setItem('tram-rame','"+r+"')");
+      assert.deepEqual(await p.evaluate(()=>[__jeu.trajet,__jeu.rame.type]),attendu,tr);assert.ok(await p.evaluate(()=>__jeu.sStopActuel===__jeu.TABLES[__jeu.sens].sStop),"trajet installé : "+tr);await p.close();}
+  },
   async "appareil lent"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,partir}=__jeu;document.getElementById("prise").click();document.querySelector("#lignes button").click();document.querySelector("#departs button").click();document.getElementById("fgo").click();
       await new Promise(ok=>setTimeout(ok,5000));   // la mise en route (préparation de la cabine) a ses propres à-coups
@@ -83,9 +88,9 @@ async function reprise(k,quand){
   for(const c of["k","pax","servi","manoeuvre"])assert.equal(apres[c],avant[c],c);
 }
 const lancer=noms=>Promise.allSettled(noms.map(async n=>{try{await essais[n]();console.log("ok     "+n);}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
-const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-3));
-for(const c of nav.contexts())await c.close();   // les trois derniers passent seuls : « appareil lent » mesure une durée, sans autre page qui occupe la carte graphique
-for(const n of noms.slice(-3))bilan.push(...await lancer([n]));
+const noms=Object.keys(essais).filter(n=>n.includes(process.argv[2]||"")),bilan=await lancer(noms.slice(0,-4));
+for(const c of nav.contexts())await c.close();   // les quatre derniers passent seuls : « appareil lent » mesure une durée, sans autre page qui occupe la carte graphique
+for(const n of noms.slice(-4))bilan.push(...await lancer([n]));
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");
 if(bilan.some(b=>b.status==="rejected"))process.exit(1);

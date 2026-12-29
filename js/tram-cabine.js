@@ -1,5 +1,6 @@
 /* cabines de conduite et rétroviseurs */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE} from "./lignes.js";
 import {THREE,$,V} from "./outils.js";
 import {VOIE,point,marque} from "./city-trace.js";
 import {mat,verre,boite} from "./textures.js";
@@ -186,7 +187,7 @@ function texte(x,t,px,py,taille,c,al="left"){x.fillStyle=c;x.font="700 "+taille+
 export function majEcrans(){
   const kmh=Math.round(E.v*3.6),d=Math.round(E.manoeuvre?Math.max(0,gameState.cibleGare-E.s):marque(E.k)-E.s),lim=limite(E.s);
   let x=eC.x;x.fillStyle="#10202e";x.fillRect(0,0,420,310);
-  x.fillStyle="#d9e2e8";x.fillRect(0,0,420,44);texte(x,"1  "+gameState.noms[gameState.dernier],12,33,32,"#10202e");texte(x,"RAME "+INFOS[gameState.rame.type].num,408,31,24,"#10202e","right");
+  x.fillStyle="#d9e2e8";x.fillRect(0,0,420,44);texte(x,LIGNE_CHOISIE.n+"  "+gameState.noms[gameState.dernier],12,33,32,"#10202e");texte(x,"RAME "+INFOS[gameState.rame.type].num,408,31,24,"#10202e","right");
   texte(x,String(kmh),130,152,104,kmh>lim+3?"#ff6b57":"#ffffff","right");texte(x,"km/h",140,150,26,"#8ea6b5");
   x.strokeStyle="#d5261c";x.lineWidth=9;x.fillStyle="#fff";x.beginPath();x.arc(355,105,38,0,7);x.fill();x.stroke();texte(x,String(lim),355,119,40,"#111","center");
   texte(x,gameState.noms[E.k],12,192,34,"#4fe39a");texte(x,E.portes?"à quai":d+" m",408,192,34,"#ffffff","right");
@@ -194,13 +195,13 @@ export function majEcrans(){
   texte(x,E.ouv>.05?"PORTES OUVERTES":"PORTES FERMÉES",12,272,24,E.ouv>.05?"#ffb02e":"#8ea6b5");
   texte(x,$("ecart").textContent,408,272,24,"#d9e2e8","right");texte(x,(E.auto?"PILOTE AUTO":"CONDUITE MANUELLE")+"   ·   "+E.pax+" à bord   ·   "+E.score+" pts",12,300,19,"#8ea6b5");
   eC.t.needsUpdate=true;
-  x=eL.x;x.fillStyle="#dfe5e8";x.fillRect(0,0,200,300);x.fillStyle="#007a45";x.fillRect(0,0,200,34);texte(x,"LIGNE 1",100,25,24,"#fff","center");
+  x=eL.x;x.fillStyle="#dfe5e8";x.fillRect(0,0,200,300);x.fillStyle=LIGNE_CHOISIE.couleur;x.fillRect(0,0,200,34);texte(x,"LIGNE "+LIGNE_CHOISIE.n,100,25,24,"#fff","center");
   const prem=Math.max(0,Math.min(E.k-1,gameState.noms.length-6));
-  x.fillStyle="#007a45";x.fillRect(20,54,7,220);
-  for(let i=0;i<6;i++){const k=prem+i,y=62+i*42;x.beginPath();x.arc(23.5,y,k===E.k?11:7,0,7);x.fillStyle=k===E.k?"#ffb02e":k<E.k?"#9aa5a2":"#007a45";x.fill();
+  x.fillStyle=LIGNE_CHOISIE.couleur;x.fillRect(20,54,7,220);
+  for(let i=0;i<6;i++){const k=prem+i,y=62+i*42;x.beginPath();x.arc(23.5,y,k===E.k?11:7,0,7);x.fillStyle=k===E.k?"#ffb02e":k<E.k?"#9aa5a2":LIGNE_CHOISIE.couleur;x.fill();
     const n=gameState.noms[k].split(" - ")[0];x.font="700 22px 'Barlow Condensed',Arial";texte(x,x.measureText(n).width>150?n.slice(0,14)+".":n,42,y+8,22,k<E.k?"#8a9491":"#10202e");}
   eL.t.needsUpdate=true;
-  x=eD.x;x.fillStyle="#0b0c0e";x.fillRect(0,0,160,190);texte(x,"1 "+gameState.noms[gameState.dernier].toUpperCase(),80,48,ajuste(x,"1 "+gameState.noms[gameState.dernier].toUpperCase(),148,34),"#ffc14d","center");texte(x,"SERVICE",80,100,24,"#ffc14d","center");texte(x,INFOS[gameState.rame.type].num,80,150,44,"#ffc14d","center");eD.t.needsUpdate=true;
+  x=eD.x;x.fillStyle="#0b0c0e";x.fillRect(0,0,160,190);texte(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),80,48,ajuste(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),148,34),"#ffc14d","center");texte(x,"SERVICE",80,100,24,"#ffc14d","center");texte(x,INFOS[gameState.rame.type].num,80,150,44,"#ffc14d","center");eD.t.needsUpdate=true;
   aiguille.rotation.z=(135-Math.min(80,E.v*3.6)/80*270)*Math.PI/180;
 }
 const camRetro=new THREE.PerspectiveCamera(52,.8,.5,320);
@@ -402,7 +403,7 @@ function majAfficheurs(d){
   let x=lcdA.x;x.fillStyle="#9fc46a";x.fillRect(0,0,256,128);const n=gameState.noms[E.k].split(" - ")[0];
   x.font="700 38px 'Barlow Condensed',Arial";texte(x,x.measureText(n).width>240?n.slice(0,13)+".":n,128,42,38,"#17250f","center");
   texte(x,E.portes?"A QUAI":d+" m",128,86,44,"#17250f","center");texte(x,E.ouv>.05?"PORTES OUVERTES":"PORTES FERMEES",128,118,24,"#17250f","center");lcdA.t.needsUpdate=true;
-  x=lcdB.x;x.fillStyle="#0e1b12";x.fillRect(0,0,256,128);texte(x,"1 "+gameState.noms[gameState.dernier].toUpperCase(),128,56,ajuste(x,"1 "+gameState.noms[gameState.dernier].toUpperCase(),240,50),"#7dff9a","center");texte(x,"RAME "+INFOS[gameState.rame.type].num,128,108,40,"#7dff9a","center");lcdB.t.needsUpdate=true;
+  x=lcdB.x;x.fillStyle="#0e1b12";x.fillRect(0,0,256,128);texte(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),128,56,ajuste(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),240,50),"#7dff9a","center");texte(x,"RAME "+INFOS[gameState.rame.type].num,128,108,40,"#7dff9a","center");lcdB.t.needsUpdate=true;
 }
 choisirCabine(gameState.rame.type);
 /* toucher un bouton du pupitre */

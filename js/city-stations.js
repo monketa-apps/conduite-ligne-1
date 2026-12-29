@@ -1,5 +1,6 @@
 /* quais, stations et branches */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE,L1} from "./lignes.js";
 import {souffle,THREE,alea} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
 import {lire,DEMI,VOIE,talus,RES,BR,PARTAGES,RESEAU,point,tang,cap,arret,iC,iH,iN,iCN,versRetour} from "./city-trace.js";
@@ -31,7 +32,7 @@ function abri(ch,s,cd,o,nom,groupe,vert){
   poutre(en(4.65,lat+.6,.34),en(4.65,lat+.6,3.09),.11,fer);
   quad("verre",en(-2.6,lat+.55,.55),en(2.4,lat+.55,.55),en(2.4,lat+.55,2.35),en(-2.6,lat+.55,2.35),vitre);
   const b=en(0,lat+.25,.8);bloc3("plat",b[0],b[1],b[2],.4,.08,3,yaw,0x52585c);
-  const t=en(.2,lat+.5,2.5),n=panneau(nom,3.6,.46,"#007a45","#ffffff");
+  const t=en(.2,lat+.5,2.5),n=panneau(nom,3.6,.46,LIGNE_CHOISIE.couleur,"#ffffff");
   poser(n,t[0],t[1],t[2],yaw-cd*Math.PI/2,groupe);
 }
 /* panneau de Chantiers Navals : le nom sur fond vert, la ligne 1 et ses terminus sur fond blanc */
@@ -104,7 +105,7 @@ LIGNE.stops.forEach((st,k)=>{
   }else{
     for(const d of[-13,10]){const p=point(s+d,VOIE+cd*(o+2.6));
       poutre([p.x,p.y+.34,p.z],[p.x,p.y+3.1,p.z],.1,0x23302c);
-      poser(panneau(st.n,3.4,.46,"#007a45","#ffffff"),p.x,p.y+2.85,p.z,cap(tang(s+d))-cd*Math.PI/2,decor);}
+      poser(panneau(st.n,3.4,.46,LIGNE_CHOISIE.couleur,"#ffffff"),p.x,p.y+2.85,p.z,cap(tang(s+d))-cd*Math.PI/2,decor);}
   }
   /* signal de station en losange */
   const l=point(s+20,VOIE+cd*(o+1.2));poutre([l.x,l.y+.34,l.z],[l.x,l.y+3,l.z],.09,0x23302c);
@@ -241,7 +242,7 @@ function gareNouvelle(chs,pos,nom){
   
   
   const en=(d,lat,y)=>{const p=ch.pt(sr+d,cd*lat,y);return[p.x,p.y,p.z];};
-  const nomme=(d,lat,y)=>{const t=en(d,lat,y);if(distVoie(t[0],t[2])<1.6)return;poser(panneau(nom,3.4,.44,"#007a45","#ffffff"),t[0],t[1],t[2],capCh(ch,sr+d)-cd*Math.PI/2,decor);};
+  const nomme=(d,lat,y)=>{const t=en(d,lat,y);if(distVoie(t[0],t[2])<1.6)return;poser(panneau(nom,3.4,.44,LIGNE_CHOISIE.couleur,"#ffffff"),t[0],t[1],t[2],capCh(ch,sr+d)-cd*Math.PI/2,decor);};
   const autreVoie=(d,lat)=>{const p=ch.pt(sr+d,cd*lat);return RESEAU.some(c=>{if(c===ch)return false;const r=c.proche(p.x,p.z,1.7);return !!r;});};
   const mats=(ds,lat,h,col,e)=>{for(const d of ds){if(autreVoie(d,lat))continue;poutre(en(d,lat,.34),en(d,lat,h),e,col);}};
   const gardeCorps=lat=>{for(let d=-22;d<22;d+=2){if((d>-16&&d<-6)||(d>5&&d<15))continue;const a=en(d,lat,.34),b=en(d+2,lat,.34);
@@ -306,7 +307,7 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
     for(const d of[-4,0,4])poutre(en(d,4.6,.34),en(d,4.6,3.2),.11,0x2a3330);
     quad("verre",en(-4,4.65,.55),en(4,4.65,.55),en(4,4.65,2.4),en(-4,4.65,2.4),0x9fd0bc);
     const b=en(0,4.3,.8),av=ch.pt(s+1).sub(ch.pt(s-1)).normalize();bloc3("plat",b[0],b[1],b[2],.4,.08,4,cap(av),0x2e5f4a);
-    const t=en(0,4.5,2.6);poser(panneau(nom,3.4,.46,"#007a45","#ffffff"),t[0],t[1],t[2],cap(av)-cd*Math.PI/2,groupe);
+    const t=en(0,4.5,2.6);poser(panneau(nom,3.4,.46,LIGNE_CHOISIE.couleur,"#ffffff"),t[0],t[1],t[2],cap(av)-cd*Math.PI/2,groupe);
   }
   for(const[nom,g]of Object.entries(GARES))for(const sensQ of["A","R"]){
     const G=g[sensQ];let ch=null,v=null;
