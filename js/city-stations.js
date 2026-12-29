@@ -78,7 +78,7 @@ const QUAI_LOIRE=[-771.5,2040.5];
 LIGNE.stops.forEach((st,k)=>{
   const s=gameState.sStop[k],cd=gameState.cote[k],o=MONDE.st[k][2],decor=new THREE.Group(),foule=new THREE.Group();
   gameState.scene.add(decor,foule);decors.push({g:decor,c:point(s),R:600});gens.push({g:foule,c:point(s),R:260});
-  const special=k===iC?"commerce":k===iH?"haluchere":k===iN?"gare":k===arret("Médiathèque")?"mediatheque":"";
+  const special=k===iC?"commerce":k===iH?"haluchere":k===iN?"gare":L1&&k===arret("Médiathèque")?"mediatheque":"";
   
   if(k===iCN)demiStation(gameState.aller,s,cd,o,"François Mitterrand / Jamet",decor);
   else if(special===""||special==="gare"){
@@ -175,7 +175,7 @@ const capCh=(ch,s)=>cap(ch.pt(s+1.5).sub(ch.pt(s-1.5)).normalize());
 export function arretsSur(ch,cle){
   const l=[];
   for(const[nom,q]of Object.entries(RES.st)){const p=q[cle],v=ch.proche(p[0],p[1],20);if(v)l.push({nom,s:v.s});}
-  for(const nom of["Haluchère - Batignolles","Croix Bonneau"]){const p=GARES[nom].A.p,v=ch.proche(p.x,p.z,20);if(v)l.push({nom,s:v.s});}
+  if(L1)for(const nom of["Haluchère - Batignolles","Croix Bonneau"]){const p=GARES[nom].A.p,v=ch.proche(p.x,p.z,20);if(v)l.push({nom,s:v.s});}
   return l.sort((a,b)=>a.s-b.s);
 }
 /* revêtement de la plate-forme, tronçon par tronçon, d'après les photos */
@@ -183,7 +183,7 @@ export function arretsSur(ch,cle){
 const confondu=(ch,s)=>{const p=ch.pt(s);return[gameState.aller,gameState.retour].some(c=>{const v=c.proche(p.x,p.z,3);if(!v)return false;const q=c.pt(v.s);return Math.hypot(q.x-p.x,q.z-p.z)<.08;});};
 function propre(ch){let a=0,b=ch.L;while(a<b&&confondu(ch,a))a+=1;while(b>a&&confondu(ch,b))b-=1;return[Math.max(0,a-1),Math.min(ch.L,b+1)];}
 const VERT_V=0x587a38,BALLAST_V=0x85675a,BITUME_V=0x6f6e70,BETON_V=0xa9a49a;
-for(const[ch,cle]of[[BR.tA,0],[BR.hR,1],[BR.hA,0],[BR.tR,1]]){
+for(const[ch,cle]of[[BR.tA,0],[BR.hR,1],[BR.hA,0],[BR.tR,1]].filter(b=>b[0])){
   const l=arretsSur(ch,cle),sDe=n=>{const x=l.find(a=>a.nom===n);return x?x.s:null;};
   const sHv=sDe("Halvêque"),sBe=sDe("Beaujoire"),sLa=sDe("Lauriers"),sMe=sDe("Mendès France - Bellevue");
   const teinteV=s=>{
@@ -199,8 +199,8 @@ for(const[ch,cle]of[[BR.tA,0],[BR.hR,1],[BR.hA,0],[BR.tR,1]]){
   bande(ch,-.035,.035,5.55,0x55585c,"plat",c0,c1,12);
 }
 /* Lauriers et Romain Rolland : le tram et les voitures partagent la voie. le terre-plein entre les voies porte des plots */
-for(const[a,b,qa,qb]of PARTAGES)for(let s=a+2;s<b;s+=4){
-  const p=BR.tA.pt(s),v=BR.hR.proche(p.x,p.z,9);if(!v)continue;const q=BR.hR.pt(v.s),mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,L=Math.hypot(q.x-p.x,q.z-p.z),ux=(q.x-p.x)/L,uz=(q.z-p.z)/L;
+for(const{voie,autre,zones}of PARTAGES)for(const[a,b,qa,qb]of zones)for(let s=a+2;s<b;s+=4){
+  const p=voie.pt(s),v=autre.proche(p.x,p.z,9);if(!v)continue;const q=autre.pt(v.s),mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,L=Math.hypot(q.x-p.x,q.z-p.z),ux=(q.x-p.x)/L,uz=(q.z-p.z)/L;
   /* plots ronds, deux rangées à quai quand le terre-plein est assez large */
   for(const o of L>5.4?[-.75,.75]:[0]){const cx=mx+ux*o,cz=mz+uz*o,N=8,rang=[[.3,0],[.22,.13],[0,.19]];
     for(let k=0;k<2;k++)for(let i=0;i<N;i++){const f=(j,[R,y])=>[cx+R*Math.cos(j*6.2832/N),y-.01,cz+R*Math.sin(j*6.2832/N)];
@@ -210,7 +210,7 @@ for(const[a,b,qa,qb]of PARTAGES)for(let s=a+2;s<b;s+=4){
     for(const[w,e]of[[p,-1],[q,1]])tri("passage",[w.x+ux*e*-1.55+tx,.024,w.z+uz*e*-1.55+tz],[w.x+ux*e*-1.55-tx,.024,w.z+uz*e*-1.55-tz],[w.x+ux*e*1.4,.024,w.z+uz*e*1.4],0xe9e9e2);}
 }
 /* poteaux de caténaire des branches */
-for(const[ch,autre]of[[BR.tA,BR.hR],[BR.hA,BR.tR]]){
+for(const[ch,autre]of[[BR.tA,BR.hR],[BR.hA,BR.tR]].filter(b=>b[0])){
   for(let s=18;s<ch.L-4;s+=33){
     if(confondu(ch,s))continue;
     const p0=ch.pt(s),t=ch.pt(s+1.5).sub(ch.pt(s-1.5)).normalize(),v=autre.proche(p0.x,p0.z,12);let e=null;
@@ -311,9 +311,9 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
   }
   for(const[nom,g]of Object.entries(GARES))for(const sensQ of["A","R"]){
     const G=g[sensQ];let ch=null,v=null;
-    for(const k of sensQ==="A"?[gameState.aller,BR.hA,BR.tA]:[gameState.retour,BR.hR,BR.tR]){const r=k.proche(G.p.x,G.p.z,6);if(r&&(!v||r.d<v.d)){ch=k;v=r;}}
+    for(const k of(sensQ==="A"?[gameState.aller,BR.hA,BR.tA]:[gameState.retour,BR.hR,BR.tR]).filter(c=>c)){const r=k.proche(G.p.x,G.p.z,6);if(r&&(!v||r.d<v.d)){ch=k;v=r;}}
     if(!ch)continue;
-    const cd=G.cd,double=/^(Commerce|Haluch)/.test(nom),L=double?100:54;
+    const cd=G.cd,double=L1&&/^(Commerce|Haluch)/.test(nom),L=double?100:54;
     /* une rue qui traverse coupe le quai : il glisse alors de l'autre côté */
     const barre=t=>{let n=0;for(let l=1.75;l<DEHORS;l+=.5){const p=ch.pt(v.s+t,cd*l);if(enRoute(p.x,p.z,0))n++;}return n>=4;};
     let a=-L/2,b=L/2;
@@ -357,7 +357,7 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
   lesToits(c=>axes.some(q=>Math.hypot(c[0]-q.x,c[1]-q.z)<13));
 })();
 /* panneau de changement de cabine à l'arrière-gare François Mitterrand */
-{const ch=BR.tA,s=ch.proche(RES.gare[0],RES.gare[1],40).s,g=new THREE.Group(),q=ch.pt(s,1.9);
+if(RES.gare){const ch=BR.tA,s=ch.proche(RES.gare[0],RES.gare[1],40).s,g=new THREE.Group(),q=ch.pt(s,1.9);
   g.position.copy(q);g.rotation.y=capCh(ch,s);
   boite(g,.09,2.6,.09,0,1.3,0,0x222222);
   const a=panneau("STOP",.9,.5,"#ffffff","#c0262d",true);a.position.y=2.85;g.add(a);

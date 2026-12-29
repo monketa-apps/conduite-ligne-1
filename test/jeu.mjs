@@ -18,10 +18,11 @@ const serveur=createServer((q,r)=>{const f=new URL(q.url,"http://x").pathname.sl
 const adresse="http://localhost:"+serveur.address().port+"/";
 const nav=await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const erreurs=[];
-async function ouvrir(suite="",avant){
+async function ouvrir(suite="",avant,preparer){
   const p=await nav.newPage({viewport:{width:400,height:240}});
-  p.on("pageerror",e=>erreurs.push(e.message));p.on("console",m=>{if(m.type()==="error")erreurs.push(m.text());});p.on("requestfailed",q=>{if(q.url().includes("/js/"))erreurs.push(q.url());});
+  p.on("pageerror",e=>erreurs.push(e.stack||e.message));p.on("console",m=>{if(m.type()==="error")erreurs.push(m.text());});p.on("requestfailed",q=>{if(q.url().includes("/js/"))erreurs.push(q.url());});
   if(process.env.THREE_LOCAL)await p.route("https://cdnjs.cloudflare.com/**",r=>r.fulfill({path:process.env.THREE_LOCAL+r.request().url().split("/").pop(),contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));   // sans réseau
+  if(preparer)await preparer(p);
   if(avant)await p.addInitScript(avant);
   await p.goto(adresse+suite,{waitUntil:"commit"});await pret(p);return p;
 }
@@ -35,7 +36,7 @@ const essais={
       for(let i=0;i<120000&&!E.manoeuvre;i++){pas(.05);vmax=Math.max(vmax,E.v*3.6);if(E.servi&&!vus.includes(E.k))vus.push(E.k);}return{vus:vus.length,total:__jeu.nomsActuels.length,vmax,score:E.score};});
     assert.equal(r.vus,r.total,"toutes les stations sont desservies");assert.ok(r.vmax<=70.5,"70 km/h au plus : "+r.vmax);assert.ok(r.score>0);
   },
-  async "reprise en station"(){await reprise(3,E=>E.servi&&E.portes&&E.quai>5);},
+  async "reprise en station"(){await reprise(3,E=>E.servi&&E.portes&&E.quai>1);},
   async "reprise à l'arrière-gare"(){await reprise(20,E=>E.manoeuvre&&E.v>2);},
   async "courbes et accidents"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,evt}=__jeu,imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports;
@@ -71,6 +72,38 @@ const essais={
       const p=await ouvrir("","localStorage.setItem('tram-trajet',"+JSON.stringify(tr)+");localStorage.setItem('tram-rame','"+r+"')");
       assert.deepEqual(await p.evaluate(()=>[__jeu.trajet,__jeu.rame.type]),attendu,tr);assert.ok(await p.evaluate(()=>__jeu.sStopActuel===__jeu.TABLES[__jeu.sens].sStop),"trajet installé : "+tr);await p.close();}
   },
+  async "ligne d'essai"(){
+    const demandes=[],p=await ouvrir("?ligne=9","localStorage.setItem('tram-rame','citadis');localStorage.setItem('tram-rame-9','citadis')",ligneEssai(demandes));
+    assert.ok(!demandes.some(u=>/ligne1-/.test(u)),"rien de la ligne 1 n'est chargé");
+    const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{gameState}=await mod("state"),{courbes,dansPartage,PARTAGES}=await mod("city-trace"),{TOUTES,panneNouvelle}=await mod("tram"),{E,pas,partir,evt,rameSuivante,trafic}=__jeu;
+      const o={trajet:__jeu.trajet,rame:__jeu.rame.type,cle:localStorage.getItem("tram-rame"),noms:gameState.noms,menu:document.getElementById("fliste").textContent,types:[...new Set(TOUTES.map(t=>t.type))],vues:[],sens:[],partages:PARTAGES.length};
+      for(let i=0;i<30;i++){rameSuivante();panneNouvelle();o.vues.push(gameState.croise.type,gameState.panne.type);}
+      document.getElementById("imprevus").click();partir(0,1);E.auto=true;
+      for(const sens of[1,2]){const vus=[],zones=courbes(gameState.aller);let vmax=0,virage=0,i=0;
+        for(;i<60000&&(sens===1?__jeu.sens===1:!E.manoeuvre);i++){pas(.05);if(__jeu.sens!==sens)break;vmax=Math.max(vmax,E.v*3.6);if(E.servi&&!vus.includes(E.k))vus.push(E.k);
+          if(zones.some(z=>z.r>50&&z.r<70&&E.s>z.a&&E.s<z.b))virage=Math.max(virage,E.v*3.6);}
+        o.sens.push({vus,vmax,virage,zones:zones.map(z=>[Math.round(z.r),z.vmax]),fin:__jeu.sens});}
+      return o;});
+    assert.deepEqual([r.trajet,r.rame,r.cle,r.partages],["Nord|Sud|1","incentro","citadis",1]);
+    assert.ok(!/citadis/i.test(r.menu+r.types+r.vues),"aucun Citadis : "+r.menu+r.types+r.vues);
+    assert.deepEqual(r.sens.map(s=>s.vus),[[0,1,2,3],[0,1,2,3]],JSON.stringify(r.sens));
+    for(const s of r.sens)assert.ok(s.vmax<=50.5&&s.vmax>40&&s.virage<=40.5&&s.virage>10,"vitesses : "+JSON.stringify(s));
+    /* une voiture emprunte les rails du tronçon partagé */
+    assert.ok(await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{dansPartage}=await import(new URL(imp["./js/city-trace.js"],location)),{gameState}=await import(new URL(imp["./js/state.js"],location));
+      __jeu.partir(2,2);__jeu.E.auto=false;   // rame déjà sortie du tronçon : la voie est libre
+     
+      __jeu.camera.position.set(560,12,0);
+      for(let i=0;i<6000;i++){__jeu.pas(.05);if(__jeu.trafic.voitures().some(q=>dansPartage(q[0],q[2])&&gameState.retour.proche(q[0],q[2],1.5)))return true;}return false;}),"une voiture passe sur la voie partagée");
+    /* une voiture regardée au bout d'une rue sans suite ne fait pas planter le jeu */
+    await p.evaluate(()=>{const c=__jeu.camera;for(let i=0;i<8000;i++){if(!(i%400))c.position.set(1050,12,0);__jeu.pas(.05);}});
+    /* de la ligne d'essai à la ligne 1, par le menu */
+    const n=await p.$$eval("#lignes button",l=>{document.getElementById("prise").click();return l.map(b=>b.textContent);});assert.equal(n.length,4);
+    await Promise.all([p.waitForURL(/ligne=1/),p.evaluate(()=>document.querySelectorAll("#lignes button")[1].click())]);await pret(p);
+    assert.equal(await p.evaluate(()=>__jeu.trajet),"Babinière|Jamet|1");
+    assert.ok(await p.evaluate(()=>document.getElementById("departs").offsetParent!==null),"le menu rouvre au choix du départ");await p.close();
+    await reprise(2,E=>E.servi&&E.portes&&E.quai>1,"?ligne=9",ligneEssai());
+  },
   async "appareil lent"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,partir}=__jeu;document.getElementById("prise").click();document.querySelector("#lignes button").click();document.querySelector("#departs button").click();document.getElementById("fgo").click();
       await new Promise(ok=>setTimeout(ok,5000));   // la mise en route (préparation de la cabine) a ses propres à-coups
@@ -78,8 +111,16 @@ const essais={
       const t=E.t,a=performance.now();freiner();await new Promise(ok=>setTimeout(ok,8000));return(E.t-t)/((performance.now()-a)/1000);});
     assert.ok(r>.85&&r<1.1,"le temps du jeu suit le temps réel : "+r.toFixed(2));
   }};
-async function reprise(k,quand){
-  const p=await ouvrir();
+/* le jeu avec la ligne inventée de ligne-essai.js, numéro 9 ; « demandes » reçoit les adresses servies */
+const ESSAI='{n:9,couleur:"#e30613",nom:"Essai",ouverte:true,nords:["Nord"],ouests:["Sud"],parc:["incentro","tfs"],vitesses:[],vmax:50},';
+const ligneEssai=(demandes=[])=>async p=>{
+  p.on("request",q=>demandes.push(q.url()));
+  const js=body=>({body,contentType:"text/javascript"});
+  await p.route("**/js/lignes.js*",r=>r.fulfill(js(lire("js/lignes.js").toString().replace("export const LIGNES=[","$&"+ESSAI))));
+  await p.route("**/js/ligne9-*.js*",r=>r.fulfill(js(lire("test/ligne-essai.js").toString())));
+};
+async function reprise(k,quand,suite="",preparer){
+  const p=await ouvrir(suite,null,preparer);
   const avant=await p.evaluate(([k,q])=>{const{E,pas,partir}=__jeu;quand=eval(q);partir(k,1);E.auto=true;for(let i=0;i<40000&&!quand(E);i++)pas(.05);
     const e={...E};sessionStorage.setItem("tram-coupure",JSON.stringify({n:1,t:Date.now(),partie:{tr:__jeu.trajet,r:__jeu.rame.type,sens:__jeu.sens,s:E.s,k:E.k,e}}));return e;},[k,String(quand)]);
   await p.reload();await pret(p);
@@ -87,10 +128,11 @@ async function reprise(k,quand){
   assert.ok(apres.score<=avant.score,"la station n'est pas comptée deux fois : "+avant.score+" puis "+apres.score);
   for(const c of["k","pax","servi","manoeuvre"])assert.equal(apres[c],avant[c],c);
 }
-const lancer=noms=>Promise.allSettled(noms.map(async n=>{try{await essais[n]();console.log("ok     "+n);}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
-const noms=Object.keys(essais).filter(n=>n.includes(process.argv[2]||"")),bilan=await lancer(noms.slice(0,-4));
-for(const c of nav.contexts())await c.close();   // les quatre derniers passent seuls : « appareil lent » mesure une durée, sans autre page qui occupe la carte graphique
-for(const n of noms.slice(-4))bilan.push(...await lancer([n]));
+const lancer=noms=>Promise.allSettled(noms.map(async n=>{const t=Date.now();try{await essais[n]();console.log("ok     "+n+" ("+Math.round((Date.now()-t)/1000)+" s)");}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
+const noms=Object.keys(essais).filter(n=>n.includes(process.argv[2]||"")),bilan=[];
+/* en lots, pour ne pas surcharger la machine ; « appareil lent » passe seul : il mesure une durée */
+for(const lot of[noms.filter(n=>/trajet|reprise|courbes/.test(n)),noms.filter(n=>!/trajet|reprise|courbes|lent/.test(n)),noms.filter(n=>/lent/.test(n))]){
+  bilan.push(...await lancer(lot));for(const c of nav.contexts())await c.close();}
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");
 if(bilan.some(b=>b.status==="rejected"))process.exit(1);

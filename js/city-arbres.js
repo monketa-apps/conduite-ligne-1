@@ -1,8 +1,9 @@
 /* arbres, détails, affichage par proximité */
 import {gameState} from "./state.js";
+import {L1} from "./lignes.js";
 import {souffle,THREE,V,alea} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
-import {lire,lireCm,ASPHALTE,VOIE,dansTalus,SOUT,profS,surAxe,profTunnel,PERIPH,BR,procheReseau,point,trMil,trXZ,dansTranchee,tang,arret,versRetour,ecartRetour} from "./city-trace.js";
+import {lire,lireCm,ASPHALTE,VOIE,dansTalus,SOUT,profS,surAxe,profTunnel,PERIPH,BR,procheReseau,point,TR,trMil,trXZ,dansTranchee,tang,arret,versRetour,ecartRetour} from "./city-trace.js";
 import {BOITE,CALQUES,MAT,lots,zones,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire} from "./textures.js";
 import {yEau,profEau,parcs,bois,DESSINS} from "./city-sol.js";
 import {surFerG,surLigne,distVoie} from "./city-voies.js";
@@ -12,7 +13,7 @@ import {LOIRE,inst} from "./city-decor.js";
 
 /* ---------- alignements d'arbres taillés, boulevard de Stalingrad ---------- */
 export const haies=[];
-(function(){
+if(L1)(function(){
   const rues=MONDE.rues.filter(r=>r[0]===0).map(r=>lire(r[3]));
   const surRue=(x,z)=>ASPHALTE(x,z,1.5)||rues.some(p=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<3.4)return true;}return false;});
   const s0=gameState.sStop[arret("Moutonnerie")]-130,s1=gameState.sStop[arret("Manufacture")]+200;
@@ -31,7 +32,7 @@ await souffle(54,'Arbres…');
 export const couronnes=[];
 (function(){
   const cases=new Map();
-  const arbre=(x,z)=>{if(ASPHALTE(x,z,1.6)||surFerG(x,z,3)||[[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]].some(([a,b])=>surQuai({x:x+a,z:z+b})))return;if(surQuai({x,z})||dansTalus(x,z,2)||DESSINS.pres(x,z,5))return;if(profTunnel(x,z)>.05||x>790&&x<1125&&z>1060&&z<1190&&(([e,s])=>e<6.5&&profS(s)>.05&&(s<SOUT.a||s>SOUT.b))(surAxe(x,z)))return;
+  const arbre=(x,z)=>{if(ASPHALTE(x,z,1.6)||surFerG(x,z,3)||[[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]].some(([a,b])=>surQuai({x:x+a,z:z+b})))return;if(surQuai({x,z})||dansTalus(x,z,2)||DESSINS.pres(x,z,5))return;if(profTunnel(x,z)>.05||SOUT&&x>790&&x<1125&&z>1060&&z<1190&&(([e,s])=>e<6.5&&profS(s)>.05&&(s<SOUT.a||s>SOUT.b))(surAxe(x,z)))return;
     if(PERIPH.ext.some(([a,b])=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<6;}))return;
     if(dansTranchee(x,z,2))return;
     const k=Math.floor(x/300)+","+Math.floor(z/300);let c=cases.get(k);if(!c)cases.set(k,c={t:[],f:[],x:(Math.floor(x/300)+.5)*300,z:(Math.floor(z/300)+.5)*300});
@@ -40,7 +41,7 @@ export const couronnes=[];
     c.f.push({p:V(x,h+w*.7,z),w,h:w*1.1,l:w,r:alea()*3,c:[0x4f7a45,0x668b4a,0x3f6b41,0x77934c][alea()*4|0]});
   };
   for(const[x,z]of lire(MONDE.arbres))if(!Object.values(BR).some(c=>c.proche(x,z,2.4))&&!haies.some(h=>Math.abs(h[0]-x)<3.5&&Math.abs(h[1]-z)<3.5))arbre(x,z);
-  { /* alignements serrés de part et d'autre de la tranchée, au-delà des voies latérales */
+  if(TR){ /* alignements serrés de part et d'autre de la tranchée, au-delà des voies latérales */
     const axes=MONDE.rues.filter(r=>r[0]===0).map(r=>lire(r[3]));
     const chaussee=(x,z)=>axes.some(p=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<3.2)return true;}return false;});
     for(const o of[-18.5,18.5])for(let a=-118;a<=118;a+=6.5){if(Math.abs(a)<22)continue;const[x,z]=trXZ(a,trMil(a)+o);
@@ -53,7 +54,7 @@ export const couronnes=[];
       if(!dans(r,x,z)||hauteurBati(x,z)||surLigne(x,z,5))continue;arbre(x,z);n++;}
   }
   const mb=new THREE.MeshLambertMaterial({color:0xffffff}),geo=new THREE.IcosahedronGeometry(1,1);
-{ /* l'esplanade de Bouffay à Médiathèque : dallage chaud, pelouses, massifs fleuris, arbres, bancs ; square Daviais, parking Gloriette */
+if(L1){ /* l'esplanade de Bouffay à Médiathèque : dallage chaud, pelouses, massifs fleuris, arbres, bancs ; square Daviais, parking Gloriette */
   let g_=977;const h=()=>(g_=(g_*48271)%2147483647)/2147483647;
   const fleurs=[],buis=[],ARR=["Bouffay","Commerce","Médiathèque"].map(n=>gameState.sStop[arret(n)]);
   const GLO=[[-483,1942],[-329,1834],[-305,1836],[-315,1858],[-456,1961]],DAV=[-203,1770,40];
@@ -162,21 +163,21 @@ export const couronnes=[];
 
 couronnes.push(...LOIRE.couronnes);   // les arbres du quai comptent aussi pour placer la caméra (ajoutés en dernier)
 /* la grue Titan jaune, de l'autre côté de la Loire */
-(function(){
+if(L1)(function(){
   const x=-1058,z=2576,j=0xe8b51f;
   for(const a of[-5,5])for(const b of[-5,5])poutre([x+a,0,z+b],[x+a,38,z+b],1.3,j);
   bloc3("plat",x,40,z,12,4,12,0,j);bloc3("plat",x+12,44,z,46,3,3,0,j);bloc3("plat",x-10,44,z,6,5,6,0,0x8a8f92);
 })();
 
 /* tronçon à voie unique, repéré là où les deux sens se confondent */
-gameState.unique=(()=>{let a=null,b=null;for(let s=100;s<2000;s+=5){const e=ecartRetour(s);if(e!==null&&Math.abs(e)<1.5){if(a===null)a=s;b=s;}else if(a!==null&&b-a>60)break;else a=null;}return a===null?null:{a,b};})();
+gameState.unique=!L1?null:(()=>{let a=null,b=null;for(let s=100;s<2000;s+=5){const e=ecartRetour(s);if(e!==null&&Math.abs(e)<1.5){if(a===null)a=s;b=s;}else if(a!==null&&b-a>60)break;else a=null;}return a===null?null:{a,b};})();
 
 /* signaux de tramway : posés plus loin, une fois les routes analysées */
 export const signaux=[];gameState.sigTram=null;
 export function majSignaux(dt){if(gameState.sigTram)gameState.sigTram.maj(dt);}
 
 /* ---------- détails repérés en remontant la ligne (rue et vue aérienne) ---------- */
-(function(){
+if(L1)(function(){
   const nom=n=>gameState.sStop[LIGNE.stops.findIndex(s=>s.n===n)];
 
   /* 1. brise-vues à lames derrière les abris */
