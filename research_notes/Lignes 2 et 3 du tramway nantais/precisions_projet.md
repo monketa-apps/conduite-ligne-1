@@ -96,3 +96,12 @@ Ces images remplacent l'hypothèse sobre retenue faute de photo.
 - **Place** : pavés gris clair, bancs de bois, jeunes arbres dans des massifs bordés de piquets et de cordes, lampadaires à chapeau plat sur mât brun, abri à vélos au bout.
 - **Bâti** : immeubles blancs à toit plat de deux à quatre niveaux, façades rouge brique ou gris anthracite. L'échafaudage visible sur un immeuble n'est pas à modéliser.
 - **Données manquantes** : les deux exports fournis ne contiennent aucune voie ferrée (`railway=rail`). OSM la décrit comme une voie unique non électrifiée, Nantes–La Roche-sur-Yon par Sainte-Pazanne (way 96577189) ; à récupérer en complément au moment de construire la ligne 3.
+
+## Terminus Neustrie (trois images fournies : vue aérienne 3D, vue de rue avec filigrane 2026, carte de transport OSM)
+
+- **Arrivée** : après le giratoire de la rue de la Neustrie, courbe en gazon à deux voies jusqu'aux quais. Poteaux de caténaire noirs de part et d'autre.
+- **Station** : deux quais latéraux, dalles beige clair. Côté parking, toit continu à lames le long du quai ; côté haie, longue marquise basse et étroite. La vue de rue montre deux rames côte à côte, une par voie.
+- **Arrière-gare** : voies en gazon au-delà des quais, avec une communication croisée juste après la station, puis deux voies en impasse jusqu'à la rue Christophe Colomb. Petit local clair au bout.
+- **Gare de bus** : entre le parking et le tram, longues marquises blanches et basses sur poteaux clairs, le long d'une voie de bus. Les bus font le tour du parking.
+- **Parking à étages** : volume blanc très long, façade en fines lames verticales blanches, extrémité arrondie côté arrivée contenant une rampe circulaire ouverte au centre ; loggias jaune d'or ; longue rangée de panneaux solaires sur le toit ; deux passerelles gris foncé vers la gare de bus.
+- **Abords** : grands pins à l'entrée, pelouse, allée piétonne bordée de clair, haie taillée le long du tram, petit immeuble blanc à toit plat, parking de surface.
