@@ -1,8 +1,6 @@
 /* démarrage : moteur de rendu, chargement des modules dans l'ordre, profil graphique et boucle d'affichage */
-import {gameState} from "./state.js";
-import {LIGNE_CHOISIE,cleLigne} from "./lignes.js";
-
-(async()=>{
+(async()=>{   // tout s'importe ici : un fichier qui n'arrive pas est signalé à l'écran (voir la fin)
+const {gameState}=await import("./state.js"),{LIGNE_CHOISIE,cleLigne}=await import("./lignes.js");
 const {souffle,THREE,$}=await import("./outils.js");
 document.documentElement.style.setProperty("--vert",LIGNE_CHOISIE.couleur);
 document.title=$("chtitre").textContent="Conduite de la ligne "+LIGNE_CHOISIE.n;$("pastille").textContent=LIGNE_CHOISIE.n;
@@ -11,8 +9,8 @@ const {marque}=await import("./city-trace.js");
 /* ---------- scène ---------- */
 /* coupures récentes de la carte graphique {n, t, partie} : le jeu se relance seul là où il en était, avec un affichage allégé */
 let coupure={n:0};try{const c=JSON.parse(sessionStorage.getItem("tram-coupure"));if(c&&Date.now()-c.t<6e5)coupure=c;}catch(e){}
-const reprise=coupure.partie,reduit=coupure.n>0;const noter=()=>{coupure.t=Date.now();sessionStorage.setItem("tram-coupure",JSON.stringify(coupure));};
-if(reprise){delete coupure.partie;noter();}   // une seule fois : recharger soi-même la page ne rejoue pas la reprise
+const reprise=coupure.partie&&coupure.partie.n===LIGNE_CHOISIE.n?coupure.partie:null,reduit=coupure.n>0;const noter=()=>{coupure.t=Date.now();sessionStorage.setItem("tram-coupure",JSON.stringify(coupure));};
+if(coupure.partie){delete coupure.partie;noter();}   // une seule fois : recharger soi-même la page ne rejoue pas la reprise
 const rendu=new THREE.WebGPURenderer({canvas:$("v"),antialias:true,alpha:false,forceWebGL:coupure.n>1});   // deuxième coupure : on passe à WebGL
 gameState.rendu=rendu;
 /* à fixer avant init() : sinon three.js crée la toile sans lissage des contours */
@@ -26,7 +24,9 @@ rendu.onDeviceLost=info=>{rendu._onDeviceLost(info);if(cartePerdue)return;carteP
   const b=document.createElement("button");b.textContent="Relancer le jeu";b.style.cssText="padding:12px 22px;border:0;border-radius:10px;background:#00935a;color:#fff;font:inherit;cursor:pointer";
   let garde=false;try{if(gameState.enService)coupure.partie=partie();}catch(e){}   // coupure pendant le chargement : rien à reprendre
   coupure.n++;try{noter();garde=true;}catch(e){}
-  const repartir=()=>{try{noter();}catch(e){}location.reload();};   // l'heure est celle de la relance : l'appareil a pu dormir longtemps
+  const repartir=()=>{try{noter();}catch(e){}
+    try{const u=new URL(location.href);u.searchParams.set("ligne",LIGNE_CHOISIE.n);history.replaceState(null,"",u);}catch(e){}   // la même ligne, même si une autre a été choisie dans un autre onglet
+    location.reload();};   // l'heure est celle de la relance : l'appareil a pu dormir longtemps
   b.onclick=repartir;v.appendChild(b);document.body.appendChild(v);
   if(!garde||coupure.n>3)return;                // trois relances de suite : on laisse la main
   v.firstChild.textContent="L'affichage a été interrompu par l'appareil. Le jeu reprend tout seul…";
@@ -152,7 +152,7 @@ $("graph").onclick=()=>{const l=Object.keys(CHOIX_GRAPH);choixGraph=l[(l.indexOf
   leger=false;choisirProfil();mesure.echecs=[];mesure.parfait=0;mesure.attente=2000;appliquerQualite();};
 appliquerQualite();
 await souffle(98,'Mise en service…');
-const partie=()=>({tr:gameState.nord+"|"+gameState.ouest+"|"+gameState.sens,r:gameState.rame.type,sens:gameState.sens,s:E.s,k:E.k,e:{...E}});
+const partie=()=>({n:LIGNE_CHOISIE.n,tr:gameState.nord+"|"+gameState.ouest+"|"+gameState.sens,r:gameState.rame.type,sens:gameState.sens,s:E.s,k:E.k,e:{...E}});
 window.claude?.hot?.snapshot(partie);
 /* 1 et 2 : une fois le décor posé, on ne recalcule plus ce qui ne bouge jamais, on saute les groupes cachés,
    et chaque lot d'objets répétés reçoit sa vraie sphère englobante pour être écarté quand il est hors champ */

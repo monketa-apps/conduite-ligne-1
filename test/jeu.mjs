@@ -108,6 +108,17 @@ const essais={
     assert.ok(await p.evaluate(()=>document.getElementById("departs").offsetParent!==null),"le menu rouvre au choix du départ");await p.close();
     await reprise(2,E=>E.servi&&E.portes&&E.quai>1,"?ligne=9",ligneEssai());
   },
+  async "carte graphique perdue"(){   // la ligne choisie entre-temps dans un autre onglet ne prend pas la place de la partie en cours
+    const p=await ouvrir("?ligne=1",null,ligneEssai());
+    await p.evaluate(()=>{const $=i=>document.getElementById(i);$("prise").click();document.querySelectorAll("#lignes button")[1].click();document.querySelector("#departs button").click();$("fgo").click();__jeu.partir(5,1);history.replaceState(null,"","/");localStorage.setItem("tram-ligne","9");});
+    await Promise.all([p.waitForNavigation({waitUntil:"commit",timeout:20000}),p.evaluate(()=>{__jeu.rendu.onDeviceLost({api:"WebGL",message:"essai",reason:null});})]);await pret(p);
+    assert.deepEqual(await p.evaluate(()=>[__jeu.trajet,__jeu.E.k,document.getElementById("flotte").open]),["Babinière|Jamet|1",5,false]);
+    erreurs.splice(erreurs.findIndex(e=>e.includes("Message: essai")),1);   // celle-ci est voulue
+  },
+  async "fichier manquant"(){   // l'écran de chargement dit l'échec au lieu de rester figé
+    for(const f of["state.js","lignes.js","ligne1-lieux.js"]){const p=await nav.newPage();await p.route("**/js/"+f+"*",r=>r.abort());await p.goto(adresse,{waitUntil:"commit"});
+      await p.waitForFunction(()=>document.getElementById("chtexte")?.textContent.includes("échoué"),null,{timeout:15000}).catch(()=>assert.fail("écran figé sans "+f));await p.close();}
+  },
   async "appareil lent"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,partir}=__jeu;document.getElementById("prise").click();document.querySelector("#lignes button").click();document.querySelector("#departs button").click();document.getElementById("fgo").click();
       await new Promise(ok=>setTimeout(ok,5000));   // la mise en route (préparation de la cabine) a ses propres à-coups
@@ -126,7 +137,7 @@ const ligneEssai=(demandes=[])=>async p=>{
 async function reprise(k,quand,suite="",preparer){
   const p=await ouvrir(suite,null,preparer);
   const avant=await p.evaluate(([k,q])=>{const{E,pas,partir}=__jeu;quand=eval(q);partir(k,1);E.auto=true;for(let i=0;i<40000&&!quand(E);i++)pas(.05);
-    const e={...E};sessionStorage.setItem("tram-coupure",JSON.stringify({n:1,t:Date.now(),partie:{tr:__jeu.trajet,r:__jeu.rame.type,sens:__jeu.sens,s:E.s,k:E.k,e}}));return e;},[k,String(quand)]);
+    const e={...E};sessionStorage.setItem("tram-coupure",JSON.stringify({n:1,t:Date.now(),partie:{n:+(new URLSearchParams(location.search).get("ligne")||1),tr:__jeu.trajet,r:__jeu.rame.type,sens:__jeu.sens,s:E.s,k:E.k,e}}));return e;},[k,String(quand)]);
   await p.reload();await pret(p);
   const apres=await p.evaluate(()=>{for(let i=0;i<60;i++)__jeu.pas(.05);return{...__jeu.E};});
   assert.ok(apres.score<=avant.score,"la station n'est pas comptée deux fois : "+avant.score+" puis "+apres.score);
@@ -135,7 +146,7 @@ async function reprise(k,quand,suite="",preparer){
 const lancer=noms=>Promise.allSettled(noms.map(async n=>{const t=Date.now();try{await essais[n]();console.log("ok     "+n+" ("+Math.round((Date.now()-t)/1000)+" s)");}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
 const noms=Object.keys(essais).filter(n=>n.includes(process.argv[2]||"")),bilan=[];
 /* en lots, pour ne pas surcharger la machine ; « appareil lent » passe seul : il mesure une durée */
-for(const lot of[noms.filter(n=>/trajet|reprise|courbes/.test(n)),noms.filter(n=>!/trajet|reprise|courbes|lent/.test(n)),noms.filter(n=>/lent/.test(n))]){
+for(const lot of[noms.filter(n=>/trajet|reprise|courbes/.test(n)),noms.filter(n=>/choix|rames|fichier/.test(n)),noms.filter(n=>!/trajet|reprise|courbes|choix|rames|fichier|lent/.test(n)),noms.filter(n=>/lent/.test(n))]){
   bilan.push(...await lancer(lot));for(const c of nav.contexts())await c.close();}
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");

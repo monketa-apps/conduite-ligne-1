@@ -186,3 +186,13 @@ Plus un cas où `Storage.prototype.getItem` et `setItem` lèvent une erreur : le
 - [ ] **Step 2: Poids et durée.** Temps jusqu'à `window.__jeu` (médiane de 5 chargements, en alternant les deux dossiers) et mémoire JavaScript : au plus 5 % au-dessus de la référence.
 - [ ] **Step 3: Relecture à l'œil** des images de la ligne 1 et d'une image de la ligne d'essai ; aucune erreur dans la console.
 - [ ] **Step 4: Commit et envoi** sur `claude/magical-ride-tiig5s`. Pas de demande de fusion sans accord.
+
+## Reste à faire avant d'ouvrir la ligne 2 (relevé à la relecture finale)
+
+1. Manifestation : ses deux stations sont écrites en dur (`traffic.js`, « Gare Nord » et « Médiathèque ») ; ailleurs elle n'a jamais lieu. Les lire dans le registre.
+2. Trémie et périphérique : les zones de recherche sont celles de la ligne 1 (`profTunnel` et `auDessusDuVide` dans `city-trace.js`, plantation dans `city-arbres.js`). Les calculer d'après les données.
+3. Aide : « Au terminus Jamet ou François Mitterrand » (`index.html`) à remplir selon la ligne.
+4. Écran de chargement : « ligne 1 » s'affiche un instant sur toute ligne ; texte neutre.
+5. Vitesses : un nom de station mal écrit dans `vitesses` passe inaperçu ; le vérifier dans `test/jeu.mjs`.
+6. Rame préférée : la reprendre d'une ligne à l'autre quand elle y circule.
+7. Couleurs des lignes 2 et 3 : prendre celles du document de conception.
