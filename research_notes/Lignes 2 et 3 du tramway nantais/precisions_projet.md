@@ -166,3 +166,7 @@ Ces images remplacent les photos de 2001.
 - **Station** : deux quais latéraux. Côté boulevard, abri sombre à lames et verrière, longue barrière noire à croisillons ; côté commerces, quai à bordure claire adossé à des haies taillées, escalier, bancs noirs, abri à vélos coloré. Lampadaires vert sombre inclinés à double tête, propres au lieu.
 - **Abords** : boulevard à deux files bordé de grands arbres, arrêt de bus vitré ; en face, commerces bas (brasserie à toit pyramidal sombre, bâtiments à bandeau rouge, station-service). Petits édicules sombres à lames le long de la voie.
 - **Rames visibles** : TFS à la livrée blanche et verte, et Incentro garé en bout de voie.
+
+## Marcel Paul : changement de voie (confirmé par le responsable du projet, avec la carte OSM)
+
+Les rames ne font pas de manœuvre au-delà de la station : elles restent à quai et changent de voie par l'aiguillage en X situé avant la station, avenue de l'Angevinière, à hauteur de l'allée Charles Lindbergh.

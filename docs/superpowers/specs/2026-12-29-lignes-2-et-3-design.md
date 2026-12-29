@@ -18,7 +18,7 @@ Choisir la ligne 1, 2 ou 3 dans le menu et la conduire avec tout ce que le jeu s
 - Services partiels et prolongements ponctuels (ligne 2 jusqu'à Espace Diderot, demi-lignes).
 - Conduite sur les raccordements entre lignes 1 et 2/3 : les voies sont visibles, pas empruntables.
 - Coupures pour travaux : service normal.
-- Lignes 6, 7 et 8. Reconstruction de l'APK (il faut la clé de signature).
+- Lignes 6, 7 et 8. Application Android, laissée de côté pour le moment.
 
 ## Ce qui serait un échec
 - La ligne 1 change d'aspect ou de comportement.
@@ -77,7 +77,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Hors du tronc, rien ne change : un seul tram en face.
 
 ### Terminus
-- Changement de cabine comme sur la ligne 1. Neustrie et Orvault : tiroir après la station. Gare de Pont-Rousseau : cul-de-sac à trois voies, demi-tour à quai. Marcel Paul : demi-tour à quai. La liaison croisée se trouve avant la station (10 km/h) : la rame arrive sur la voie libre du quai central, change de cabine et repart. Les voies au-delà ne servent qu'au dépôt. Manœuvre déduite du plan de voie, à confirmer.
+- Changement de cabine comme sur la ligne 1. Neustrie et Orvault : tiroir après la station. Gare de Pont-Rousseau : cul-de-sac à trois voies, demi-tour à quai. Marcel Paul : la rame ne va pas au-delà de la station. Elle reste à quai, le conducteur change de cabine, et l'aiguillage en X situé avant la station (10 km/h) sert à changer de voie, à l'arrivée ou au départ selon le quai occupé. Les voies au-delà ne servent qu'au dépôt. Confirmé par le responsable du projet.
 
 ### Décor
 - Bâtiments, rues, arbres, eau, quais, voies et signaux tirés des deux exports, avec les mêmes règles que la ligne 1.
