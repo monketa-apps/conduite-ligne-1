@@ -61,6 +61,31 @@ function nez(arriere,dest){
   return g;
 }
 
+/* ---------- toits et pantographes, aux cotes des maquettes au 1/87 (y vers l'arrière, longueur, largeur, hauteur en mm) ---------- */
+const U=.087;                                             // 1 mm de maquette = 87 mm réels
+/* ouïes d'un coffre : neuf fentes sur le dessus et sur chaque flanc, en une seule pièce */
+const OUIES=(()=>{
+  const v=[],n=[],uv=[],id=[];
+  const fente=(p,q)=>{const k=v.length/3;p.forEach(a=>{v.push(...a);n.push(...q);uv.push(0,0);});id.push(k,k+1,k+2,k,k+2,k+3);};
+  for(let i=0;i<9;i++){const a=-.44+i*.1,b=a+.045;
+    fente([[-.4,.54,b],[.4,.54,b],[.4,.54,a],[-.4,.54,a]],[0,1,0]);
+    fente([[.506,-.3,b],[.506,-.3,a],[.506,.3,a],[.506,.3,b]],[1,0,0]);fente([[-.506,-.3,a],[-.506,-.3,b],[-.506,.3,b],[-.506,.3,a]],[-1,0,0]);}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(n,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(id);return g;
+})();
+function coffre(g,w,h,l,bas,z,c,creux){boite(g,w,h,l,0,bas+h/2,z,c);
+  if(h>.18){const o=new THREE.Mesh(OUIES,mat(creux));o.scale.set(w,h,l);o.position.set(0,bas+h/2,z);g.add(o);}}
+const TOIT_CIT={C:[[-16.3,13,17,2.9],[-4.4,8,14,2.1],[6.5,11,16,2.5],[16.4,6,12,1.7],[27.3,13,17,2.9]],
+  P:[[-26.4,13,17,2.9],[-14.5,8,14,2.1],[-3.6,11,16,2.5],[6.3,6,12,1.7],[17.2,13,17,2.9],[29,7.8,14,2.1]],
+  M:[[-31.9,13,17,2.9],[-20,8,14,2.1],[-9.1,11,16,2.5],[.8,6,12,1.7],[11.7,13,17,2.9],[23.6,8,14,2.1],[33.7,9.4,16,2.5]],
+  S:[[-17.9,13,17,2.9],[14,8,14,2.1]]};
+/* demi-pantographe : châssis sur isolateurs, bras, bielle, fourche et archet ; il touche le fil, à 5,55 m */
+function pantographe(g,z,bas){
+  const c=0x26292c,tige=(x0,y0,z0,x1,y1,z1,e)=>{const m=boite(g,e,Math.hypot(x1-x0,y1-y0,z1-z0),e,(x0+x1)/2,(y0+y1)/2,z+(z0+z1)/2,c);m.quaternion.setFromUnitVectors(V(0,1,0),V(x1-x0,y1-y0,z1-z0).normalize());};
+  for(const s of[-1,1]){boite(g,.06,.06,1.22,s*.45,bas+.16,z,c);boite(g,.96,.06,.08,0,bas+.16,z+s*.5,c);for(const q of[-1,1])boite(g,.09,.14,.09,s*.45,bas+.07,z+q*.45,0x7d4a35);}
+  const y0=bas+.2,yg=y0+(5.5-y0)*.47;
+  tige(0,y0,-.43,0,yg,.52,.1);tige(.16,y0,-.17,.05,yg-.09,.48,.04);boite(g,.34,.07,.07,0,yg,z+.52,c);
+  for(const s of[-1,1]){tige(s*.13,yg,.52,s*.3,5.44,-.17,.045);boite(g,1.5,.04,.06,0,5.53,z-.17+s*.14,0x3b3f42);tige(s*.74,5.53,-.17,s*.86,5.33,-.17,.05);boite(g,.05,.04,.34,s*.3,5.49,z-.17,c);}
+}
 var PORTES=false;
 function creerRame(detail,dest){
   const rame={mods:[],soufflets:[],vantaux:[],nez:[],groupe:new THREE.Group()};
@@ -69,8 +94,8 @@ function creerRame(detail,dest){
     let L=m.len,dz=0;if(av){L-=NEZ;dz=NEZ/2}if(ar){L-=NEZ;dz=-NEZ/2}
     const z0=dz-L/2,z1=dz+L/2;
     boite(g,2.3,.16,L,0,.45,dz,0x2b2f33);
-    boite(g,2.4,.12,L,0,3.02,dz,0xeef0ee);boite(g,2.2,.14,L-.1,0,3.14,dz,0xeef0ee);
-    boite(g,1.75,.26,L*.72,0,3.34,dz,0x8d969b);
+    boite(g,2.4,.12,L,0,3.02,dz,0xeef0ee);for(const c of[-1,1])boite(g,.22,.2,L,c*1.06,3.15,dz,0xf1f2ef);
+    for(const[y,ln,w,h]of TOIT_CIT[av||ar?"C":i===3?"M":m.portes?"P":"S"])coffre(g,w*U,h*U,ln*U,3.08,(ar?-y:y)*U,0x8f969b,0x4a5257);
     for(const c of[-1,1]){
       boite(g,.1,.24,L,c*1.16,2.86,dz,0x0c1013);
       boite(g,.08,.18,L,c*1.17,3.06,dz,0xeef0ee);
@@ -111,11 +136,7 @@ function creerRame(detail,dest){
     if(m.bogie){const zb=av?.9:ar?-.9:0;boite(g,1.9,.32,2.2,0,.27,zb,0x17191b);
       for(const x of[-.75,.75])for(const z of[-.7,.7]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.12,14),mat(0x3a3d40));r.rotation.z=Math.PI/2;r.position.set(x,.33,zb+z);g.add(r);}
       for(const c of[-1,1])boite(g,.08,.36,2.6,c*1.17,.3,zb,laque);}
-    if(i===1){ // pantographe
-      boite(g,1,.1,1.1,0,3.55,0,0x2a2d30);
-      const b1=boite(g,.08,1.4,.08,0,4.1,-.25,0x222222);b1.rotation.x=.55;const b2=boite(g,.08,1.5,.08,0,4.95,-.2,0x222222);b2.rotation.x=-.5;
-      boite(g,1.7,.07,.3,0,5.55,-.55,0x222222);
-    }
+    if(i===1)pantographe(g,0,3.08);
     if(av||ar){
       const n=nez(ar,dest);n.position.z=av?z0:z1;if(ar)n.rotation.y=Math.PI;g.add(n);rame.nez.push(n);
       boite(g,2.3,2.5,.06,0,1.75,av?z0+.25:z1-.25,0x20262a).visible=!detail;
@@ -130,7 +151,6 @@ function creerRame(detail,dest){
 }
 /* ---------- la flotte : Citadis, TFS, Incentro, CAF (dimensions reprises des maquettes au 1/87) ---------- */
 const serrer=(v,m=0,M=1)=>Math.max(m,Math.min(M,v)),ROUE=new THREE.CylinderGeometry(.31,.31,.12,14);
-const U=.087;                                             // 1 mm de maquette = 87 mm réels
 export const INFOS={
   citadis:{nom:"Citadis",num:"405",fiche:"7 caissons · 46 m"},
   tfs:{nom:"TFS",num:"302",fiche:"3 voitures · 39 m · années 1980"},
@@ -401,12 +421,12 @@ function creerModulaire(t,detail,dest){
     /* toit et équipements */
     const toit=(larg,h,y,coul,lon=L)=>boite(g,larg,h,lon,0,y,zc,coul);
     if(t==="tfs"){toit(2.42,.1,3.09,0xf1f2ef);toit(2.26,.08,3.18,0xf1f2ef,L-.04);
-      for(const[y,ln,w,h]of m.nom==="M"?[[-53,20,17,2.6],[-30,12,14,1.8],[-14,22,16,2.4],[12,14,13,1.6],[62,14,15,2.2]]:[[-42,18,16,2.2],[-20,12,13,1.6],[-4,24,16,2.4],[24,16,14,1.8]])boite(g,w*U,h*U,ln*U,0,3.22+h*U/2,y2(y+ln/2),0xc4c9c6);}
+      for(const[y,ln,w,h]of m.nom==="M"?[[-53,20,17,2.6],[-30,12,14,1.8],[-14,22,16,2.4],[12,14,13,1.6],[62,14,15,2.2]]:[[-42,18,16,2.2],[-20,12,13,1.6],[-4,24,16,2.4],[24,16,14,1.8]])coffre(g,w*U,h*U,ln*U,3.22,y2(y+ln/2),0xc4c9c6,0x7b8280);}
     else if(t==="incentro"){toit(2.44,.12,2.84,0xf4f5f2);toit(2.22,.16,2.98,0xf4f5f2,L-.02);toit(1.78,.1,3.1,0xf4f5f2,L-.04);
       toit(1.39,.22,3.25,0xfafbf8,L-.44);for(let z=z0+.5;z<z1-.4;z+=.8)boite(g,.9,.02,.12,0,3.37,z,0x8d969b);}
     else{toit(2.44,.12,2.84,0xf6f7f5);toit(2.24,.14,2.97,0xf6f7f5,L-.02);
       const a=m.debut;for(const[y,ln,w,h]of{C:[[3,16,16,2.6],[22,9,13,1.8],[34,17,17,3]],S:[[4,18,16,2.6],[24,10,13,1.6],[60,14,15,3],[78,13,17,2.2]],M:[[5,14,17,2.8],[23,17,14,2]]}[m.nom])
-        boite(g,w*U,h*U,ln*U,0,3.04+h*U/2,y2(a+y+ln/2),0x3d4147);}
+        coffre(g,w*U,h*U,ln*U,3.04,y2(a+y+ln/2),0x3d4147,0x1f2225);}
     toit(2.16,.04,d.top===35?2.99:2.72,C.plafond,L-.1);
     /* plancher haut et marches de la TFS */
     if(k.haut){
@@ -441,12 +461,7 @@ function creerModulaire(t,detail,dest){
     for(const b of k.bog){const zb=y2(b);boite(g,1.9,.32,2,0,.27,zb,0x17191b);
       for(const x of[-.75,.75])for(const z of[-.66,.66]){const r=new THREE.Mesh(ROUE,mat(0x3a3d40));r.rotation.z=Math.PI/2;r.position.set(x,.33,zb+z);g.add(r);}}
     const py={tfs:[0,40],incentro:[1,8],caf:[3,8]}[t];
-    if(i===py[0]){const z=y2(py[1]),base=t==="tfs"?3.24:t==="incentro"?3.38:3.06,h=5.5-base;
-      boite(g,1,.1,1.2,0,base+.05,z,0x33373c);
-      const bras=(y0,z0_,y1,z1_)=>{const b=boite(g,.07,Math.hypot(y1-y0,z1_-z0_),.07,0,(y0+y1)/2,(z0_+z1_)/2,0x222222);b.rotation.x=Math.atan2(z1_-z0_,y1-y0);};
-      bras(base+.1,z-.45,base+h*.52,z+.5);bras(base+h*.52,z+.5,5.52,z-.2);
-      boite(g,1.7,.07,.3,0,5.55,z-.2,0x222222);
-    }
+    if(i===py[0])pantographe(g,y2(py[1]),t==="tfs"?3.22:t==="incentro"?3.36:3.04);
     if(m.bout){
       const av=m.bout==="av",zp=av?-m.len/2:m.len/2,nez=new THREE.Mesh(geometrieNez(t),materiauxNez(t,dest,!av));
       nez.position.z=zp;if(!av)nez.rotation.y=Math.PI;g.add(nez);rame.nez.push(nez);

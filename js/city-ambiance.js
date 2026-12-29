@@ -12,7 +12,7 @@ import {LOIRE} from "./city-decor.js";
 import {couronnes,PORTEE} from "./city-arbres.js";
 import {reculNez,TOUTES} from "./tram.js";
 import {VUES,dire} from "./tram-conduite.js";
-import {cab,poste,noir} from "./tram-cabine.js";
+import {cab,poste,noir,montants} from "./tram-cabine.js";
 import {cv} from "./ui.js";
 import {trafic} from "./traffic.js";
 
@@ -460,7 +460,7 @@ export const amb=(()=>{
     eclaire=allume&&choix.h!=="midi"||m==="brouillard";
     FAISCEAU.opacity=choix.h==="nuit"?.55:.28;
     vitrage=allume?Math.min(1,lam+.2):0;
-    if(!cabMats){cabMats=new Map();cab.traverse(o=>{const m=o.material;if(o.isBatchedMesh||!m||!m.isMeshLambertMaterial||m.map||m.emissiveMap)return;if(!cabMats.has(m))cabMats.set(m,m.clone());o.material=cabMats.get(m);});}
+    if(!cabMats){cabMats=new Map();cab.traverse(o=>{const m=o.material;if(o.isBatchedMesh||!m||!m.isMeshLambertMaterial||m.map||m.emissiveMap||m===montants)return;if(!cabMats.has(m))cabMats.set(m,m.clone());o.material=cabMats.get(m);});}
     for(const m of cabMats.values())m.emissive.copy(m.color).multiplyScalar(choix.h==="nuit"?.3:choix.h==="midi"&&choix.m==="soleil"?.1:.2).addScalar(.05);
     KCAB.value=choix.h==="nuit"?.3:choix.h==="midi"&&choix.m==="soleil"?.1:.2;KDED.value=allume?.5*Math.min(1,lam+.15):0;
     for(const d of dedans.values())d.emissive.copy(d.color).multiplyScalar(allume?.5*Math.min(1,lam+.15):0);

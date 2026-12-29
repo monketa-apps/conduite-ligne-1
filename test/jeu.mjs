@@ -36,6 +36,11 @@ const essais={
   },
   async "reprise en station"(){await reprise(3,E=>E.servi&&E.portes&&E.quai>5);},
   async "reprise à l'arrière-gare"(){await reprise(20,E=>E.manoeuvre&&E.v>2);},
+  async "rames sous 25 000 triangles"(){
+    const p=await ouvrir(),r=await p.evaluate(async()=>{const m=document.querySelector("script[type=importmap]"),v=JSON.parse(m.textContent).imports["./js/tram.js"];const{TOUTES}=await import(new URL(v,location));
+      return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
+    assert.ok(r.length>=12);for(const[t,n]of r)assert.ok(n>2000&&n<25000,t+" : "+n+" triangles");
+  },
   async "appareil lent"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,partir}=__jeu;document.getElementById("prise").click();document.querySelector("#lignes button").click();document.querySelector("#departs button").click();document.getElementById("fgo").click();
       await new Promise(ok=>setTimeout(ok,5000));   // la mise en route (préparation de la cabine) a ses propres à-coups
@@ -53,9 +58,9 @@ async function reprise(k,quand){
   for(const c of["k","pax","servi","manoeuvre"])assert.equal(apres[c],avant[c],c);
 }
 const lancer=noms=>Promise.allSettled(noms.map(async n=>{try{await essais[n]();console.log("ok     "+n);}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
-const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-1));
+const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-2));
 for(const c of nav.contexts())await c.close();   // « appareil lent » mesure une durée : seul, sans autre page qui occupe la carte graphique
-bilan.push(...await lancer(noms.slice(-1)));
+for(const n of noms.slice(-2))bilan.push(...await lancer([n]));
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");
 if(bilan.some(b=>b.status==="rejected"))process.exit(1);

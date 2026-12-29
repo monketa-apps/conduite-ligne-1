@@ -325,7 +325,10 @@ function realiste(m){
   else if(f==="tramGlass"){v.metalness=0;v.roughness=haut?.05:.12;if(verni)v.reflectivity=.9;
     /* une vitre vue de biais laisse moins voir l'intérieur et renvoie plus de ciel */
     v.opacityNode=mix(float(m.opacity),float(.8),T.abs(T.dot(T.normalViewGeometry,T.positionViewDirection)).oneMinus().pow(3));}
-  else if(f==="cabDashboard"){v.metalness=0;v.roughness=.62;}
+  else if(f==="cabDashboard"){
+    /* plastique plus sombre vers le plancher ; en ultra, un grain, dans le repère de la cabine pour qu'il ne glisse pas quand la rame avance */
+    const p=T.positionLocal,ombre=smoothstep(.85,1.95,p.y).mul(.45).add(.55),g=haut?texture(X.sol,T.vec2(p.x.add(p.y),p.z.add(p.y.mul(.6))).mul(2.5)).r.sub(.5):float(0);
+    v.metalness=0;v.roughnessNode=float(.6).add(g.mul(.3));v.colorNode=T.vec4(T.materialColor.mul(g.mul(.22).add(1)).mul(ombre),1);}
   return v;
 }
 const origines=new WeakMap();           // matière d'origine de chaque version réaliste
