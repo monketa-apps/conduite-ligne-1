@@ -112,7 +112,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Aucune erreur dans la console. Relecture visuelle station par station avant livraison.
 
 ## À vérifier sur place ou sur photo (sans bloquer)
-Intérieur du passage du Sillon et du tunnel de Grande Ouche, terminus d'Orvault aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
+Intérieur du passage du Sillon et du tunnel de Grande Ouche : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
 
 ## Laissé au réalisateur
 Découpage des fichiers, format des données, façon d'animer plusieurs trams, distances d'insertion, simplification du décor lointain.

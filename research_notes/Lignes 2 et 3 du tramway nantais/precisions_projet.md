@@ -158,3 +158,11 @@ Ces images remplacent les photos de 2001.
 - **Station** : deux quais latéraux à bordure claire ; la **pergola existe toujours**, cadres noirs fins sans toit plein, sur le quai ouest ; structure semblable, plus courte, sur le quai est. Abri sombre à verrière sur chacun.
 - **Caténaire** : poteaux noirs entre les voies, bras symétriques haubanés.
 - **Bâti** : côté ouest, barres en pierre apparente brun-rose à soubassement et bandeaux, grands arbres et conifères, murets de pierre ; côté est, petites maisons mitoyennes crème à toit d'ardoise et lucarnes, bow-window vitré bleu. À l'entrée sud, immeubles blancs de quatre niveaux derrière des haies.
+
+## Terminus Orvault Grand Val (trois vues de rue fournies, filigrane 2026)
+
+- **Bout de ligne** : les deux voies s'arrêtent net devant une surface d'enrobé, derrière une barrière basse blanche tournante à bouts arrondis ; dernier poteau de caténaire gris foncé, plus haut et haubané au sol, avec une caméra. Une rame est garée sur l'arrière-gare.
+- **Arrière-gare** : longue, le long du boulevard Mendès France, voies en pavés beiges puis en dalles, dont elle est séparée par une bande d'herbe et de grands platanes. Piste cyclable de l'autre côté. Poteaux de caténaire vert sombre entre les voies.
+- **Station** : deux quais latéraux. Côté boulevard, abri sombre à lames et verrière, longue barrière noire à croisillons ; côté commerces, quai à bordure claire adossé à des haies taillées, escalier, bancs noirs, abri à vélos coloré. Lampadaires vert sombre inclinés à double tête, propres au lieu.
+- **Abords** : boulevard à deux files bordé de grands arbres, arrêt de bus vitré ; en face, commerces bas (brasserie à toit pyramidal sombre, bâtiments à bandeau rouge, station-service). Petits édicules sombres à lames le long de la voie.
+- **Rames visibles** : TFS à la livrée blanche et verte, et Incentro garé en bout de voie.
