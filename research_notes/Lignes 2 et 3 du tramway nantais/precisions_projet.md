@@ -13,3 +13,15 @@
 - Vu : la Tour Bretagne ferme la perspective vers le nord, façade brun doré.
 - Carte : trois courbes de raccordement à la croisée, quais de la ligne 1 à l'ouest entre des bandes plantées.
 - **Deuxième rame à quai** : au choix de son conducteur. Il attend la place de tête si la première va bientôt partir, ou s'arrête derrière et ouvre ses portes, avec un arrêt un peu plus long pour les voyageurs qui attendaient au niveau de la première.
+
+## Pirmil (quatre images fournies : deux vues de rue avec filigrane 2026, vue aérienne, carte de transport OSM)
+
+Ces images remplacent les descriptions tirées des photos de 2001.
+
+- **Toiture** : trois longues bandes parallèles de tôle ondulée gris clair, dans le sens des voies, chacune en quatre panneaux environ, avec quelques plaques translucides. Les deux bandes extérieures couvrent les quais et se relèvent vers l'extérieur ; celle du milieu couvre les voies, plus bas et un peu plus courte aux deux bouts. Sous-face sombre, nervurée et légèrement incurvée.
+- **Poteaux** : fins, ronds, gris clair ; ils traversent le toit et se prolongent en longues tiges verticales, de hauteurs inégales.
+- **Quais** : deux quais latéraux larges, bus de l'autre côté de chaque quai. Petit local cubique en panneaux de métal gris clair en bout de quai. Grands panneaux vert sombre suspendus au toit, horloges rondes, totem d'information vert vif.
+- **Voies** : petits pavés gris dans la station et dans la courbe ; dalles de béton clair à la traversée routière.
+- **Caténaire** : poteaux gris anthracite à profil en H, sur le côté de la voie et dans la courbe, avec haubans ; pas de poteau central visible dans la courbe.
+- **Abords** : rangées de grands platanes des deux côtés, conifères sombres au nord-ouest, giratoire avec une sculpture ocre au nord-est, parkings, piste cyclable le long de la courbe, bâtiment bas à toit plat à l'ouest. Abri de bus en verre le long de la courbe.
+- **Carte** : la voie arrive du nord par une grande courbe, traverse la station vers le sud-ouest, puis tourne vers le pont sur la Sèvre. Des lignes de bus longent la station des deux côtés et traversent les voies à ses deux bouts.
