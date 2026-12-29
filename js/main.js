@@ -5,6 +5,7 @@ import {LIGNE_CHOISIE,cleLigne} from "./lignes.js";
 (async()=>{
 const {souffle,THREE,$}=await import("./outils.js");
 document.documentElement.style.setProperty("--vert",LIGNE_CHOISIE.couleur);
+document.title=$("chtitre").textContent="Conduite de la ligne "+LIGNE_CHOISIE.n;$("pastille").textContent=LIGNE_CHOISIE.n;
 await import("./donnees.js");
 const {marque}=await import("./city-trace.js");
 /* ---------- scène ---------- */

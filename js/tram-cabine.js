@@ -198,7 +198,7 @@ export function majEcrans(){
   x=eL.x;x.fillStyle="#dfe5e8";x.fillRect(0,0,200,300);x.fillStyle=LIGNE_CHOISIE.couleur;x.fillRect(0,0,200,34);texte(x,"LIGNE "+LIGNE_CHOISIE.n,100,25,24,"#fff","center");
   const prem=Math.max(0,Math.min(E.k-1,gameState.noms.length-6));
   x.fillStyle=LIGNE_CHOISIE.couleur;x.fillRect(20,54,7,220);
-  for(let i=0;i<6;i++){const k=prem+i,y=62+i*42;x.beginPath();x.arc(23.5,y,k===E.k?11:7,0,7);x.fillStyle=k===E.k?"#ffb02e":k<E.k?"#9aa5a2":LIGNE_CHOISIE.couleur;x.fill();
+  for(let i=0;i<Math.min(6,gameState.noms.length);i++){const k=prem+i,y=62+i*42;x.beginPath();x.arc(23.5,y,k===E.k?11:7,0,7);x.fillStyle=k===E.k?"#ffb02e":k<E.k?"#9aa5a2":LIGNE_CHOISIE.couleur;x.fill();
     const n=gameState.noms[k].split(" - ")[0];x.font="700 22px 'Barlow Condensed',Arial";texte(x,x.measureText(n).width>150?n.slice(0,14)+".":n,42,y+8,22,k<E.k?"#8a9491":"#10202e");}
   eL.t.needsUpdate=true;
   x=eD.x;x.fillStyle="#0b0c0e";x.fillRect(0,0,160,190);texte(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),80,48,ajuste(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),148,34),"#ffc14d","center");texte(x,"SERVICE",80,100,24,"#ffc14d","center");texte(x,INFOS[gameState.rame.type].num,80,150,44,"#ffc14d","center");eD.t.needsUpdate=true;

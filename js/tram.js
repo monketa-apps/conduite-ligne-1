@@ -23,7 +23,7 @@ function texFaceNeuve(arriere,dest){return toile(512,620,(x,w,h)=>{
   const gr=x.createLinearGradient(60,Y(3),420,Y(1.6));gr.addColorStop(0,"#34505f");gr.addColorStop(.5,"#17232b");gr.addColorStop(1,"#22343f");
   x.fillStyle=gr;x.beginPath();x.moveTo(62,Y(1.65));x.lineTo(92,Y(2.62));x.quadraticCurveTo(256,Y(2.8),420,Y(2.62));x.lineTo(450,Y(1.65));x.closePath();x.fill();
   x.strokeStyle="#4fe39a";x.lineWidth=13;x.beginPath();x.moveTo(72,Y(2.92));x.quadraticCurveTo(256,Y(3.22),440,Y(2.92));x.stroke();
-  x.fillStyle="#ffc14d";x.font="700 40px 'Barlow Condensed',Arial";x.textAlign="center";x.fillText("1  "+dest,256,Y(2.72)+14,330);
+  x.fillStyle="#ffc14d";x.font="700 40px 'Barlow Condensed',Arial";x.textAlign="center";x.fillText(LIGNE_CHOISIE.n+"  "+dest,256,Y(2.72)+14,330);
   x.strokeStyle="#000";x.lineWidth=7;x.beginPath();x.moveTo(300,Y(1.62));x.lineTo(205,Y(2.35));x.stroke();
   x.fillStyle="#0c1013";x.fillRect(16,Y(1.4),480,Y(.85)-Y(1.4));
   x.fillStyle="#f1dfe0";
@@ -346,7 +346,7 @@ export function materiauxNez(t,dest,arriere){
   const face=toile(Math.round(2*d.W*k),40*k,(x,w,h)=>{
     x.setTransform(-k,0,0,-k,d.W*k,h);const[a,b,z0,z1,col]=faceAvant(x,t,arriere);
     aplat(x,"#0a0b0d",a-.3,b+.3,z0-.2,z1+.2,.4);x.setTransform(1,0,0,1,0,0);
-    x.fillStyle=col;x.textAlign="center";x.textBaseline="middle";let taille=(z1-z0)*k*1.05;const txt="1  "+dest;
+    x.fillStyle=col;x.textAlign="center";x.textBaseline="middle";let taille=(z1-z0)*k*1.05;const txt=LIGNE_CHOISIE.n+"  "+dest;
     do{x.font="700 "+taille+"px 'Barlow Condensed',Arial";taille-=1;}while(x.measureText(txt).width>(b-a)*k*.94&&taille>8);
     x.fillText(txt,w/2,h-(z0+z1)/2*k);
   });

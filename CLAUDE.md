@@ -34,6 +34,9 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 
 - `index.html` : Structure HTML, CSS du HUD, importmap Three.js r188 et chargement de `./js/main.js`.
 - `js/state.js` : État global partagé (`gameState` : vitesse, position sur voie, rame choisie, météo, heure, score, profil graphique, références scène/caméra). Ne doit importer aucun autre module du projet (zéro import circulaire).
+- `js/lignes.js` : registre des lignes (couleur, terminus, parc de rames, vitesses) et ligne choisie (`?ligne=`, puis dernier choix, sinon la 1). Une seule ligne est chargée ; en changer recharge la page. N'importe aucun module.
+- `js/donnees.js` : charge les deux fichiers de la ligne choisie, `ligne<n>-donnees.js` (carte OpenStreetMap, stations, horaires) et `ligne<n>-lieux.js` (tranchée, talus, trémie, périphérique, voies partagées avec les voitures, arrière-gare ; `null` pour ce que la ligne n'a pas).
+- Un lieu modelé à la main de la ligne 1 se place sous la condition `L1` : une station de même nom peut exister sur une autre ligne (Commerce).
 - `js/audio.js` : Système WebAudio (gong, roulement sur rails, sons moteurs Citadis / Incentro / CAF / TFS, ouverture/fermeture des portes, alertes).
 - `js/textures.js` : Génération procédurale via Canvas 2D et mise en cache (`Map`) des textures et matériaux PBR réalistes (façades nantaises tuffeau/moderne, pavés granit, plateforme engazonnée des voies, asphalte réactif à la pluie, acier des rails, livrées et vitres des rames), `PMREMGenerator` IBL et `disposeTextures()`. Une matière d'origine reçoit `userData.pbr` (famille) ; `habiller()` lui substitue sa version réaliste en Standard et en Ultra.
 - `js/city.js` : Données OpenStreetMap, bâtiments nantais avec mapping UV réaliste (1 étage ≈ 3,2 m), voirie, voies ferrées, aiguillages, poteaux LAC/caténaires, stations GTFS Naolib, éclairage et effets météo.
@@ -48,4 +51,5 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 - **Préserver l'existant** : Ne jamais supprimer ou casser les fonctionnalités déjà en place (mode Économie batterie, commandes clavier `↑` `↓` `Espace` `A` `Z` `E` `R` `Échap`, contrôle tactile mobile, changement de cabine aux terminus, crédits Naolib/OSM).
 - **Gestion mémoire** : Toujours libérer les géométries, matériaux et textures (`dispose()`) lors du changement de profil graphique ou de service.
 - **Vérification systématique** : Après toute modification, tester via un serveur HTTP local (`python -m http.server` ou `npx serve`) et vérifier l'absence totale d'erreurs console (JS, imports ES Modules, WebGPU/WGSL).
+- **Ne rien changer sans le vouloir** : `node test/empreinte.mjs <dossier du jeu de référence> [eco|standard|ultra]` compare la ligne 1 (objets, conduite, images) à une version de référence.
 - **Numéro de version** : dès que `js/` change, `node test/jeu.mjs` donne le nouveau `?v=` à mettre partout dans `index.html` (sinon les navigateurs mélangent anciens et nouveaux fichiers).

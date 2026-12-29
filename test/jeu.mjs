@@ -73,7 +73,9 @@ const essais={
       assert.deepEqual(await p.evaluate(()=>[__jeu.trajet,__jeu.rame.type]),attendu,tr);assert.ok(await p.evaluate(()=>__jeu.sStopActuel===__jeu.TABLES[__jeu.sens].sStop),"trajet installé : "+tr);await p.close();}
   },
   async "ligne d'essai"(){
-    const demandes=[],p=await ouvrir("?ligne=9","localStorage.setItem('tram-rame','citadis');localStorage.setItem('tram-rame-9','citadis')",ligneEssai(demandes));
+    const demandes=[],p=await ouvrir("?ligne=9","localStorage.setItem('tram-rame','citadis');localStorage.setItem('tram-rame-9','citadis');const f=CanvasRenderingContext2D.prototype.fillText;window.ecrits=[];CanvasRenderingContext2D.prototype.fillText=function(t,...a){ecrits.push(String(t));return f.call(this,t,...a);}",ligneEssai(demandes));
+    const n9=await p.evaluate(()=>[document.title,document.getElementById("pastille").textContent,ecrits.filter(t=>/^1( |$)/.test(t)).length,ecrits.some(t=>/^9 .*Sud/.test(t))]);
+    assert.deepEqual(n9,["Conduite de la ligne 9","9",0,true],"numéro de ligne : page, bandeau, girouettes");
     assert.ok(!demandes.some(u=>/ligne1-/.test(u)),"rien de la ligne 1 n'est chargé");
     const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
       const{gameState}=await mod("state"),{courbes,dansPartage,PARTAGES}=await mod("city-trace"),{TOUTES,panneNouvelle}=await mod("tram"),{E,pas,partir,evt,rameSuivante,trafic}=__jeu;
@@ -95,6 +97,8 @@ const essais={
      
       __jeu.camera.position.set(560,12,0);
       for(let i=0;i<6000;i++){__jeu.pas(.05);if(__jeu.trafic.voitures().some(q=>dansPartage(q[0],q[2])&&gameState.retour.proche(q[0],q[2],1.5)))return true;}return false;}),"une voiture passe sur la voie partagée");
+    await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{gameState}=await import(new URL(imp["./js/state.js"],location));
+      for(const v of[1,2,3,4,0]){__jeu.vue=v;for(let i=0;i<5;i++){__jeu.pas(.05);gameState.cadrer();}}});   // toutes les vues, cabine comprise
     /* une voiture regardée au bout d'une rue sans suite ne fait pas planter le jeu */
     await p.evaluate(()=>{const c=__jeu.camera;for(let i=0;i<8000;i++){if(!(i%400))c.position.set(1050,12,0);__jeu.pas(.05);}});
     /* de la ligne d'essai à la ligne 1, par le menu */
