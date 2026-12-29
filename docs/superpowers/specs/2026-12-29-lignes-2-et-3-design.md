@@ -88,6 +88,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - **Lieux modelés à la main, ligne 3** : terminus de Marcel Paul, Sillon de Bretagne et passage sous le centre commercial, Sainte-Thérèse, Viarme et Talensac, viaduc et dépôt de Trocardière, tunnel de Grande Ouche, Les Couëts, terminus de Neustrie.
 - Marché et chalets de Noël restent à Commerce et Bouffay, visibles depuis la ligne 2 et la ligne 3 pour la partie proche de Commerce.
 - **Voie partagée, rue des Renards** : bitume jusqu'aux rails, bande cyclable en pointillés, terre-plein étroit avec bornes rondes et poteaux entre les voies. Vers le nord, les voitures quittent les rails par la droite avant le giratoire ; vers le sud, un feu les retient avant de les rejoindre.
+- **Voie partagée, rue du 19 Mars 1962** : une seule voie partagée à la fois, en dalles de béton, l'autre engazonnée. Vers Neustrie, voitures sur les rails pendant environ 155 m (rue des Venelles à rue des Basses Landes) ; vers Marcel Paul, environ 61 m (giratoire à rue des Basses Landes). Le partage est donc défini voie par voie, avec un début et une fin propres à chaque sens. Poteaux de caténaire sur les trottoirs.
 - Pas de relief général : la carte ne donne pas les pentes. Limite visible rue des Renards, qui descend puis remonte nettement dans la réalité et sera plate dans le jeu. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
 
 ## Contraintes
@@ -110,7 +111,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Aucune erreur dans la console. Relecture visuelle station par station avant livraison.
 
 ## À vérifier sur place ou sur photo (sans bloquer)
-Tunnels et viaduc, entrées de la rue du Poitou et de la rue du 19 Mars 1962, terminus aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
+Tunnels et viaduc, entrée de la rue du Poitou, terminus aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
 
 ## Laissé au réalisateur
 Découpage des fichiers, format des données, façon d'animer plusieurs trams, distances d'insertion, simplification du décor lointain.

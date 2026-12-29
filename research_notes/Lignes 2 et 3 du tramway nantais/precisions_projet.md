@@ -47,3 +47,14 @@ Ces images remplacent les descriptions tirées des photos de 2001.
 - **Bâti** : maisons mitoyennes blanches ou crème à toit de tuiles orange, haies et murets ; près du giratoire, immeuble blanc à balcons rouges. Lampadaires vert sombre à crosse.
 - **Rames visibles** : TFS et Incentro.
 - **Relief** : la rue descend puis remonte nettement ; la carte place un ruisseau au point bas.
+
+## Rue du 19 Mars 1962 (cinq images fournies : deux vues de rue avec filigrane 2026, deux vues aériennes 3D, carte de transport OSM ; sens et longueurs tirés de l'export OSM de la ligne 3)
+
+- **Une seule voie partagée à la fois** : la voie partagée est en dalles de béton clair, l'autre est engazonnée et réservée au tram. Une bordure basse les sépare.
+- **Vers Neustrie** : les voitures entrent sur les rails à la rue des Venelles, à sens unique, sur environ 155 m. Elles les quittent par la droite au carrefour de la rue des Basses Landes, puis suivent une petite rue à sens unique (57 m) jusqu'au giratoire.
+- **Vers Marcel Paul** : les voitures entrent sur les rails au giratoire, sur environ 61 m, puis sortent par la droite vers la rue des Basses Landes.
+- **Traversée** : les voitures venant de la rue des Basses Landes franchissent les deux voies à niveau pour rejoindre la petite rue vers le giratoire.
+- **Giratoire** : le tram le traverse en son milieu, engazonné. OSM y place deux feux routiers R24 (rouge clignotant) et deux signaux de tram. Aucun feu n'est relevé à l'entrée de la rue des Venelles ; les images ne la montrent pas de près.
+- **Vitesse des voitures** : zone 30. OSM donne 20 à 25 km/h pour le tram sur les voies voisines.
+- **Caténaire** : poteaux noirs sur les trottoirs, fils transversaux au-dessus des deux voies ; aucun poteau entre les voies.
+- **Bâti** : pavillons crème ou blancs à toit de tuiles orange, murets et clôtures blanches, haies ; longue école à toit de tuiles et soubassement rose à l'est, parking arboré à côté. Jeunes arbres étroits en ligne sur le trottoir ouest.
