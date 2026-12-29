@@ -55,8 +55,8 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 ### Conduite
 - Limite : la plus basse entre celle de la section (OpenStreetMap), celle de la courbe (règles actuelles du jeu) et 50 km/h ; 30 km/h en voie partagée ; 15 km/h à l'approche de la croisée de Commerce. Section sans valeur : celle de la section voisine dans le même sens.
 - Le segment de la rue des Renards noté 50 km/h est traité à 30 (erreur probable de la carte).
-- **Arrêt en bout de quai** : sur les lignes 2 et 3, l'avant de la rame s'arrête à l'extrémité du quai dans le sens de la marche, jamais au milieu (consigne du responsable du projet). Le repère d'arrêt vient donc de la longueur réelle de chaque quai, et non d'un décalage fixe depuis le centre comme sur la ligne 1. La précision d'arrêt se mesure à ce repère.
-- **Quais doubles** (Commerce et Hôtel Dieu, 87 m) : deux rames peuvent s'y suivre, TFS, Incentro ou CAF (36 à 39 m chacune). Deux Citadis (92 m) n'y tiennent pas.
+- **Arrêt en bout de quai**, comme sur la ligne 1 : l'avant de la rame s'arrête près du bout du quai dans le sens de la marche (5 m avant, au panneau STOP), jamais au milieu. Le calcul existant est réutilisé avec la longueur réelle de chaque quai.
+- **Quais doubles** (Commerce et Hôtel Dieu, 87 m) : deux rames TFS, Incentro ou CAF (36 à 39 m chacune) s'y suivent. Avec un Citadis (46 m), la place manque pour une deuxième rame en gardant ces 5 m : elle attend derrière.
 - Les portes s'ouvrent du côté du quai, à gauche pour les quais centraux.
 
 ### Croisée de Commerce
