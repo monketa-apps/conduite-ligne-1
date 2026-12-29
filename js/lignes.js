@@ -1,14 +1,19 @@
 /* les lignes du jeu, ce qui est propre à chacune, et celle qui est choisie ; ce fichier n'importe rien */
 
 /* parc : les rames dans l'ordre où l'on en voit passer
-   vitesses : sections à limite particulière [de, à, marge (m), km/h], la première qui convient l'emporte ; vmax ailleurs */
+   vitesses : sections à limite particulière [de, à, marge (m), km/h], la première qui convient l'emporte ; vmax ailleurs
+   manif : les deux stations entre lesquelles une manifestation peut barrer la voie */
 export const LIGNES=[
   {n:1,couleur:"#007a45",nom:"Babinière / Beaujoire – Jamet / F. Mitterrand",ouverte:true,
     nords:["Babinière","Beaujoire"],ouests:["Jamet","François Mitterrand"],
     parc:["incentro","citadis","caf","citadis","tfs","citadis","incentro","citadis","citadis"],
+    manif:["Gare Nord","Médiathèque"],
     vitesses:[["Manufacture","Médiathèque",40,30],["Haluchère - Batignolles","Landreau",0,70]],vmax:50},
-  {n:2,couleur:"#d2232a",nom:"Bientôt",ouverte:false},
-  {n:3,couleur:"#0072bc",nom:"Bientôt",ouverte:false}];
+  {n:2,couleur:"#e30613",nom:"Gare de Pont-Rousseau – Orvault Grand Val",ouverte:true,
+    nords:["Gare de Pont-Rousseau"],ouests:["Orvault Grand Val"],
+    parc:["tfs","incentro","tfs","caf","tfs","incentro","tfs"],
+    manif:["Hôtel Dieu","50 Otages"],vitesses:[],vmax:50},   // ses limites, mètre par mètre, sont dans ses données (MONDE.vit)
+  {n:3,couleur:"#2581c4",nom:"Bientôt",ouverte:false}];
 
 /* l'adresse (?ligne=1) passe avant le dernier choix enregistré */
 const ouverte=n=>LIGNES.find(l=>l.ouverte&&String(l.n)===n);

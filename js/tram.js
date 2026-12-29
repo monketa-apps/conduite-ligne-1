@@ -519,7 +519,7 @@ if(L1){ /* les rames en stationnement : de vrais modèles, figés, affichés seu
   }
   PORTES=avant;
 }
-const RAME0=PARC.includes("citadis")?"citadis":"incentro";let choixRame=RAME0;try{const v=localStorage.getItem(cleLigne("tram-rame"));if(TYPES_PARC.includes(v))choixRame=v;}catch(e){}
+const RAME0=PARC.includes("citadis")?"citadis":"incentro";let choixRame=RAME0;try{const v=localStorage.getItem(cleLigne("tram-rame"))||localStorage.getItem("tram-rame");if(TYPES_PARC.includes(v))choixRame=v;}catch(e){}
 gameState.rame=FLOTTE.joueur[choixRame];gameState.croise=FLOTTE.face[RAME0];gameState.panne=FLOTTE.panne[RAME0];
 let file=[],nFile=0;
 export function composerFile(){file=PARC.slice();file.splice(file.indexOf(gameState.rame.type),1);nFile=0;}

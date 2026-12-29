@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {LIGNE_CHOISIE} from "./lignes.js";
 import {souffle,$,alea} from "./outils.js";
-import {LIGNE} from "./donnees.js";
+import {LIGNE,MONDE} from "./donnees.js";
 import {LRAME,point,marque,arret,versRetour,courbeEn} from "./city-trace.js";
 import {signaux,majSignaux} from "./city-arbres.js";
 import {rameSuivante} from "./tram.js";
@@ -18,6 +18,9 @@ export function limite(s){return Math.min(limiteVoie(s),gameState.evt&&gameState
 /* limite permanente, celle des panneaux : la ligne, et 10 m avant chaque courbe serrée */
 export function limiteVoie(s){const z=courbeEn(gameState.aller,s,10);return Math.min(limiteLigne(s),z?z.vmax:99);}
 function limiteLigne(s){
+  if(MONDE.vit){let v=99;const l=MONDE.vit[gameState.sens-1];   // la plus basse sous la rame, jusqu'au passage de sa queue
+    for(let i=0;i<l.length&&l[i][0]<=Math.max(s,0);i++)if(i+1===l.length||l[i+1][0]>s-gameState.rame.long)v=Math.min(v,l[i][1]);
+    return v;}
   if(gameState.sens===1?s>gameState.sStop[gameState.dernier]+45:s<gameState.sStop[0]-45)return 20;          // arrière-gare
   for(const[a,b,m,v]of LIGNE_CHOISIE.vitesses)if(entre(s,a,b,m))return v;
   return LIGNE_CHOISIE.vmax;
@@ -71,7 +74,8 @@ function pilote(){
   if(E.portes){if(E.quai>9&&(E.t>=LIGNE.stops[E.k].t+10||E.quai>40))ouvrir();return 0}
   if(!E.servi&&Math.abs(marque(E.k)-E.s)<=8&&E.v<.1){ouvrir();return -1}
   let but=limite(E.s)/3.6-.5;
-  for(let d=8;d<=200;d+=8){const l=limite(E.s+d)/3.6-.5;if(l<but)but=Math.min(but,Math.sqrt(l*l+2*.6*d));}
+  const avance=MONDE.vit?8:0;   // limites au mètre : la baisse peut commencer jusqu'à 8 m avant le point sondé
+  for(let d=8;d<=200;d+=8){const l=limite(E.s+d)/3.6-.5;if(l<but)but=Math.min(but,Math.sqrt(l*l+2*.6*(d-avance)));}
   const d=marque(E.k)-E.s;
   if(!E.servi)but=Math.min(but,d>.3?Math.sqrt(2*.65*d)+.15:0);
   if(E.manoeuvre){const r=gameState.cibleGare-E.s;but=Math.min(but,r>.3?Math.sqrt(r)+.15:0);}

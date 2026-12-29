@@ -3,7 +3,7 @@
 const {gameState}=await import("./state.js"),{LIGNE_CHOISIE,cleLigne}=await import("./lignes.js");
 const {souffle,THREE,$}=await import("./outils.js");
 document.documentElement.style.setProperty("--vert",LIGNE_CHOISIE.couleur);
-document.title=$("chtitre").textContent="Conduite de la ligne "+LIGNE_CHOISIE.n;$("pastille").textContent=LIGNE_CHOISIE.n;
+document.title=$("chtitre").textContent="Conduite de la ligne "+LIGNE_CHOISIE.n;$("pastille").textContent=LIGNE_CHOISIE.n;$("aideterminus").textContent=LIGNE_CHOISIE.ouests.join(" ou ");
 await import("./donnees.js");
 const {marque}=await import("./city-trace.js");
 /* ---------- scène ---------- */

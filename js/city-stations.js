@@ -10,6 +10,8 @@ import {hauteurBati,panneau,poser,lesToits} from "./city-batiments.js";
 
 /* ---------- quais et stations ---------- */
 const quais=MONDE.quais.map(q=>q.map(lire));
+/* quai central : un abri au milieu, dessiné une fois, avec le sens 1 */
+const central=a=>a&&a[6]||0;
 export const surQuai=p=>quais.some(q=>dans(q[0],p.x,p.z));
 gameState.attentes=[];export const gens=[],decors=[];
 export function personne(){
@@ -82,10 +84,11 @@ LIGNE.stops.forEach((st,k)=>{
   
   if(k===iCN)demiStation(gameState.aller,s,cd,o,"François Mitterrand / Jamet",decor);
   else if(special===""||special==="gare"){
-    for(const d of[-12,9])abri(gameState.aller,s+d,cd,o,st.n,decor,special==="gare");
-    const sr=versRetour(s);
-    for(const d of[-10,11])abri(gameState.retour,sr+d,cd,o,st.n,decor,special==="gare");
-    for(let d=-22;d<22;d+=2){ // garde-corps noir au fond du quai
+    const large=central(MONDE.st[k]);
+    for(const d of[-12,9])abri(gameState.aller,s+d,cd,large?large/2-1.7:o,st.n,decor,special==="gare");
+    const autre=MONDE.st2&&MONDE.st2[LIGNE.stops.length-1-k],sr=autre?autre[0]:versRetour(s);
+    if(!(large&&central(autre)))for(const d of[-10,11])abri(gameState.retour,sr+d,autre?autre[1]:cd,central(autre)?central(autre)/2-1.7:o,st.n,decor,special==="gare");
+    if(!large)for(let d=-22;d<22;d+=2){ // garde-corps noir au fond du quai
       const a=point(s+d,VOIE+cd*(o+3)),b=point(s+d+2,VOIE+cd*(o+3));
       if((d>-16&&d<-6)||(d>5&&d<15))continue;
       poutre([a.x,a.y+.34,a.z],[a.x,a.y+1.35,a.z],.06,0x17191b);poutre([a.x,a.y+1.35,a.z],[b.x,b.y+1.35,b.z],.06,0x17191b);poutre([a.x,a.y+.8,a.z],[b.x,b.y+.8,b.z],.04,0x17191b);
@@ -138,6 +141,7 @@ export const TABLES={1:{aller:gameState.aller,retour:gameState.retour,sStop:game
       if(z!==null){let a=z,b=z;while(a>-80&&la(a-1))a--;while(b<80&&la(b+1))b++;if(a>-21||b<21)sr+=(a+b)/2;}
     }
     let quaiAjoute=!cd;if(quaiAjoute)cd=1;
+    const reel=MONDE.st2&&MONDE.st2[j];if(reel){[sr,cd,o]=reel;quaiAjoute=false;}   // quai relevé sur la carte pour ce sens
     if(k===iCN){sr=gameState.retour.proche(QUAI_LOIRE[0],QUAI_LOIRE[1],40).s;cd=1;o=1.7;quaiAjoute=false;}
     st2.push([sr,cd,o,quaiAjoute?0:1]);
     const decor=new THREE.Group(),foule=new THREE.Group(),pos=gameState.retour.pt(sr);
@@ -169,7 +173,7 @@ export const TOUTES_FILES=[...gameState.attentes,...TABLES[2].attentes];
 export const GARES={};
 {const A0=TABLES[1],R0=TABLES[2],n=LIGNE.stops.length;
   LIGNE.stops.forEach((st,k)=>{const j=n-1-k,a=A0.st[k],r=R0.st[j];
-    GARES[st.n]={A:{p:A0.aller.pt(a[0]),cd:a[1],o:a[2],m:a[3],file:gameState.attentes[k]},R:{p:R0.aller.pt(r[0]),cd:r[1],o:r[2],m:r[3],file:R0.attentes[j]}};});}
+    GARES[st.n]={A:{reel:a.length>4&&a,p:A0.aller.pt(a[0]),cd:a[1],o:a[2],m:a[3],file:gameState.attentes[k]},R:{reel:MONDE.st2&&MONDE.st2[j],p:R0.aller.pt(r[0]),cd:r[1],o:r[2],m:r[3],file:R0.attentes[j]}};});}
 const capCh=(ch,s)=>cap(ch.pt(s+1.5).sub(ch.pt(s-1.5)).normalize());
 /* les stations nouvelles présentes sur une voie, dans l'ordre de parcours */
 export function arretsSur(ch,cle){
@@ -297,7 +301,7 @@ function gareNouvelle(chs,pos,nom){
 for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.tA],q[0],nom),R:gareNouvelle([BR.hR,BR.tR],q[1],nom)};
 /* ---------- des quais identiques à tous les arrêts ---------- */
 (function(){
-  const DEDANS=1.5,DEHORS=5.1,anciens=quais.splice(0),poses=[],axes=[];
+  const DEDANS=1.5,anciens=quais.splice(0),poses=[],axes=[];
   /* abri à toit vert, comme à Commerce, posé sur le quai */
   function abriVert(ch,s,cd,groupe,nom){
     const en=(d,l,y)=>{const p=ch.pt(s+d,cd*l,y);return[p.x,p.y,p.z];};
@@ -313,7 +317,7 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
     const G=g[sensQ];let ch=null,v=null;
     for(const k of(sensQ==="A"?[gameState.aller,BR.hA,BR.tA]:[gameState.retour,BR.hR,BR.tR]).filter(c=>c)){const r=k.proche(G.p.x,G.p.z,6);if(r&&(!v||r.d<v.d)){ch=k;v=r;}}
     if(!ch)continue;
-    const cd=G.cd,double=L1&&/^(Commerce|Haluch)/.test(nom),L=double?100:54;
+    const cd=G.cd,reel=G.reel,DEHORS=reel&&reel[6]?reel[6]/2:5.1,double=L1&&/^(Commerce|Haluch)/.test(nom),L=double?100:54;
     /* une rue qui traverse coupe le quai : il glisse alors de l'autre côté */
     const barre=t=>{let n=0;for(let l=1.75;l<DEHORS;l+=.5){const p=ch.pt(v.s+t,cd*l);if(enRoute(p.x,p.z,0))n++;}return n>=4;};
     let a=-L/2,b=L/2;
@@ -322,6 +326,7 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
     if(a>-L/2){const c=a+L;while(b<c&&!barre(b+1))b++;}
     if(b<L/2){const c=b-L;while(a>c&&!barre(a-1))a--;}
     let s0=v.s+a,s1=v.s+b;                               // et il reste entier au terminus
+    if(reel){s0=reel[0]+reel[4];s1=reel[0]+reel[5];}
     if(s0<0){s1=Math.min(ch.L,s1-s0);s0=0;}
     if(s1>ch.L){s0=Math.max(0,s0-(s1-ch.L));s1=ch.L;}
     const S=[];for(let s=s0;s<s1;s+=2)S.push(s);S.push(s1);

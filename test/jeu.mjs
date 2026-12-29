@@ -63,14 +63,37 @@ const essais={
   },
   async "choix de la ligne"(){
     const bloque=()=>{Storage.prototype.getItem=Storage.prototype.setItem=Storage.prototype.removeItem=()=>{throw new Error("stockage bloqué");};};
-    for(const[q,a]of[["?ligne=7"],["?ligne=2"],["?ligne=abc",bloque],["",()=>localStorage.setItem("tram-ligne","3")]]){const p=await ouvrir(q,a);
+    for(const[q,a]of[["?ligne=7"],["?ligne=3"],["?ligne=abc",bloque],["",()=>localStorage.setItem("tram-ligne","3")]]){const p=await ouvrir(q,a);
       assert.equal(await p.evaluate(()=>__jeu.trajet),"Babinière|Jamet|1",q);
-      assert.deepEqual(await p.$$eval("#lignes button",l=>l.map(b=>b.disabled)),[false,true,true]);await p.close();}
+      assert.deepEqual(await p.$$eval("#lignes button",l=>l.map(b=>b.disabled)),[false,false,true]);await p.close();}
   },
   async "réglages enregistrés"(){
     for(const[tr,r,attendu]of[["Orvault|Pont-Rousseau|1","zzz",["Babinière|Jamet|1","citadis"]],["n'importe quoi","citadis",["Babinière|Jamet|1","citadis"]],["Beaujoire|François Mitterrand|2","tfs",["Beaujoire|François Mitterrand|2","tfs"]]]){
       const p=await ouvrir("","localStorage.setItem('tram-trajet',"+JSON.stringify(tr)+");localStorage.setItem('tram-rame','"+r+"')");
       assert.deepEqual(await p.evaluate(()=>[__jeu.trajet,__jeu.rame.type]),attendu,tr);assert.ok(await p.evaluate(()=>__jeu.sStopActuel===__jeu.TABLES[__jeu.sens].sStop),"trajet installé : "+tr);await p.close();}
+  },
+  async "données de la ligne 2"(){
+    const{LIGNE,MONDE}=await import("../js/ligne2-donnees.js"),{LIEUX}=await import("../js/ligne2-lieux.js");
+    const long=c=>{let l=0,pas=0;for(let i=2;i<c.length;i+=2){const d=Math.hypot(c[i],c[i+1])/100;l+=d;pas=Math.max(pas,d);}return[l,pas];};
+    assert.equal(LIGNE.stops.length,25);assert.deepEqual(Object.values(MONDE.res.h).map(h=>h.length),[25,25]);
+    for(const[voie,st,vit]of[[MONDE.main,MONDE.st,MONDE.vit[0]],[MONDE.ret,MONDE.st2,MONDE.vit[1]]]){
+      const[L]=long(voie);assert.ok(L>11700&&L<12000,"longueur : "+L);assert.equal(st.length,25);
+      st.forEach(([s,cote,,,a,b],i)=>{assert.ok(b-a>40&&b-a<95,"longueur du quai "+i+" : "+(b-a));assert.ok(!i||s>st[i-1][0]+200,"ordre des quais");assert.ok(s+23<L&&Math.abs(cote)===1);});
+      assert.ok(vit[0][0]===0&&vit.every(([s,v],i)=>v>=10&&v<=50&&(!i||s>vit[i-1][0])),"limites : "+JSON.stringify(vit));}
+    assert.deepEqual([12,18,19].map(k=>[MONDE.st[k][1],MONDE.st2[24-k][1]]),[[-1,-1],[-1,-1],[-1,-1]],"quais centraux : portes à gauche");
+    assert.equal(LIEUX.partages.length,2);
+  },
+  async "trajet de la ligne 2"(){
+    const p=await ouvrir("?ligne=2","localStorage.setItem('tram-rame','caf')"),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports;
+      const{TOUTES}=await import(new URL(imp["./js/tram.js"],location)),{LIGNES}=await import(new URL(imp["./js/lignes.js"],location)),noms={};
+      const{MONDE,LIGNE}=await import(new URL(imp["./js/donnees.js"],location));noms.manif=LIGNES[1].manif.every(n=>LIGNE.stops.some(s=>s.n===n));
+      const{E,pas,partir}=__jeu,o={rame:__jeu.rame.type,types:[...new Set(TOUTES.map(t=>t.type))].sort(),noms,sens:[]};document.getElementById("imprevus").click();partir(0,1);E.auto=true;
+      for(const sens of[1,2]){const vus=[];let trop=0,ecart=0;for(let i=0;i<70000&&(sens===1?__jeu.sens===1:!E.fini);i++){pas(.05);
+          const l=MONDE.vit[sens-1];let v=50;for(const[s,k]of l)if(s<=E.s)v=k;if(__jeu.sens===sens)trop=Math.max(trop,E.v*3.6-v);
+          if(E.servi&&!E.manoeuvre&&!vus.includes(E.k)){vus.push(E.k);ecart=Math.max(ecart,Math.abs(E.s-__jeu.marque(E.k)));}}
+        o.sens.push([vus.length,Math.round(trop)<3||trop,ecart<2]);}
+      return o;});
+    assert.deepEqual(r,{rame:"caf",types:["caf","incentro","tfs"],noms:{manif:true},sens:[[25,true,true],[25,true,true]]});
   },
   async "ligne d'essai"(){
     const demandes=[],p=await ouvrir("?ligne=9","localStorage.setItem('tram-rame','citadis');localStorage.setItem('tram-rame-9','citadis');const f=CanvasRenderingContext2D.prototype.fillText;window.ecrits=[];CanvasRenderingContext2D.prototype.fillText=function(t,...a){ecrits.push(String(t));return f.call(this,t,...a);}",ligneEssai(demandes));

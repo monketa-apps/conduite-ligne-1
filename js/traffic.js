@@ -1,6 +1,7 @@
 /* imprévus, circulation, voie partagée et signaux du tram */
 import {gameState} from "./state.js";
 import {souffle,THREE,$} from "./outils.js";
+import {LIGNE_CHOISIE} from "./lignes.js";
 import {LIGNE,ROUTE,MONDE,FRACHON} from "./donnees.js";
 import {lire,ASPHALTE,DEMI,LRAME,VOIE,dansTalus,SOUT,profTunnel,PERIPH,relief,dansPartage,RESEAU,PARTAGES,point,TRX,TRZ,trAL,dansTranchee,tang,cap,marque,versRetour,ecartRetour,courbes} from "./city-trace.js";
 import {mat,BOITE,boite} from "./textures.js";
@@ -176,9 +177,9 @@ gameState.evt=(()=>{
       const v=voitures.filter(x=>x.s>de+80&&x.s<vers-50),w=pietons.filter(x=>x>de+60&&x<vers-40);
       if(v.length)ici.voiture=auHasard(v);
       if(w.length)ici.pieton=auHasard(w);
-      /* la manifestation : uniquement entre Gare Nord et Médiathèque */
-      const ma=de+50,mb=vers-45;
-      if(mb>ma){const s=hasard(ma,mb);if(entre(s,"Gare Nord","Médiathèque")&&entre(s+17,"Gare Nord","Médiathèque")&&plat(s))ici.manif=s;}
+      /* la manifestation : uniquement au centre-ville */
+      const zone=LIGNE_CHOISIE.manif, ma=de+50,mb=vers-45;
+      if(mb>ma){const s=hasard(ma,mb);if(zone&&entre(s,...zone)&&entre(s+17,...zone)&&plat(s))ici.manif=s;}
       creux.push(ici);
     }
     const pris=new Set(),centre=creux.filter(c=>c.manif!==undefined);
