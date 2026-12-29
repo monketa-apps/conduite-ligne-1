@@ -55,6 +55,8 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 ### Conduite
 - Limite : la plus basse entre celle de la section (OpenStreetMap), celle de la courbe (règles actuelles du jeu) et 50 km/h ; 30 km/h en voie partagée ; 15 km/h à l'approche de la croisée de Commerce. Section sans valeur : celle de la section voisine dans le même sens.
 - Le segment de la rue des Renards noté 50 km/h est traité à 30 (erreur probable de la carte).
+- **Arrêt en bout de quai** : sur les lignes 2 et 3, l'avant de la rame s'arrête à l'extrémité du quai dans le sens de la marche, jamais au milieu (consigne du responsable du projet). Le repère d'arrêt vient donc de la longueur réelle de chaque quai, et non d'un décalage fixe depuis le centre comme sur la ligne 1. La précision d'arrêt se mesure à ce repère.
+- **Quais doubles** (Commerce et Hôtel Dieu, 87 m) : deux rames peuvent s'y suivre, TFS, Incentro ou CAF (36 à 39 m chacune). Deux Citadis (92 m) n'y tiennent pas.
 - Les portes s'ouvrent du côté du quai, à gauche pour les quais centraux.
 
 ### Croisée de Commerce
@@ -75,10 +77,10 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 
 ### Décor
 - Bâtiments, rues, arbres, eau, quais, voies et signaux tirés des deux exports, avec les mêmes règles que la ligne 1.
-- Abris par familles : modèle courant (parois à lames vert très sombre, toit plat mince, verrière à deux pans, panneau bleu-vert), Commerce et 50 Otages (toits gris très minces, verre), Pirmil (grande toiture métallique au-dessus des voies).
+- Abris par familles : modèle courant (parois à lames vert très sombre, toit plat mince, verrière à deux pans, panneau bleu-vert), Commerce (quatre par quai, toit plat gris très mince, parois de verre) et 50 Otages, Pirmil (grande toiture métallique au-dessus des voies).
 - Poteaux de caténaire noirs entre les voies par défaut, latéraux où les photos le montrent.
 - **Lieux modelés à la main, ligne 2** : terminus d'Orvault, Le Cardo et son château d'eau, campus et Petit Port, bords de l'Erdre et quai de Versailles (sedum), cours des 50 Otages, Tour Bretagne (façade sombre, palissade), basilique Saint-Nicolas.
-- **Tronc commun** : Commerce et sa croisée (portique à quatre mâts), Hôtel-Dieu et sa troisième voie, pont Audibert, place Mangin (carrefour à feux de novembre 2026), pont de Pirmil, station Pirmil, pont sur la Sèvre, gare de Pont-Rousseau.
+- **Tronc commun** : Commerce (voies affleurantes entre dalles grises, bordures de granit, alignement de grands arbres et façades de pierre à l'ouest, quai est bordé par les bus, mâts d'éclairage gris, Tour Bretagne dans l'axe vers le nord) et sa croisée (portique à quatre mâts), Hôtel-Dieu et sa troisième voie, pont Audibert, place Mangin (carrefour à feux de novembre 2026), pont de Pirmil, station Pirmil, pont sur la Sèvre, gare de Pont-Rousseau.
 - **Lieux modelés à la main, ligne 3** : terminus de Marcel Paul, Sillon de Bretagne et passage sous le centre commercial, Sainte-Thérèse, Viarme et Talensac, viaduc et dépôt de Trocardière, tunnel de Grande Ouche, Les Couëts, terminus de Neustrie.
 - Marché et chalets de Noël restent à Commerce et Bouffay, visibles depuis la ligne 2 et la ligne 3 pour la partie proche de Commerce.
 - Pas de relief général : la carte ne donne pas les pentes. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
