@@ -1,35 +1,49 @@
-# Conduite de la ligne 1
+# Conduite de la ligne 1 — Guide d'Architecture & Règles (Claude Code)
 
-Simulateur amateur du tramway de Nantes, en français (textes du jeu, commentaires, commits). Three.js r188, sans compilation ni dépendance à installer.
+Simulateur de conduite 3D de la ligne 1 du tramway de Nantes (Naolib / GTFS + OpenStreetMap), jouable sur navigateur mobile, application Android et PC (avec ou sans carte graphique dédiée).
 
-## Fichiers
+## 1. Stack Technique (Ne pas modifier)
 
-- `index.html` : tout le jeu (environ 2 Mo : données, décor, rames, circulation, interface). Three.js vient de cdnjs par l'`importmap`. Le fichier contient de très longues lignes de données : chercher avec `grep -n … | cut -c1-300`, ne pas l'afficher en entier.
-- `credits.html` : crédits et sources, à tenir à jour si une source ou une bibliothèque change.
-- `android/conduite-ligne-1.apk` : application Android, construite en dehors de ce dépôt.
+- **Moteur 3D** : Three.js r188 chargé via `<script type="importmap">` dans `index.html`.
+- **Rendu** : `THREE.WebGPURenderer` (avec initialisation asynchrone `await renderer.init()`, boucle `renderer.setAnimationLoop(...)` et fallback WebGL 2 natif automatique pour les appareils anciens/mobiles).
+- **Shaders & Matériaux** : Utiliser exclusivement les matériaux PBR natifs de Three.js (`MeshStandardMaterial`, `MeshPhysicalMaterial`, `MeshLambertMaterial`) ou TSL (Three Shading Language). Interdiction stricte d'écrire du `ShaderMaterial` / GLSL brut (incompatible avec WebGPU/WGSL).
+- **Architecture** : Vanilla JavaScript en ES Modules natifs (`js/*.js`). Aucun bundler ni compilation requise (pas de Vite, Webpack, Node.js, TypeScript ou React).
+- **Déploiement** : Direct sur GitHub Pages (`monketa-apps.github.io/conduite-ligne-1/`) et empaqueté dans `android/`. Tous les chemins d'import doivent être strictement relatifs (`./js/...`).
 
-## Publication
+## 2. Cibles Matérielles & Profils Graphiques Adaptatifs
 
-- Pousser sur `main` met le jeu public en ligne (GitHub Pages) : seulement avec l'accord du propriétaire.
-- Le jeu existe aussi sur Claude.ai, en version publique et en copie privée d'essai. Un changement va d'abord dans la copie privée, puis sur les deux versions publiques une fois validé.
-- Les versions ne diffèrent que par le `<title>` (copie privée) et le lien vers `credits.html` (GitHub seulement). Garder tout le reste identique.
+Le moteur détecte automatiquement le matériel au démarrage (via `navigator.gpu?.requestAdapter()` / `adapter.info`, avec repli sur le backend actif de `renderer` et `navigator.hardwareConcurrency`) et permet aussi un choix manuel (Auto / Éco / Standard / Ultra) :
 
-## Repères dans le code
+1. **Low — Mobile / Android WebView / Mode « Économie batterie »**
+   - `pixelRatio` plafonné (1.0 à 1.5 max).
+   - Pas d'ombres temps réel (`shadowMap.enabled = false`).
+   - Textures procédurales Canvas 512px, `anisotropy = 2`, pas de `normalMap` ni `roughnessMap` séparées (`MeshLambertMaterial` ou `MeshStandardMaterial` léger).
+   - Géométries fusionnées (`InstancedMesh` / `mergeGeometries`) pour limiter les draw calls.
+2. **Medium — PC sans GPU dédié (iGPU Intel UHD / Iris / Radeon intégré)**
+   - `pixelRatio` plafonné à 1.5.
+   - Ombres légères uniquement pour la rame principale si fluide.
+   - Textures procédurales 1024px, `anisotropy = 4`, `MeshStandardMaterial` avec `roughnessMap` mais sans `normalMap`.
+3. **High — PC avec GPU dédié (NVIDIA / AMD / Apple Silicon Pro-Max)**
+   - `pixelRatio` natif complet (jusqu'à 2.0).
+   - Ombres douces haute résolution (`PCFSoftShadowMap`) sur la rame, les caténaires et les bâtiments proches.
+   - Textures procédurales PBR 2048px, `anisotropy = 16` (`map` + `normalMap` générée par filtre de Sobel + `roughnessMap`), `MeshPhysicalMaterial` (`clearcoat` sur carrosserie et vitres) et reflets dynamiques par temps de pluie.
 
-- Axes en mètres : x vers l'est, z vers le sud, y vers le haut.
-- `ROUTE` (chaussées, trottoirs, files de voitures) est en décimètres, lu par `lire` ; les voies de `MONDE` sont en centimètres, lues par `lireCm`. Les deux sont codés en écarts successifs : ne pas les confondre.
-- `aller` est la voie de notre rame, `retour` celle de la rame d'en face. `E` est l'état de notre rame (`E.s` : abscisse de l'avant, `E.v` : vitesse en m/s), `Q` celui de la rame d'en face.
-- Deux parcours, chacun dans les deux sens : Babinière–Jamet et Beaujoire–François Mitterrand. Lauriers et Romain Rolland sont sur le second.
-- Largeurs de route : 3,5 m à sens unique, 7 m à double sens.
-- Voie partagée tram et voitures (Lauriers, Romain Rolland) : `PARTAGES`, `dansPartage`, `partageDe`, `suivre`, `devantRame`. Les voitures n'y touchent jamais une rame. Ce code ne connaît que les voies de la branche François Mitterrand (`BR.tA`, `BR.hR`).
-- `VMAX` : aucune rame conduite ne dépasse 70 km/h.
-- Les objets répétés sont regroupés en `BatchedMesh` à la fin du chargement (`lotir`, `delotir`) : un objet ajouté ou retiré ensuite doit passer par ces fonctions.
-- Le rendu est en WebGPU, avec repli automatique sur WebGL 2 : tout effet doit marcher avec les deux.
+## 3. Organisation Modulaire (`js/`)
 
-## Vérifier un changement
+Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) :
 
-Il n'y a pas de tests dans le dépôt. Ouvrir la page servie en local dans Chromium avec Playwright, puis piloter le jeu par `window.__jeu` (`choisirTrajet`, `partir`, `pas(dt)`, `E`, `trafic`, `camera`). Contrôler au moins :
+- `index.html` : Structure HTML, CSS du HUD, importmap Three.js r188 et chargement de `./js/main.js`.
+- `js/state.js` : État global partagé (`gameState` : vitesse, position sur voie, rame choisie, météo, heure, score, profil graphique, références scène/caméra). Ne doit importer aucun autre module du projet (zéro import circulaire).
+- `js/audio.js` : Système WebAudio (gong, roulement sur rails, sons moteurs Citadis / Incentro / CAF / TFS, ouverture/fermeture des portes, alertes).
+- `js/textures.js` : Génération procédurale via Canvas 2D et mise en cache (`Map`) des textures et matériaux PBR réalistes (façades nantaises tuffeau/moderne, pavés granit, plateforme engazonnée des voies, asphalte réactif à la pluie, acier des rails, livrées et vitres des rames), `PMREMGenerator` IBL et `disposeTextures()`.
+- `js/city.js` : Données OpenStreetMap, bâtiments nantais avec mapping UV réaliste (1 étage ≈ 3,2 m), voirie, voies ferrées, aiguillages, poteaux LAC/caténaires, stations GTFS Naolib, éclairage et effets météo.
+- `js/tram.js` : Modèles 3D des rames (Citadis, Incentro, CAF, TFS), cabine conducteur intérieure, changement de cabine aux terminus (Jamet / François Mitterrand / Babinière / Beaujoire / Ranzay), physique traction/freinage/urgence et portes.
+- `js/traffic.js` : Signalisation tramway (R17 barre horizontale/verticale, losange orange, « ! » bleu clignotant), voie unique, imprévus (piétons, voitures, travaux, rame en panne, manifestation) et synchronisation multijoueur.
+- `js/ui.js` : Contrôles HUD (manipulateur traction/frein tactile et clavier, boutons portes/gong/vue/aide, menus de prise de service, bandeau d'alerte).
+- `js/main.js` : Initialisation asynchrone de `WebGPURenderer`, détection du profil matériel, gestion du redimensionnement et boucle `setAnimationLoop`.
 
-- aucune erreur dans la console, sur ordinateur et en format téléphone, avec les quatre types de rame ;
-- le temps de chargement et le temps par image, comparés à la version précédente ;
-- pour les routes et la circulation : aucune voiture hors de la chaussée, bloquée ou au contact d'une rame, dans les deux sens.
+## 4. Règles de Développement & Qualité
+
+- **Préserver l'existant** : Ne jamais supprimer ou casser les fonctionnalités déjà en place (mode Économie batterie, commandes clavier `↑` `↓` `Espace` `A` `Z` `E` `R` `Échap`, contrôle tactile mobile, changement de cabine aux terminus, crédits Naolib/OSM).
+- **Gestion mémoire** : Toujours libérer les géométries, matériaux et textures (`dispose()`) lors du changement de profil graphique ou de service.
+- **Vérification systématique** : Après toute modification, tester via un serveur HTTP local (`python -m http.server` ou `npx serve`) et vérifier l'absence totale d'erreurs console (JS, imports ES Modules, WebGPU/WGSL).
