@@ -137,10 +137,10 @@ for(const x of[-.12,.12]){bloc(poste,.09,.05,.11,x,-1.06,-.78,0x3b4046);cyl(post
 /* rétroviseurs-écrans en hauteur */
 function retroviseur(th,y,w,h,cible,miroir){const g=new THREE.Group();g.add(vitreVideo(w,h,cible,miroir));bloc(g,w+.035,h+.035,.035,0,0,-.022,noir);bloc(g,.025,.16,.025,0,h/2+.09,-.03,noir);arc(g,th,1.0,y);return g;}
 const miroirs=[retroviseur(-31,.27,.2,.13,retro.g,true),retroviseur(31,.25,.14,.18,retro.d,true)];
-export const ZOOMS={
+const ZOOMS={
   debout:[[96,0,-.33,0],[104,0,-.1,0],[110,-.05,-.06,0,.08]],
   couche:[[76,0,-.31,0],[82,0,-.27,-.06],[90,-.15,-.19,-.07,.07]],
-  large:[[76,0,-.31,0],[84,0,-.27,-.03],[92,0,0,0,0]]},NOMS_ZOOM=["actuel","A","B"];
+  large:[[76,0,-.31,0],[84,0,-.27,-.03],[92,0,0,0,0]]};export const NOMS_ZOOM=["actuel","A","B"];
 gameState.zoom=2;try{const z=localStorage.getItem("tram-zoom");if(z!==null)gameState.zoom=+z;}catch(e){}
 if(!ZOOMS.debout[gameState.zoom])gameState.zoom=2;
 export function format(){return innerWidth<innerHeight?"debout":innerHeight<=500?"couche":"large";}

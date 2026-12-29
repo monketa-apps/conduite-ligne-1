@@ -19,7 +19,7 @@ const losange=new THREE.CanvasTexture((()=>{const c=document.createElement("canv
   x.translate(64,64);x.rotate(Math.PI/4);x.fillStyle="#fff";x.fillRect(-44,-44,88,88);x.fillStyle="#0b6b42";x.fillRect(-38,-38,76,76);x.rotate(-Math.PI/4);x.fillStyle="#fff";x.font="700 56px Arial";x.textAlign="center";x.textBaseline="middle";x.fillText("T",0,3);return c;})());
 /* abri noir à verrière en gradins (modèle de la Souillarderie) */
 function abri(ch,s,cd,o,nom,groupe,vert){
-  const q=ch.pt(s,0),av=ch.pt(s+2,0).sub(ch.pt(s-2,0)).normalize(),yaw=cap(av);
+  const av=ch.pt(s+2,0).sub(ch.pt(s-2,0)).normalize(),yaw=cap(av);
   const en=(d,lat,y)=>{const p=ch.pt(s+d,cd*lat,y);return[p.x,p.y,p.z];};
   const fer=0x191d20,vitre=vert?0x79c7a4:0xa8c8d8,lat=o+1.9;
   for(let i=0;i<3;i++){
@@ -144,7 +144,7 @@ export const TABLES={1:{aller:gameState.aller,retour:gameState.retour,sStop:game
     
     if(quaiAjoute){for(const d of[-10,11])abri(gameState.retour,sr+d,cd,o,nom,decor,false);}
     if(k===iCN)demiStation(gameState.retour,sr,cd,o,"Beaujoire / Babinière",decor);
-    const m=sr+DEMI,cap2=s=>cap(gameState.retour.pt(s+1.5).sub(gameState.retour.pt(s-1.5)).normalize());
+    const cap2=s=>cap(gameState.retour.pt(s+1.5).sub(gameState.retour.pt(s-1.5)).normalize());
     
     const l=gameState.retour.pt(sr+20,cd*(o+1.2));poutre([l.x,l.y+.34,l.z],[l.x,l.y+3,l.z],.09,0x23302c);
     poser(new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:losange,transparent:true,side:THREE.DoubleSide})),l.x,l.y+3.35,l.z,cap2(sr+20),decor);
@@ -184,7 +184,7 @@ function propre(ch){let a=0,b=ch.L;while(a<b&&confondu(ch,a))a+=1;while(b>a&&con
 const VERT_V=0x587a38,BALLAST_V=0x85675a,BITUME_V=0x6f6e70,BETON_V=0xa9a49a;
 for(const[ch,cle]of[[BR.tA,0],[BR.hR,1],[BR.hA,0],[BR.tR,1]]){
   const l=arretsSur(ch,cle),sDe=n=>{const x=l.find(a=>a.nom===n);return x?x.s:null;};
-  const sHv=sDe("Halvêque"),sBe=sDe("Beaujoire"),sLa=sDe("Lauriers"),sMe=sDe("Mendès France - Bellevue"),sHa=sDe("Haluchère - Batignolles");
+  const sHv=sDe("Halvêque"),sBe=sDe("Beaujoire"),sLa=sDe("Lauriers"),sMe=sDe("Mendès France - Bellevue");
   const teinteV=s=>{
     if(sMe!==null&&Math.abs(s-sMe)<65)return BETON_V;
     if(sBe!==null&&Math.abs(s-sBe)<110)return BITUME_V;

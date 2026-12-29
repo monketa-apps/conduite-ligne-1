@@ -120,7 +120,7 @@ gameState.evt=(()=>{
 
   /* --- répartition sur le parcours --- */
   function creer(type,s,extra){return Object.assign({type,s,t:0,etat:"prevu",cote:Math.random()<.5?1:-1,L:Math.round(hasard(90,130))},extra);}
-  function jeter(ev){if(ev.hote)trafic.retirerInvite(ev.hote);if(ev.g){gameState.delotir(ev.g);gameState.scene.remove(ev.g);ev.g=null;}if(ev.type==="panne")gameState.panne.groupe.visible=false;}
+  function jeter(ev){if(ev.hote)trafic.retirerInvite(ev.hote);if(ev.g){gameState.delotir(ev.g);gameState.scene.remove(ev.g);gameState.liberer(ev.g);ev.g=null;}if(ev.type==="panne")gameState.panne.groupe.visible=false;}
   /* un endroit de plain-pied, avec de la place des deux côtés pour arriver et repartir */
   const plat=s=>{const p=point(s);return Math.abs(relief(p.x,p.z))<.3&&!dansTalus(p.x,p.z,5)&&!(gameState.unique&&s>gameState.unique.a-150&&s<gameState.unique.b+150);};
   const enTravers=(s,x,z)=>{const t=tang(s),l=Math.hypot(x,z)||1;return Math.abs(t.x*x+t.z*z)/l<.85;};
@@ -190,7 +190,7 @@ gameState.evt=(()=>{
   const bloque=ev=>ev.etat!=="fini"&&ev.etat!=="prevu"&&(ev.type==="pieton"?Math.abs(ev.lat)<1.9&&!ev.part:ev.type==="travaux"?false:!ev.libre);
   const face=ev=>ev.type==="voiture"?ev.s-1.3:ev.s;
   function obstacle(){for(const ev of liste){if(!bloque(ev))continue;const e=face(ev)-E.s;if(e>-3&&e<300)return e;}return null;}
-  function limite(s){for(const ev of liste)if(ev.type==="travaux"&&s>ev.s-6&&s<ev.s+ev.L+LRAME)return 15;return 0;}
+  function limite(s){for(const ev of liste)if(ev.type==="travaux"&&ev.etat!=="fini"&&s>ev.s-6&&s<ev.s+ev.L+LRAME)return 15;return 0;}
   function choc(ev,texte){E.score-=300;E.v=0;E.a=0;E.urg=false;E.cmd=0;$("levier").value=0;E.s=Math.min(E.s,face(ev)-.8);ev.choc=true;dire(texte,4);}
   function fin(ev,bravo){ev.etat="fini";if(bravo&&!ev.choc){E.score+=50;dire(bravo,3);}}
 
@@ -212,7 +212,7 @@ gameState.evt=(()=>{
           else{panneNouvelle();ev.v=0;ev.attente=0;}
           if(ev.g)gameState.lotir(ev.g,[ev.g]);
           dire("PCC : "+{voiture:"un véhicule est arrêté sur la voie.",travaux:"travaux sur la voie, 15 km/h.",manif:"manifestation en centre-ville, soyez prêt à vous arrêter.",panne:"une rame est en panne devant vous."}[ev.type],5);
-        }else if(d<=40&&ev.type!=="travaux")ev.etat="fini";
+        }else if(d<=40)ev.etat="fini";   // trop près pour être annoncé
         continue;
       }
       if(!ev.g&&ev.type!=="panne")continue;
@@ -727,7 +727,7 @@ export const trafic=await(async()=>{
 /* ---------- signaux de tramway : à chaque traversée de route et aux entrées de la voie unique ---------- */
 export function creerSignaux(){
   /* 1. les traversées : rues ouvertes aux voitures qui coupent la voie au niveau du sol, plus celles qui ont des feux */
-  const rues=MONDE.rues.filter(r=>r[0]===0).map(r=>lire(r[3])),coupes=trafic.traversees().map(c=>c.sa).filter(s=>s!==null);
+  const coupes=trafic.traversees().map(c=>c.sa).filter(s=>s!==null);
   for(let s=0;s<gameState.LONG-4;s+=4){const a=point(s),b=point(s+4),dx=b.x-a.x,dz=b.z-a.z;
     if(fond(a.x,a.z)>.3||Math.abs(relief(a.x,a.z))>.2)continue;
     for(const[p,q]of voisins(a.x,a.z,true)){const ex=q[0]-p[0],ez=q[1]-p[1],den=dx*ez-dz*ex;

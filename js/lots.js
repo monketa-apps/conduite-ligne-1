@@ -11,7 +11,6 @@ Object.assign(gameState,{lotir,lotirSignaux,delotir});   // appelées aussi par 
 
 /* ---------- regroupement : BatchedMesh de three.js pour tout ce qui partage une matière ---------- */
 const LOTS=[],MIROIR=new THREE.Matrix4().makeScale(-1,1,1),TMP=new THREE.Matrix4(),INV=new THREE.Matrix4(),TEINTES=new Map();
-const ID=new THREE.Matrix4();
 /* les matières qui ne diffèrent que par leur couleur n'en font qu'une : la couleur passe par instance (setColorAt) */
 function matiere(o,classe){
   const m=o.material;

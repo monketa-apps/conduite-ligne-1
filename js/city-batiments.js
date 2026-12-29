@@ -74,7 +74,7 @@ export function poser(obj,x,y,z,yaw,parent=gameState.scene){obj.position.set(x,y
 
 /* ---------- Gare de Nantes : la mezzanine vitrée ---------- */
 if(gare){
-  const r=gare,c=centre(r);
+  const r=gare;
   parois("plat",r,0,5.2,0x52616c);parois("verre",r,5.2,6.6,0x8fb4c8);
   parois("plat",r,6.6,7.3,0xeef0ee);parois("mur",r,7.3,11,0xa9c4d2,true);parois("plat",r,11,12,0xe4e8ea);surfacePlane("plat",[r],11.9,0x9aa1a5);
   let face=null;

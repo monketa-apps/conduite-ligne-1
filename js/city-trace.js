@@ -102,7 +102,7 @@ export const PARTAGES=[[1040,1150,1050,1119,1000,1168],[1430,1554,1464,1537,1412
 export const dansPartage=(x,z)=>{const v=BR.tA.proche(x,z,14);return!!v&&PARTAGES.some(([,,,,a,b])=>v.s>a&&v.s<b);};
 export const RESEAU=[gameState.aller,gameState.retour,BR.hA,BR.tA,BR.hR,BR.tR];
 export const procheReseau=(x,z,d)=>{for(const c of RESEAU){const r=c.proche(x,z,d);if(r)return r;}return null;};
-const P=gameState.aller.P;gameState.LONG=gameState.aller.L;
+gameState.LONG=gameState.aller.L;
 export function point(s,dec=VOIE,y=0){return gameState.aller.pt(s,dec-VOIE,y);}
 /* tranchée élargie : repère le long des voies (a) et en travers (l) */
 export const TR=MONDE.tr,[TRX,TRZ]=TR.t;

@@ -72,7 +72,7 @@ export const amb=(()=>{
   /* ---- neige posée et sol mouillé : retouche des matériaux du décor ---- */
   const NEIGE=reglage(0),MOUILLE=reglage(0),faits=new Set();
   const couleurSol=(genre,plat,base)=>T.Fn(()=>{
-    const{vec2,vec3,vec4,float,mix,max,min,abs,dot,length,smoothstep,step,floor,select,positionWorld,texture,Loop,If,Continue}=T;
+    const{vec3,vec4,float,mix,max,dot,smoothstep,step,floor,select,positionWorld,texture}=T;
     const c=base.toVar(),P=T.materialReference("solPart","float"),pl=smoothstep(.3,.75,plat).toVar();
     const M=positionWorld,g=floor(genre.add(.5)).toVar();
     const est=v=>g.equal(float(v));
@@ -136,7 +136,7 @@ export const amb=(()=>{
     if(enRoute(x,z)){let ok=null;chercher:for(const r of[1,1.8,2.6,3.5,4.5,6])for(let a=0;a<12;a++){const u=x+Math.cos(a*Math.PI/6)*r,v=z+Math.sin(a*Math.PI/6)*r;if(!enRoute(u,v)&&!hauteurBati(u,v)&&!surLigne(u,v,2.6)){ok=[u,v];break chercher;}}
       if(!ok)return;[x,z]=ok;}const k=Math.floor(x/17)+","+Math.floor(z/17);if(prises.has(k))return;prises.set(k,1);lampes.push([x,z,h]);}
   for(let s=20;s<gameState.LONG;s+=31){const k=MONDE.st.findIndex(a=>Math.abs(a[0]-s)<30),off=k<0?5:gameState.cote[k]*(MONDE.st[k][2]+3.4),p=point(s,VOIE+off);if(libre(p.x,p.z,2.8,true)&&!dansTranchee(p.x,p.z,1.5))lampe(p.x,p.z,k<0?6.4:4.4);}
-  for(const[c,w,pont,code]of MONDE.rues){
+  for(const[c,w,,code]of MONDE.rues){
     if(c!==0)continue;const pts=lire(code);let d=8;
     for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!l)continue;
       for(;d<l;d+=36){const x=a[0]+(b[0]-a[0])*d/l-(b[1]-a[1])/l*(w/2+.7),z=a[1]+(b[1]-a[1])*d/l+(b[0]-a[0])/l*(w/2+.7);
@@ -147,7 +147,7 @@ export const amb=(()=>{
   for(const[x,z,h]of LOIRE.lampes)lampe(x,z,h);
   for(let i=4;i<LOIRE.rue.length;i+=6){const a=LOIRE.rue[i-1],b=LOIRE.rue[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;lampe(b[0]-(b[1]-a[1])/l*4.3,b[1]+(b[0]-a[0])/l*4.3,6.2);}
   /* entre Manufacture et Gare Nord : deux rangées régulières le long du boulevard ; rien dans la trémie de la gare */
-  {const trajet=(a,b)=>{const t=[a];let fin=a;for(let n=0;n<40&&fin[0]<b;n++){let mieux=null;for(const[c,w,pont,code]of MONDE.rues){if(c!==0)continue;const p=lire(code);
+  {const trajet=(a,b)=>{const t=[a];let fin=a;for(let n=0;n<40&&fin[0]<b;n++){let mieux=null;for(const[c,w,,code]of MONDE.rues){if(c!==0)continue;const p=lire(code);
         for(const q of[p,p.slice().reverse()])if(Math.hypot(q[0][0]-fin[0],q[0][1]-fin[1])<1.5&&q[q.length-1][0]>fin[0]+1&&(!mieux||w>mieux.w))mieux={w,q};}
       if(!mieux)break;t.push(...mieux.q.slice(1));fin=t[t.length-1];}return t;};
     /* un lampadaire tous les 30 m le long d'une ligne, décalé de ec mètres du côté cote (-1 = nord, 1 = sud) */

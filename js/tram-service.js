@@ -8,9 +8,10 @@ import {signaux} from "./city-arbres.js";
 import {texFace,INFOS,materiauxNez,FLOTTE,TOUTES,composerFile,rameSuivante,placer} from "./tram.js";
 import {E,dire,partir,attendre} from "./tram-conduite.js";
 import {chaufferCabine,choisirCabine} from "./tram-cabine.js";
+import {marcher} from "./tram-voyageurs.js";
 import {trafic,creerSignaux} from "./traffic.js";
 
-Object.assign(gameState,{titreAide,basculer,toutLeMonde,entrerGare,changerCabine,placerCroise,majCroise});   // appelées aussi par les modules chargés avant celui-ci
+Object.assign(gameState,{liberer,titreAide,basculer,toutLeMonde,entrerGare,changerCabine,placerCroise,majCroise});   // appelées aussi par les modules chargés avant celui-ci
 
 
 /* vignettes du menu, dessinées une fois pour toutes par le jeu (640 x 139) ; à refaire si une rame change d'aspect */
@@ -79,7 +80,7 @@ const enFaceT=()=>TABLES[3-gameState.sens];gameState.enFaceT=enFaceT;
 const repereContre=i=>{const s=enFaceT().sStop;return i<s.length?s[i]+DEMI:1e9;};gameState.repereContre=repereContre;
 export const descendus=new THREE.Group();gameState.scene.add(descendus);
 const pietons=Array.from({length:8},()=>{const p=habitant();p.visible=false;descendus.add(p);return{p,route:[],attente:0};});
-function animerPortes(r,cd,ouv){
+export function animerPortes(r,cd,ouv){
   for(const o of r.vantaux){const x=o.c===cd?ouv:0;o.v.position.z=o.z+o.f*(o.g||.62)*x;o.v.position.x=o.c*(1.19+Math.min(1,x*5)*.08);}
 }
 function placerCroise(s){
@@ -112,8 +113,6 @@ function embarquer(){
     m.route=[porteDe(j,true),gameState.retour.pt(s,cd*(o+1.55),.34),gameState.retour.pt(s+sensPas*(7+Math.random()*10),cd*(o+1.55),.34)];
   });
 }
-function marcher(obj,but,pas2){const d=but.clone().sub(obj.position),l=d.length();if(l<=pas2){obj.position.copy(but);return true;}
-  obj.rotation.y=Math.atan2(d.x,d.z);obj.position.addScaledVector(d,pas2/l);return false;}
 function majCroise(dt){
   const der=enFaceT().sStop.length-1;
   if(attendre())Q.v=0;

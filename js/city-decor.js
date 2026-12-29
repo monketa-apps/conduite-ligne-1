@@ -23,7 +23,7 @@ import {surQuai,decors} from "./city-stations.js";
   const ajoute=(pts,w,id)=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;
     const s={a,b,L,ux:dx/L,uz:dz/L,w,id};for(let x=Math.floor((Math.min(a[0],b[0])-w)/C);x<=Math.floor((Math.max(a[0],b[0])+w)/C);x++)for(let z=Math.floor((Math.min(a[1],b[1])-w)/C);z<=Math.floor((Math.max(a[1],b[1])+w)/C);z++){const k=x*65536+z;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(s);}}};
   let n=0;
-  for(const[c,w,pont,l]of MONDE.rues)if(c===0){const p=lire(l);ajoute(p,w,n++);}
+  for(const[c,w,,l]of MONDE.rues)if(c===0){const p=lire(l);ajoute(p,w,n++);}
   for(const r of PASSAGES)ajoute(r.p,r.w,n++);
   for(const p of PERIPH.ext){voies.push({p,w:6.2});ajoute(p,6.2,n++);}
   /* la chaussée qui passe sous le point (x,z), à part la rue « moi » */
@@ -215,7 +215,7 @@ export const LOIRE=(function(){
   const W=(u,v)=>[P0[0]+u*ux-v*uz,P0[1]+u*uz+v*ux];
   const P=(u,v,y)=>{const q=W(u,v);return[q[0],y,q[1]];};
   const loc=(x,z)=>{const dx=x-P0[0],dz=z-P0[1];return[dx*ux+dz*uz,-dx*uz+dz*ux];};
-  const YU=Math.atan2(ux,uz),YV=Math.atan2(-uz,ux);        // directions « le long » et « vers l'eau »
+  const YU=Math.atan2(ux,uz);        // direction « le long »
   let graine=20261225;const hasard=()=>(graine=(graine*16807)%2147483647)/2147483647;
   const lampes=[];
 
@@ -282,7 +282,7 @@ export const LOIRE=(function(){
   const libre=(u,v,d)=>{const q=W(u,v);return!hauteurBati(q[0],q[1])&&!profEau(q[0],q[1])&&!surRue(u,v,d);};
 
   /* ---- bande de stationnement entre la rue et la promenade ---- */
-  const pied=u=>u>=112&&u<190,pont=u=>u>=505&&u<550,memoire=u=>u>=564&&u<782;
+  const pied=u=>u>=112&&u<190,pont=u=>u>=505&&u<550;
   const vP=u=>Math.min(vR(u)+R+9.4,(bord(u)??90)-9);
   for(const[a,b]of[[190,505],[550,564]]){
     nappe(a,b,u=>vR(u)+R,vP,-.002,0x595c61,"route");
@@ -509,11 +509,6 @@ function garer(lots,cx,cz,R,mini,maxi,loin,ecart,dessin){
     pris.push([x,z]);n++;dessin(x,z,Math.atan2(best.b[0]-best.a[0],best.b[1]-best.a[1]),n);
   }
 }
-const rameGaree=(x,z,yaw)=>{
-  gameState.GAREES.push([x,0,z,Math.sin(yaw),Math.cos(yaw),16,.66]);
-  bloc3("plat",x,.95,z,2.4,1.1,32,yaw,0x123f34);bloc3("plat",x,2,z,2.32,1,31.6,yaw,0x141a1f);
-  bloc3("plat",x,2.8,z,2.4,.6,32,yaw,0xeef0ee);bloc3("plat",x,3.3,z,1.7,.4,22,yaw,0x8d969b);bloc3("plat",x,.25,z,2,.4,30,yaw,0x17191b);
-};
 {const c=point(6150,VOIE-60);garer(MONDE.fer.map(lireCm),c.x,c.z,520,30,16,20,9,(x,z,yaw,n)=>{
   const col=[0x3f4a55,0x26303a,0x8a9298,0x2f4f6f][n%4];
   bloc3("plat",x,2.2,z,2.8,2.6,26,yaw,col);bloc3("plat",x,2.6,z,2.86,.8,24,yaw,0x141a1f);bloc3("plat",x,3.65,z,2.5,.35,25,yaw,0x6f777d);bloc3("plat",x,.6,z,2.4,.6,22,yaw,0x1b1d1f);

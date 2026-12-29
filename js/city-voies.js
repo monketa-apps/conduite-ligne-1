@@ -60,9 +60,6 @@ export function traversee(x,z){const pts=[];let t=null,dm=99;
   const n=pts.map(p=>(p[0]-x)*-t[1]+(p[1]-z)*t[0]),mil=(Math.min(...n)+Math.max(...n))/2,cx=x-t[1]*mil,cz=z+t[0]*mil,
     demi=(Math.max(...n)-Math.min(...n))/2/Math.max(.57,Math.abs(ux*-t[1]+uz*t[0]))+1.8;
   return{pts,ux,uz,w:Math.max(4,w),cx,cz,demi};}
-for(const[x,z,sansRue]of []){const r=traversee(x,z);if(!r)continue;
-  const nx=-r.uz*r.w/2,nz=r.ux*r.w/2,L=r.demi+4,a=[r.cx-r.ux*L,r.cz-r.uz*L],b=[r.cx+r.ux*L,r.cz+r.uz*L];
-  quad("passage",[a[0]+nx,.012,a[1]+nz],[a[0]-nx,.012,a[1]-nz],[b[0]-nx,.012,b[1]-nz],[b[0]+nx,.012,b[1]+nz],0x4e5155);}
 export const voies=MONDE.rails.map(lireCm);
 export const surLigne=procheReseau;
 for(const v of voies){const poser_=(lot)=>{let L=0;for(let i=1;i<lot.length;i++)L+=Math.hypot(lot[i][0]-lot[i-1][0],lot[i][1]-lot[i-1][1]);

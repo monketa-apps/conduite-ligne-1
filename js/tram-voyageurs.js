@@ -8,6 +8,9 @@ import {personne} from "./city-stations.js";
 import {FLOTTE} from "./tram.js";
 import {E} from "./tram-conduite.js";
 
+/* avance vers un but ; vrai une fois arrivé */
+export function marcher(obj,but,pas2){const d=but.clone().sub(obj.position),l=d.length();if(l<=pas2){obj.position.copy(but);return true;}
+  obj.rotation.y=Math.atan2(d.x,d.z);obj.position.addScaledVector(d,pas2/l);return false;}
 /* ---------- voyageurs à bord, et ceux qui descendent ---------- */
 gameState.bord=(()=>{
   /* les places de chaque rame : sièges, debout, et devant les portes */
@@ -65,8 +68,6 @@ gameState.bord=(()=>{
   const marcheurs=Array.from({length:16},()=>{const p=personne();p.visible=false;sortants.add(p);return{p,route:[],attente:0};});
   const porte=(j,dehors)=>{const portes=par[gameState.rame.type].portes,d=portes[j%portes.length];return V(gameState.cote[E.k]*(dehors?1.5:1.05),dehors?.34:.55,d.z).applyMatrix4(gameState.rame.mods[d.i].matrixWorld);};
   let etat=null,montants=[];
-  const vers=(obj,but,pas2)=>{const d=but.clone().sub(obj.position),l=d.length();if(l<=pas2){obj.position.copy(but);return true;}
-    obj.rotation.y=Math.atan2(d.x,d.z);obj.position.addScaledVector(d,pas2/l);return false;};
   function maj(dt){
     if(E.portes&&(!etat||etat.k!==E.k)){
       gameState.rame.groupe.updateMatrixWorld(true);
@@ -84,10 +85,10 @@ gameState.bord=(()=>{
         etat.sortis++;
       }
       for(const x of montants){if(!x.p.visible||etat.t<x.t)continue;
-        if(vers(x.p,porte(x.j,x.etape===0),(x.etape?2:3.2)*dt)){if(x.etape)x.p.visible=false;else x.etape=1;}}
+        if(marcher(x.p,porte(x.j,x.etape===0),(x.etape?2:3.2)*dt)){if(x.etape)x.p.visible=false;else x.etape=1;}}
     }
     if(etat&&!E.portes&&!etat.ferme){etat.ferme=true;for(const x of montants)x.p.visible=false;montants=[];}
-    for(const m of marcheurs){if(!m.p.visible||!m.route.length)continue;if(vers(m.p,m.route[0],1.9*dt)){m.route.shift();if(!m.route.length)m.p.visible=false;}}
+    for(const m of marcheurs){if(!m.p.visible||!m.route.length)continue;if(marcher(m.p,m.route[0],1.9*dt)){m.route.shift();if(!m.route.length)m.p.visible=false;}}
     let n=E.pax;
     if(etat&&E.portes&&etat.k===E.k)n+=-montants.filter(x=>x.p.visible).length+(etat.n?etat.descend*(1-etat.sortis/etat.n):0);
     montrer(n);

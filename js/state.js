@@ -62,6 +62,7 @@ export const gameState={
   /* traffic.js */
   trafic:undefined,   // circulation automobile
   /* tram-service.js */
+  liberer:undefined,
   titreAide:undefined,
   pretGare:undefined,
   basculer:undefined,

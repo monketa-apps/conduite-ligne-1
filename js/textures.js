@@ -28,14 +28,11 @@ export const ANISO=window.ANISO={n:4,liste:[]};
 {const Toile=THREE.CanvasTexture;THREE.CanvasTexture=class extends Toile{constructor(...a){super(...a);let v=this.anisotropy;
   Object.defineProperty(this,"anisotropy",{get:()=>ANISO.n===16?16:Math.min(v,ANISO.n),set:n=>{v=n;}});ANISO.liste.push(this);}};}
 gameState.CALQUE=null;export const CALQUES={on:new THREE.Group(),off:new THREE.Group()};   /* « off » : voirie simplifiée, remplacée par les marquages et non construite */
-const VARIANTE=1;
 export function trottoir(pts,w,teinte0){
-  if(VARIANTE===0||teinte0===0x99948b){trait(pts,w,-.015,teinte0,"aire");return;}
-  if(VARIANTE===1){trait(pts,w,-.015,0xaca89d,"aire");let reste=.75;                       /* béton à joints */
+  if(teinte0===0x99948b){trait(pts,w,-.015,teinte0,"aire");return;}
+  trait(pts,w,-.015,0xaca89d,"aire");let reste=.75;                       /* béton à joints */
     for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!L)continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;
-      for(;reste<L;reste+=1.5){const x=a[0]+ux*reste,z=a[1]+uz*reste;trait([[x+uz*w/2,z-ux*w/2],[x-uz*w/2,z+ux*w/2]],.07,-.012,0x77746c,"aire");}reste-=L;}}
-  else if(VARIANTE===2){trait(pts,w,-.015,0x8f8c86,"aire");for(const o of[-w/2+.09,w/2-.09])trait(pts,.18,-.012,0xd8d5cc,"aire",o);}  /* bordures en pierre */
-  else trait(pts,w,-.015,0xb3a48a,"aire");                                                  /* béton désactivé */
+      for(;reste<L;reste+=1.5){const x=a[0]+ux*reste,z=a[1]+uz*reste;trait([[x+uz*w/2,z-ux*w/2],[x-uz*w/2,z+ux*w/2]],.07,-.012,0x77746c,"aire");}reste-=L;}
 }
 const GENRES=new Map();
 function genreSol(m,col){let t=GENRES.get(m);if(!t)GENRES.set(m,t=new Map());let g=t.get(col);if(g===undefined)t.set(col,g=genreDe(m,col));return g;}

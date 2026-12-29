@@ -51,39 +51,42 @@ const {son}=await import("./audio.js");
 await import("./tram-voyageurs.js");
 const {trafic}=await import("./traffic.js");
 const {amb}=await import("./city-ambiance.js");
-const {choisirRame,listeRames,changerCabine,Q,NORDS,OUESTS,choisirTrajet}=await import("./tram-service.js");
+const {animerPortes,choisirRame,listeRames,changerCabine,Q,NORDS,OUESTS,choisirTrajet}=await import("./tram-service.js");
 const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
 
 const TACTILE=matchMedia("(pointer:coarse)").matches;gameState.TACTILE=TACTILE;
 /* profil graphique : éco (batterie), standard ou ultra ; « auto » le choisit d'après la carte graphique */
 const CHOIX_GRAPH={auto:"Auto",eco:"Éco (batterie)",standard:"Standard",ultra:"Ultra"};
-const carte=(()=>{const b=rendu.backend,i=b.device&&b.device.adapterInfo;if(i)return[i.vendor,i.architecture,i.device,i.description].join(" ");
-  const g=b.gl,x=g&&g.getExtension("WEBGL_debug_renderer_info");return x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):"";})();
+/* WebGPU ne donne souvent que la marque (« amd rdna-3 ») ; WebGL donne le modèle, il est donc interrogé dans les deux cas */
+const carte=(()=>{const b=rendu.backend,i=b.device&&b.device.adapterInfo,g=b.gl||document.createElement("canvas").getContext("webgl2"),x=g&&g.getExtension("WEBGL_debug_renderer_info"),nom=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):"";
+  if(g&&!b.gl)g.getExtension("WEBGL_lose_context")?.loseContext();
+  return nom||(i?[i.vendor,i.architecture,i.device,i.description].join(" "):"");})();
 const LOGICIEL=/swiftshader|llvmpipe|basic render/i.test(carte);   // pas d'accélération graphique : tout est calculé par le processeur
 let choixGraph="auto";try{const c=localStorage.getItem("tram-graph"),e=localStorage.getItem("tram-eco");choixGraph=CHOIX_GRAPH[c]?c:TACTILE&&e==="0"?"standard":"auto";}catch(e){}
-const profil=()=>choixGraph!=="auto"?choixGraph:TACTILE?"eco":/nvidia|geforce|quadro|radeon (rx|pro)|apple/i.test(carte)&&!(navigator.hardwareConcurrency<=4)?"ultra":"standard";
+const profil=()=>choixGraph!=="auto"?choixGraph:TACTILE?"eco":/nvidia|geforce|quadro|radeon (rx|pro)|apple m\d+ (pro|max|ultra)/i.test(carte)&&!(navigator.hardwareConcurrency<=4)?"ultra":"standard";
 gameState.eco=false;let plafond=1;gameState.niveau=1;let niveauEco=0;   // plafond : le meilleur niveau que la qualité automatique peut atteindre
 function choisirProfil(){const p=profil();gameState.eco=p==="eco";plafond=p==="ultra"?0:1;gameState.niveau=LOGICIEL?4:plafond;niveauEco=LOGICIEL?2:0;
   const n=gameState.eco?2:p==="ultra"?16:4;if(ANISO.n!==n){ANISO.n=n;for(const t of ANISO.liste)if(t.image)t.needsUpdate=true;}}
 choisirProfil();
-const mesure={attente:3000,parfait:0,echecs:[],seconde:{n:0,bons:0,ms:0},fenetre:{n:0,bons:0,ms:0},minute:[]};
+const mesure={attente:3000,parfait:0,echecs:[],fenetre:{n:0,bons:0,ms:0}};
 function demarrer(d){
   listeRames();choisirRame(d&&INFOS[d.r]?d.r:gameState.rame.type);
   {let t=d&&d.tr;if(!t)try{t=localStorage.getItem("tram-trajet");}catch(e){}choisirTrajet(t||NORDS[0]+"|"+OUESTS[0]+"|1");}
   preparerMenu();if(!d||!d.s)ouvrirMenu(0);else gameState.enService=true;
   E.auto=true;partir(d&&d.k>=0&&d.k<gameState.dernier?d.k:0,d&&d.sens?d.sens:gameState.sens);
-  if(d&&d.s){Object.assign(E,{s:d.s,k:d.k,t:d.t,score:d.score,pax:d.pax});commandes(!!d.auto);}
+  if(d&&d.s){Object.assign(E,d.e,{fini:false});commandes(E.auto);if(E.manoeuvre)gameState.entrerGare();}
   function dessinerImage(){rendu.render(scene,camera);}
   let prec=performance.now();
   (function boucle(now){
     if(now-prec<1000/(enPause()?20:qualite().fps)-3){requestAnimationFrame(boucle);return;}if(cartePerdue){son.maj(true);return;}if(now>prec)mesurer(now-prec);gameState.instant=now;
-    const dt=Math.min(.05,Math.max(0,(now-prec)/1000));prec=now;
-    if(!enPause())for(let i=0;i<gameState.mult;i++)pas(dt);
+    const dt=Math.min(.5,Math.max(0,(now-prec)/1000));prec=now;
+    /* appareil lent : le temps écoulé est découpé en pas de 0,05 s au plus, le tram garde sa vraie vitesse */
+    if(!enPause()){const n=Math.ceil(dt/.05)||1;for(let i=0;i<n*gameState.mult;i++)pas(dt/n);}
     if(gameState.tMsg>0){gameState.tMsg-=dt;if(gameState.tMsg<=0)$("msg").textContent="";}
-    for(const o of gameState.rame.vantaux){const ouv=o.c===gameState.cote[E.k]?E.ouv:0;o.v.position.z=o.z+o.f*(o.g||.62)*ouv;o.v.position.x=o.c*(1.19+Math.min(1,ouv*5)*.08);}
-    placer(gameState.rame,E.s,gameState.aller);placer(gameState.croise,gameState.sCroise,gameState.retour);animerRetros(dt);
+    animerPortes(gameState.rame,gameState.cote[E.k],E.ouv);
+    placer(gameState.rame,E.s,gameState.aller);placer(gameState.croise,gameState.sCroise,gameState.retour);animerRetros(Math.min(.05,dt));
     gameState.rame.groupe.updateMatrixWorld(true);
-    son.maj(enPause());cadrer();if(gameState.enService&&!enPause())amb.horloge(dt*gameState.mult);amb.maj(dt);trierZones(camera.position.y);suivreOmbres();hud();if(!document.getElementById("chargement"))dessinerImage();if(gameState.enService&&document.body.classList.contains("cabine"))placerAvis();
+    son.maj(enPause());cadrer();if(gameState.enService&&!enPause())amb.horloge(dt*gameState.mult);amb.maj(Math.min(.05,dt));trierZones(camera.position.y);suivreOmbres();hud();if(!document.getElementById("chargement"))dessinerImage();if(gameState.enService&&document.body.classList.contains("cabine"))placerAvis();
     requestAnimationFrame(boucle);
   })(prec);
   window.__jeu={dessinerImage,choisirTrajet,get trajet(){return gameState.nord+"|"+gameState.ouest+"|"+gameState.sens},trier(){camera.updateProjectionMatrix();trierZones(camera.position.y)},get sens(){return gameState.sens},get cibleGare(){return gameState.cibleGare},get Q(){return Q},TABLES,changerCabine,get LONGUEUR(){return gameState.LONG},get sStopActuel(){return gameState.sStop},get nomsActuels(){return gameState.noms},get signauxTram(){return gameState.sigTram},choisirRame,get rame(){return gameState.rame},get croise(){return gameState.croise},get panne(){return gameState.panne},rameSuivante,FLOTTE,cab,amb,son,E,pas,partir,marque,sStop:gameState.sStop,signaux,touches,evt:gameState.evt,bord:gameState.bord,trafic,camera,set vue(v){gameState.vue=v;majVue()},LONG:gameState.LONG,sCroise:()=>gameState.sCroise,rendu};
@@ -91,13 +94,15 @@ function demarrer(d){
 
 await import("./lots.js");
 /* ---------- qualité automatique et mode économie ---------- */
-const NIVEAUX=[{r:2,v:1,fps:60,nom:"ultra"},{r:1.5,v:1,fps:60,nom:"maximale"},{r:1.2,v:1,fps:60,nom:"haute"},{r:1,v:.8,fps:60,nom:"moyenne"},{r:.85,v:.65,fps:60,nom:"basse"},{r:.85,v:.65,fps:30,nom:"minimale"},{r:.6,v:.5,fps:30,nom:"secours"}];
-const ECOS=[{r:1.25,v:1,fps:30,nom:"économie"},{r:1,v:.8,fps:30,nom:"économie moyenne"},{r:.85,v:.65,fps:30,nom:"économie basse"}];
+const NIVEAUX=[{r:2,v:1,fps:60},{r:1.5,v:1,fps:60},{r:1.2,v:1,fps:60},{r:1,v:.8,fps:60},{r:.85,v:.65,fps:60},{r:.85,v:.65,fps:30},{r:.6,v:.5,fps:30}];
+const ECOS=[{r:1.25,v:1,fps:30},{r:1,v:.8,fps:30},{r:.85,v:.65,fps:30}];
 const qualite=()=>gameState.eco?ECOS[niveauEco]:NIVEAUX[gameState.niveau];
 function appliquerQualite(){
   const q=qualite();PORTEE.q=q.v;rendu.setPixelRatio(Math.min(devicePixelRatio,q.r)*(gameState.eco&&devicePixelRatio<1.5?.75:1));taille();   // écran de densité 1 : les plafonds ne changent rien, l'éco réduit donc l'image
-  $("graph").textContent="Graphismes : "+CHOIX_GRAPH[choixGraph]+(choixGraph==="auto"?" ("+CHOIX_GRAPH[profil()].split(" ")[0]+")":"");
-  ombres(profil()==="ultra"&&!reduit);
+  /* en auto, les ombres sont la première chose retirée quand l'appareil peine vraiment */
+  const p=choixGraph==="auto"&&gameState.niveau>1&&profil()==="ultra"?"standard":profil();
+  $("graph").textContent="Graphismes : "+CHOIX_GRAPH[choixGraph]+(choixGraph==="auto"?" ("+CHOIX_GRAPH[p].split(" ")[0]+")":"");
+  ombres(p==="ultra"&&!reduit);
 }
 /* ombres du soleil, réglage ultra seulement : un carré de 220 m devant la caméra */
 const OMBRE={demi:110,taille:2048,suivi:new THREE.Group(),avant:new THREE.Vector3(),droite:new THREE.Vector3(),haut:new THREE.Vector3(),signaux:null};
@@ -121,37 +126,26 @@ function suivreOmbres(){
   for(const v of[droite,haut]){const d=p.dot(v);p.addScaledVector(v,Math.round(d/pas)*pas-d);}
 }
 if(reduit){gameState.niveau=4;niveauEco=2;mesure.echecs=[2,2,2,2];}   // après une coupure, on ne remonte pas la qualité
-/* score de fluidité : part des images affichées à temps, sur la dernière minute de conduite */
+/* part des images affichées à temps, par tranches de 4 s : la qualité baisse ou remonte d'après elle */
 function mesurer(ms){
   mesure.lentes=ms>500?(mesure.lentes||0)+1:0;   // une image très lente est un à-coup, plusieurs de suite un appareil trop juste
   if(enPause()||document.hidden||ms>500&&mesure.lentes<3){mesure.attente=2000;return;}
   if(mesure.attente>0){mesure.attente-=ms;return;}
   const bon=ms<=1350/qualite().fps?1:0;
-  for(const c of[mesure.seconde,mesure.fenetre]){c.n++;c.bons+=bon;c.ms+=ms;}
-  if(mesure.seconde.ms>=1000){mesure.minute.push(mesure.seconde);if(mesure.minute.length>60)mesure.minute.shift();mesure.seconde={n:0,bons:0,ms:0};}
-  const f=mesure.fenetre;
+  const f=mesure.fenetre;f.n++;f.bons+=bon;f.ms+=ms;
   if(f.ms<4000)return;
   const part=f.bons/f.n;mesure.fenetre={n:0,bons:0,ms:0};
-  if(gameState.eco){if(part<.95&&niveauEco<ECOS.length-1){niveauEco++;mesure.minute=[];appliquerQualite();}return;}
+  if(gameState.eco){if(part<.95&&niveauEco<ECOS.length-1){niveauEco++;appliquerQualite();}return;}
   if(part<.95&&gameState.niveau<NIVEAUX.length-1){mesure.echecs[gameState.niveau]=(mesure.echecs[gameState.niveau]||0)+1;gameState.niveau=Math.min(NIVEAUX.length-1,gameState.niveau+(f.ms/f.n>100?3:1));   // moins de 10 images/s : on saute des étapes
-    mesure.parfait=0;mesure.minute=[];appliquerQualite();}
+    mesure.parfait=0;appliquerQualite();}
   else if(part>=.99){if(++mesure.parfait>=8&&gameState.niveau>plafond&&(mesure.echecs[gameState.niveau-1]||0)<2){gameState.niveau--;mesure.parfait=0;appliquerQualite();}}
   else mesure.parfait=0;
 }
-function bilan(){
-  const t=mesure.minute.reduce((a,c)=>({n:a.n+c.n,bons:a.bons+c.bons,ms:a.ms+c.ms}),{n:0,bons:0,ms:0});
-  return t.n?{score:Math.floor(100*t.bons/t.n),images:Math.round(1000*t.n/t.ms),qualite:qualite().nom,secondes:mesure.minute.length}:null;
-}
-function afficherScore(){
-  const b=bilan();$("fluid").hidden=location.protocol!=="file:";$("fluid").textContent=b&&b.secondes>=5?"Fluidité sur ce téléphone : "+b.score+" % · "+b.images+" images/s · qualité "+b.qualite:"Fluidité : conduisez quelques secondes pour obtenir le score.";
-}
-$("aide").addEventListener("click",afficherScore);
 $("graph").onclick=()=>{const l=Object.keys(CHOIX_GRAPH);choixGraph=l[(l.indexOf(choixGraph)+1)%l.length];try{localStorage.setItem("tram-graph",choixGraph);}catch(e){}
-  choisirProfil();mesure.minute=[];mesure.echecs=[];mesure.parfait=0;mesure.attente=2000;appliquerQualite();};
+  choisirProfil();mesure.echecs=[];mesure.parfait=0;mesure.attente=2000;appliquerQualite();};
 appliquerQualite();
 await souffle(98,'Mise en service…');
-window.$=$;
-const partie=()=>({tr:gameState.nord+"|"+gameState.ouest+"|"+gameState.sens,r:gameState.rame.type,sens:gameState.sens,s:E.s,k:E.k,t:E.t,score:E.score,pax:E.pax,auto:E.auto});
+const partie=()=>({tr:gameState.nord+"|"+gameState.ouest+"|"+gameState.sens,r:gameState.rame.type,sens:gameState.sens,s:E.s,k:E.k,e:{...E}});
 window.claude?.hot?.snapshot(partie);
 /* 1 et 2 : une fois le décor posé, on ne recalcule plus ce qui ne bouge jamais, on saute les groupes cachés,
    et chaque lot d'objets répétés reçoit sa vraie sphère englobante pour être écarté quand il est hors champ */

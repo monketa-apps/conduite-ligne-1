@@ -13,7 +13,7 @@ Object.assign(gameState,{cadrer});   // appelées aussi par les modules chargés
 
 
 /* ---------- caméra ---------- */
-let lacet=.3,tang2=.3,recul=34,glisse=null,pince=0;
+let lacet=.3,tang2=.3,recul=34,pince=0;
 export const doigts=new Map(),cv=$("v");
 cv.addEventListener("pointerdown",e=>{depart=[e.clientX,e.clientY];doigts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId)});
 cv.addEventListener("pointermove",e=>{
@@ -28,7 +28,7 @@ cv.addEventListener("pointerup",e=>{if(VUES[gameState.vue]==="conducteur"&&depar
 cv.addEventListener("wheel",e=>{if(VUES[gameState.vue]==="conducteur"){if(e.ctrlKey)return;const d=Math.max(-3,Math.min(3,e.deltaY*(e.deltaMode===1?.66:.02)));gameState.libre[format()]=Math.max(45,Math.min(125,angle()+d));garderAngle();ecrireZoom();return;}recul=Math.max(10,Math.min(120,recul*(1+Math.sign(e.deltaY)*.1)))},{passive:true});
 let elev=.3;gameState.sQuai=0;let tete=0;let incl=-.3;gameState.image=0;let depart=null;
 export function cadrer(){
-  const v=VUES[gameState.vue],f=tang(E.s);
+  const v=VUES[gameState.vue];
   const enCab=v==="conducteur";gameState.rame.mods[0].visible=!enCab;cab.visible=enCab;lampeCab.intensity=enCab?(gameState.cabine==="citadis"?.22:.24)*Math.PI*.65:0;cab.updateWorldMatrix(true,true);poste.getWorldPosition(lampeCab.position);
   gameState.camera.fov=enCab?angle():v==="voyageur"?70:55;gameState.camera.near=enCab?.1:.3;gameState.camera.updateProjectionMatrix();
   if(v==="suivi"){

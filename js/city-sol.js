@@ -75,7 +75,6 @@ for(let a=-TR.fin;a<TR.fin-.01;a+=3){const b=Math.min(TR.fin,a+3),ma=trMil(a),mb
 for(const anneaux of ROUTE.trot||[])for(const t of triangles(anneaux.map(lire))){const x=(t[0].x+t[1].x+t[2].x)/3,z=(t[0].y+t[1].y+t[2].y)/3;if(Math.abs(talus(x,z))>.2)continue;
   for(const m of horsTremie(t.map(v=>[v.x,v.y])))for(let k=2;k<m.length;k++)tri("aire",[m[0][0],-.013,m[0][1]],[m[k-1][0],-.013,m[k-1][1]],[m[k][0],-.013,m[k][1]],0xaca89d);}
 for(const anneaux of ROUTE.sol)for(const t of triangles(anneaux.map(lire))){
-  const x=(t[0].x+t[1].x+t[2].x)/3,z=(t[0].y+t[1].y+t[2].y)/3;
   for(const m of horsTremie(t.map(v=>[v.x,v.y])))for(let k=2;k<m.length;k++)tri("route",[m[0][0],-.008,m[0][1]],[m[k-1][0],-.008,m[k-1][1]],[m[k][0],-.008,m[k][1]],0x4e5155);}
 
 { /* le périphérique à Frachon : fond, deux chaussées, murs, séparateur central, pont de la voie et des rues */
@@ -148,7 +147,7 @@ for(const rings of MONDE.fosse)for(const code of rings){
 }
 /* le remblai : dessus, pentes, tabliers au-dessus des rues, murs de culée, garde-corps */
 
-{const T=TALUS;let poteau=0;
+{const T=TALUS;
   const presRue=z=>PASSAGES.some(r=>r.p.some(p=>Math.abs(p[1]-z)<14));   // maillage fin autour des ponts
   const loin=(a,b,x,z,d)=>x<(a[0]<b[0]?a[0]:b[0])-d||x>(a[0]>b[0]?a[0]:b[0])+d||z<(a[1]<b[1]?a[1]:b[1])-d||z>(a[1]>b[1]?a[1]:b[1])+d;
   const sousRue=(x,z,m)=>PASSAGES.some(r=>r.p.some((b,i)=>{if(!i)return false;const a=r.p[i-1];if(loin(a,b,x,z,r.w/2+m+.01))return false;const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<r.w/2+m;}));

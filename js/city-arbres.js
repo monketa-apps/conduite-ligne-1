@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {souffle,THREE,V,alea} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
-import {lire,lireCm,ASPHALTE,VOIE,dansTalus,SOUT,profS,surAxe,profTunnel,PERIPH,BR,procheReseau,point,trMil,trXZ,dansTranchee,tang,cap,arret,versRetour,ecartRetour} from "./city-trace.js";
+import {lire,lireCm,ASPHALTE,VOIE,dansTalus,SOUT,profS,surAxe,profTunnel,PERIPH,BR,procheReseau,point,trMil,trXZ,dansTranchee,tang,arret,versRetour,ecartRetour} from "./city-trace.js";
 import {BOITE,CALQUES,MAT,lots,zones,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire} from "./textures.js";
 import {yEau,profEau,parcs,bois,DESSINS} from "./city-sol.js";
 import {surFerG,surLigne,distVoie} from "./city-voies.js";
@@ -18,7 +18,7 @@ export const haies=[];
   const s0=gameState.sStop[arret("Moutonnerie")]-130,s1=gameState.sStop[arret("Manufacture")]+200;
   for(let s=s0;s<s1;s+=3.6){
     if(MONDE.st.some(a=>Math.abs(a[0]-s)<27))continue;
-    const p=point(s,VOIE+6.4),q=point(s+3.6,VOIE+6.4),y=cap(q.clone().sub(p).normalize());
+    const p=point(s,VOIE+6.4),q=point(s+3.6,VOIE+6.4);
     if(surRue(p.x,p.z)||hauteurBati(p.x,p.z))continue;
     haies.push([(p.x+q.x)/2,(p.z+q.z)/2]);
     poutre([p.x,0,p.z],[p.x,1.8,p.z],.28,0x6a5440);
@@ -116,7 +116,7 @@ export const couronnes=[];
         bloc3("plat",x,.62,z,1.7,.62,3.9,yaw,c);bloc3("plat",x,1.15,z,1.55,.46,2,yaw,0x1f2a33);bloc3("plat",x,1.42,z,1.5,.08,1.8,yaw,c);}
     }
     /* une bande plantée borde le parking côté Loire */
-    for(let u=0;u<170;u+=4.5){const A=W_(0,0),f=k=>[-456+141*k,1961-103*k],k=u/174.6,k2=(u+4.5)/174.6,p=f(k),q=f(k2),N=(c,d)=>[c[0]+.59*d,c[1]+.81*d];
+    for(let u=0;u<170;u+=4.5){const f=k=>[-456+141*k,1961-103*k],k=u/174.6,k2=(u+4.5)/174.6,p=f(k),q=f(k2),N=(c,d)=>[c[0]+.59*d,c[1]+.81*d];
       const m=N(f((k+k2)/2),9);if(!libre(m[0],m[1],2))continue;const a_=N(p,3),b_=N(p,16),c_=N(q,16),d_=N(q,3);
       quad("parc",[a_[0],-.028,a_[1]],[b_[0],-.028,b_[1]],[c_[0],-.028,c_[1]],[d_[0],-.028,d_[1]],0x74a547);
       if((u/4.5|0)%2===0){arbre(m[0],m[1]);}else massif(m[0],m[1],COUL[(u/9|0)%COUL.length]);}
