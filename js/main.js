@@ -70,7 +70,8 @@ const mesure={attente:3000,parfait:0,echecs:[],fenetre:{n:0,bons:0,ms:0}};
 function demarrer(d){
   listeRames();choisirRame(d&&INFOS[d.r]?d.r:gameState.rame.type);
   {let t=d&&d.tr;if(!t)try{t=localStorage.getItem("tram-trajet");}catch(e){}choisirTrajet(t||NORDS[0]+"|"+OUESTS[0]+"|1");}
-  preparerMenu();if(!d||!d.s)ouvrirMenu(0);else gameState.enService=true;
+  let page=0;try{page=+sessionStorage.getItem("tram-menu")||0;sessionStorage.removeItem("tram-menu");}catch(e){}   // on vient de changer de ligne
+  preparerMenu();if(!d||!d.s)ouvrirMenu(page);else gameState.enService=true;
   E.auto=true;partir(d&&d.k>=0&&d.k<gameState.dernier?d.k:0,d&&d.sens?d.sens:gameState.sens);
   if(d&&d.s){Object.assign(E,d.e,{fini:false,secours:0},d.e.deraille&&{deraille:false,v:0});commandes(E.auto);if(E.manoeuvre)gameState.entrerGare();}
   function dessinerImage(){rendu.render(scene,camera);}

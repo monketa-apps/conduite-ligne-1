@@ -3,7 +3,8 @@
    Dossier de référence : git archive <commit> index.html js | tar -x -C <dossier> */
 import {createServer} from "node:http";
 import {createRequire} from "node:module";
-import {readFileSync,writeFileSync,mkdtempSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {readFileSync,writeFileSync,mkdtempSync,existsSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 const {chromium}=createRequire(import.meta.url)("playwright");
@@ -34,6 +35,7 @@ async function mesurer({TRAJETS,LIEUX}){
   /* les matières détaillées du standard et de l'ultra arrivent après le démarrage */
   const{choisirMatieres}=await mod("textures"),fin=performance.now()+9e4;
   while(!j.matieres||j.matieres!=="low"&&choisirMatieres.vers!==null){if(performance.now()>fin)throw new Error("matières jamais posées");await new Promise(r=>setTimeout(r,200));}
+  await new Promise(r=>setTimeout(r,600));await gameState.chauffe;   // la cabine se prépare 0,3 s après le démarrage
   __graine();j.choisirTrajet(TRAJETS[0]);__image();scene.updateMatrixWorld(true);
   const decor=[];scene.traverse(o=>{decor.push([o.type,o.name,o.visible,condense(new Float32Array(o.matrixWorld.elements)),o.geometry?geo(o.geometry):"",o.instanceMatrix?condense(o.instanceMatrix.array):"",o.instanceColor?condense(o.instanceColor.array):"",o.material?[].concat(o.material).map(matiere).join("/"):""].join(" "));});
   const conduite=[];
@@ -55,9 +57,15 @@ async function relever(nav,dossier,profil){
   await p.waitForFunction(()=>window.__jeu&&!document.getElementById("chargement"),null,{timeout:120000,polling:300}).catch(()=>{throw new Error(dossier+" ne démarre pas : "+erreurs.join(" ; "));});
   const r=await p.evaluate(mesurer,{TRAJETS,LIEUX});await c.close();serveur.close();return r;
 }
+/* la référence ne change pas : ses relevés sont gardés à côté d'elle, tant que cet essai ne change pas non plus */
+async function reference(profil){
+  const f=join(resolve(ref),"empreinte-"+profil+"-"+createHash("sha256").update(readFileSync(import.meta.filename)).digest("hex").slice(0,8)+".json");
+  if(existsSync(f))return JSON.parse(readFileSync(f));
+  const r=await relever(nav,resolve(ref),profil);writeFileSync(f,JSON.stringify(r));return r;
+}
 const nav=await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});let ecarts=0;
 for(const profil of profils){
-  const[a,b]=await Promise.all([ref,ici].map(d=>relever(nav,resolve(d),profil))),dire=t=>{ecarts++;console.log("ÉCART  "+profil+" : "+t);};
+  const[a,b]=await Promise.all([reference(profil),relever(nav,ici,profil)]),dire=t=>{ecarts++;console.log("ÉCART  "+profil+" : "+t);};
   for(const k of["decor","conduite"]){const n=Math.max(a[k].length,b[k].length),l=[];for(let i=0;i<n;i++)if(a[k][i]!==b[k][i])l.push(i);
     if(l.length)dire(k+", "+l.length+" sur "+n+"\n  avant : "+String(a[k][l[0]]).slice(0,300)+"\n  après : "+String(b[k][l[0]]).slice(0,300));}
   const l=Object.keys(a.images).filter(k=>a.images[k]!==b.images[k]);

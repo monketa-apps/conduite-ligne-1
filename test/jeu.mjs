@@ -18,11 +18,12 @@ const serveur=createServer((q,r)=>{const f=new URL(q.url,"http://x").pathname.sl
 const adresse="http://localhost:"+serveur.address().port+"/";
 const nav=await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const erreurs=[];
-async function ouvrir(){
+async function ouvrir(suite="",avant){
   const p=await nav.newPage({viewport:{width:400,height:240}});
   p.on("pageerror",e=>erreurs.push(e.message));p.on("console",m=>{if(m.type()==="error")erreurs.push(m.text());});p.on("requestfailed",q=>{if(q.url().includes("/js/"))erreurs.push(q.url());});
   if(process.env.THREE_LOCAL)await p.route("https://cdnjs.cloudflare.com/**",r=>r.fulfill({path:process.env.THREE_LOCAL+r.request().url().split("/").pop(),contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));   // sans réseau
-  await p.goto(adresse,{waitUntil:"commit"});await pret(p);return p;
+  if(avant)await p.addInitScript(avant);
+  await p.goto(adresse+suite,{waitUntil:"commit"});await pret(p);return p;
 }
 async function pret(p){
   await p.waitForFunction(()=>{const c=document.getElementById("chtexte");return c?c.textContent.includes("échoué"):!!window.__jeu;},null,{timeout:60000});
@@ -59,6 +60,12 @@ const essais={
       return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
     assert.ok(r.length>=12);for(const[t,n]of r)assert.ok(n>2000&&n<25000,t+" : "+n+" triangles");
   },
+  async "choix de la ligne"(){
+    const bloque=()=>{Storage.prototype.getItem=Storage.prototype.setItem=Storage.prototype.removeItem=()=>{throw new Error("stockage bloqué");};};
+    for(const[q,a]of[["?ligne=7"],["?ligne=2"],["?ligne=abc",bloque],["",()=>localStorage.setItem("tram-ligne","3")]]){const p=await ouvrir(q,a);
+      assert.equal(await p.evaluate(()=>__jeu.trajet),"Babinière|Jamet|1",q);
+      assert.deepEqual(await p.$$eval("#lignes button",l=>l.map(b=>b.disabled)),[false,true,true]);await p.close();}
+  },
   async "appareil lent"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,partir}=__jeu;document.getElementById("prise").click();document.querySelector("#lignes button").click();document.querySelector("#departs button").click();document.getElementById("fgo").click();
       await new Promise(ok=>setTimeout(ok,5000));   // la mise en route (préparation de la cabine) a ses propres à-coups
@@ -76,9 +83,9 @@ async function reprise(k,quand){
   for(const c of["k","pax","servi","manoeuvre"])assert.equal(apres[c],avant[c],c);
 }
 const lancer=noms=>Promise.allSettled(noms.map(async n=>{try{await essais[n]();console.log("ok     "+n);}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
-const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-2));
-for(const c of nav.contexts())await c.close();   // « appareil lent » mesure une durée : seul, sans autre page qui occupe la carte graphique
-for(const n of noms.slice(-2))bilan.push(...await lancer([n]));
+const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-3));
+for(const c of nav.contexts())await c.close();   // les trois derniers passent seuls : « appareil lent » mesure une durée, sans autre page qui occupe la carte graphique
+for(const n of noms.slice(-3))bilan.push(...await lancer([n]));
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");
 if(bilan.some(b=>b.status==="rejected"))process.exit(1);

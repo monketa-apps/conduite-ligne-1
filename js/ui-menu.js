@@ -1,6 +1,7 @@
 /* menu de prise de service */
 import {gameState} from "./state.js";
 import {$} from "./outils.js";
+import {LIGNES,LIGNE_CHOISIE,changerLigne} from "./lignes.js";
 import {RES} from "./city-trace.js";
 import {ouvrirDialogue} from "./ui.js";
 import {amb} from "./city-ambiance.js";
@@ -8,9 +9,6 @@ import {NORDS,OUESTS,PARCOURS,composer,choisirTrajet} from "./tram-service.js";
 
 /* ---------- menu : prise de service → ligne → départ → rame ---------- */
 gameState.enService=false;
-/* les lignes proposées : ajouter ici la 2 et la 3 quand elles seront construites */
-const LIGNES=[{n:1,couleur:"#007a45",nom:"Babinière / Beaujoire – Jamet / F. Mitterrand",ouverte:true},
-  {n:2,couleur:"#d2232a",nom:"Bientôt",ouverte:false},{n:3,couleur:"#0072bc",nom:"Bientôt",ouverte:false}];
 function etape(n,premiere){
   const f=$("flotte");if(premiere!==undefined)f.dataset.debut=premiere;
   for(const d of f.querySelectorAll(".etape"))d.classList.toggle("voir",+d.dataset.e===n);
@@ -22,7 +20,7 @@ function marquerDepart(){for(const b of $("departs").children)b.classList.toggle
 export function preparerMenu(){
   for(const l of LIGNES){const b=document.createElement("button");b.disabled=!l.ouverte;b.dataset.l=l.n;
     b.innerHTML='<i style="background:'+l.couleur+'">'+l.n+'</i><span>'+l.nom+'</span>';
-    b.onclick=()=>{marquerDepart();etape(2);};$("lignes").appendChild(b);}
+    b.onclick=()=>{if(l!==LIGNE_CHOISIE)return changerLigne(l.n);marquerDepart();etape(2);};$("lignes").appendChild(b);}
   for(const[N,O]of PARCOURS)for(const d of[1,2]){
     const cle=N+"|"+O+"|"+d,de=d===1?N:O,vers=d===1?O:N,b=document.createElement("button");b.dataset.c=cle;
     b.innerHTML='<b>'+de+' → '+vers+'</b><span>'+RES.h[de===N?N+"|"+O:O+"|"+N].length+' stations</span>';
