@@ -131,3 +131,16 @@ Ces images remplacent l'hypothèse sobre retenue faute de photo.
 | Vers Neustrie | rue du Poitou | 161 m |
 
 - **Désaccord restant** : OSM laisse des intervalles non marqués entre ces portions (environ 415 et 230 m vers Marcel Paul, 510 m vers Neustrie), avec une chaussée dessinée à 2,5–4,5 m du rail, et rien boulevard Jean XXIII vers Neustrie. L'indication reçue parle d'une continuité. À trancher sur vue de rue ou avec le responsable du projet.
+
+## Félix Faure et rue des Hauts Pavés (cinq images fournies : trois vues aériennes 3D, deux vues de rue avec filigrane 2026)
+
+- **Le partage est par portions, comme dans OSM** (désaccord ci-dessus tranché pour ce secteur) :
+  - à la station Félix Faure, dans les deux sens, les voitures roulent à côté des rails, séparées par une ligne blanche continue ;
+  - au nord du giratoire, vers Marcel Paul, les voitures montent sur les rails dès la sortie du giratoire (flèche au sol sur la voie, bande cyclable à droite en pointillés blancs) ;
+  - vers Neustrie, les voitures quittent les rails par la droite avant le giratoire (flèche courbe et hachures blanches au sol), puis roulent sur leur propre file.
+  - Le début et la fin concordent avec les portions `embedded_rails` ; celles du boulevard Jean XXIII, non photographiées, sont donc retenues telles quelles.
+- **Voies** : bitume gris sur la voie partagée ; petits pavés gris et bordure claire sur la voie réservée. Entre les deux voies, terre-plein étroit pavé à bordures de granit, avec les poteaux.
+- **Caténaire** : poteaux noirs entre les voies, bras symétriques haubanés.
+- **Station** : quai central étroit, bordures blanches, abris sombres groupés, juste au sud du giratoire. Au sud du quai, ligne de petites bornes entre les voies. Barrières jaunes et noires au bout du quai sur la vue aérienne, à ne pas modéliser.
+- **Giratoire** : îlot ovale avec arbustes, traversé par les deux voies.
+- **Bâti** : rue étroite et dense, de deux à cinq niveaux ; façades crème, blanches ou en pierre grise, encadrements clairs, balcons de fer noir, toits d'ardoise à lucarnes, cheminées de brique rouge ; quelques immeubles récents, dont un long immeuble à toit clair débordant et courbe. Potelets noirs sur les trottoirs, stationnement et petits arbres.
