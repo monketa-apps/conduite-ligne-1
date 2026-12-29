@@ -59,7 +59,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 
 ### Croisée de Commerce
 - Même règle pour le joueur et pour les trams animés : la première rame qui se présente réserve la croisée et la garde jusqu'au passage de sa queue. Une rame arrêtée en station, portes ouvertes, ne réserve rien.
-- « Se présenter » : l'avant atteint le signal situé avant la croisée, ou la rame ferme ses portes si le signal est en bout de quai. À égalité, la plus proche passe.
+- « Se présenter » : l'avant atteint le signal situé avant la croisée, ou la rame ferme ses portes si le signal est en bout de quai. À égalité, la plus proche passe. Vers le sud, il n'y a qu'environ 38 m entre le quai des lignes 2 et 3 et la croisée : une rame attend donc à quai, portes fermées, plutôt que de s'arrêter la queue en station.
 - Deux rames sur des voies parallèles, sans conflit, passent ensemble.
 - Le signal du joueur est fermé quand la croisée est prise, ouvert sinon. Le franchir fermé coûte la pénalité existante ; une collision suit les règles d'accident existantes.
 - Le même mécanisme sert rue de Feltre, où la voie nord de la ligne 3 coupe la voie sud de la ligne 2.
