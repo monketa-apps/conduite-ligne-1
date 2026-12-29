@@ -84,3 +84,14 @@ Ces images remplacent l'hypothèse sobre retenue faute de photo.
 - **Centre commercial** : volumes gris clair et blancs, toits plats sombres, enseignes rouges, réservoir cylindrique blanc au nord.
 - **Vitesse** : 40 km/h jusqu'à la station, 25 km/h dans la courbe et le passage.
 - **Chantier** : la vue de 2026 montre des clôtures de chantier sur la place ; à ne pas modéliser.
+
+## Tunnel et station de Grande Ouche (cinq images fournies : trois vues aériennes 3D, une vue de rue avec filigrane, carte de transport OSM ; distances tirées de l'export OSM)
+
+- **Précision du responsable du projet** : le tunnel suit directement le viaduc de Trocardière et permet de passer sous la voie de chemin de fer.
+- **Enchaînement vers Neustrie** : viaduc (78 m), tranchée (59 m), tunnel (48 m), tranchée (163 m), station. Les vues aériennes montrent la voie ferrée croiser le tram en biais juste au-dessus du tunnel, avec la rue Jean Mermoz et des allées piétonnes.
+- **Passage à niveau** : la rue Jean Mermoz franchit la voie ferrée à niveau, à barrières complètes d'après OSM, juste au-dessus du tunnel. Voie ferrée ballastée brun-rouge, une seule voie visible.
+- **Têtes du tunnel** : côté Neustrie, ouverture large en arc surbaissé, bordée d'un couronnement de béton clair ; murs en retour courbes, évasés, en béton clair avec des tags. Côté viaduc, ouverture arrondie au bout d'une tranchée entre murs de soutènement gris. Haies et arbres au-dessus. Intérieur sombre, deux points clairs près du plafond côté viaduc ; nature non confirmée.
+- **Voies** : ballast brun, deux voies ; dans la tranchée côté viaduc, poteaux entre les deux voies. Talus enherbés côté Neustrie, allées claires en haut des deux talus.
+- **Station** : deux quais latéraux, dalles de béton clair, trois abris par quai, sombres, à petite verrière en pointe. Poteau noir de caténaire. Voies en gazon au-delà, vers Les Couëts.
+- **Place** : pavés gris clair, bancs de bois, jeunes arbres dans des massifs bordés de piquets et de cordes, lampadaires à chapeau plat sur mât brun, abri à vélos au bout.
+- **Bâti** : immeubles blancs à toit plat de deux à quatre niveaux, façades rouge brique ou gris anthracite. L'échafaudage visible sur un immeuble n'est pas à modéliser.
