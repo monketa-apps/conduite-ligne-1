@@ -1,6 +1,6 @@
 # Lignes 2 et 3 : conception
 
-Statut : à valider. Rien n'est codé avant l'accord du responsable du projet.
+Statut : validé par le responsable du projet le 29 décembre 2026.
 
 ## But
 Choisir la ligne 1, 2 ou 3 dans le menu et la conduire avec tout ce que le jeu sait déjà faire : cabines, rames, voie partagée, courbes et déraillements, collisions et pompiers, imprévus, météo, saisons, profils graphiques, changement de cabine, reprise après coupure.
