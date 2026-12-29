@@ -71,3 +71,16 @@ Ces images remplacent l'hypothèse sobre retenue faute de photo.
 - **Accès** : raccordements des deux côtés, à la rue de la Trocardière et juste avant le viaduc.
 - **Autour** : patinoire en bardage bleu-gris à toit gris clair au sud ; voie ferrée ballastée au nord du dépôt ; pavillons à tuiles orange au-delà. Après la rue de la Trocardière, voies engazonnées entre deux alignements d'arbres jusqu'à la station.
 - **Limite** : les vues 3D ne montrent pas la caténaire dans le pont.
+
+## Sillon de Bretagne (sept images fournies : quatre vues aériennes 3D, une vue de rue avec filigrane 2026, une de 2019, carte de transport OSM ; longueurs et vitesses tirées de l'export OSM)
+
+- **Immeuble** : tour principale à deux pans formant un angle ouvert, séparés par une fente verticale sombre ; de là, une aile descend en grands gradins vers le nord-ouest, prolongée par des corps bas. Façades en bandes horizontales continues, aluminium clair et fenêtres sombres (la vue de rue tranche la question des teintes laissée ouverte dans `ligne_3_branches.md`). Antenne au sommet.
+- **Station** : deux quais latéraux, haies d'arbres taillés en cube au dos, trois abris sombres à verrière par quai, bordure claire et bande rouge-brun. Voies en béton.
+- **Portiques** : grands cadres rectangulaires gris clair enjambant les deux voies aux extrémités de la station ; ils portent la caténaire.
+- **Avenue** : une file de chaque côté du tram, revêtement gravillonné brun-rose, arrêts de bus au dos des quais, potelets inclinés gris clair. Le tram traverse un giratoire à l'ouest de la station, avec un disque clair au centre et des feux.
+- **Traversée avant le passage** : entre la station et le centre commercial, la file de voitures allant vers l'ouest coupe les deux voies en biais, juste à la sortie du passage, pour rejoindre le côté nord.
+- **Passage** : 60 m sous une galerie qui relie les deux parties du centre commercial ; la route à double sens passe à côté, au sud. Voies engazonnées avant. L'intérieur n'est visible sur aucune image.
+- **Après le passage (vers le centre)** : voies engazonnées en longue courbe au pied d'un parking à étages, dont la façade est en panneaux de béton gris clair ajourés ; des bras fins partent de la façade au-dessus des voies. Le tram traverse ensuite un second giratoire.
+- **Centre commercial** : volumes gris clair et blancs, toits plats sombres, enseignes rouges, réservoir cylindrique blanc au nord.
+- **Vitesse** : 40 km/h jusqu'à la station, 25 km/h dans la courbe et le passage.
+- **Chantier** : la vue de 2026 montre des clôtures de chantier sur la place ; à ne pas modéliser.
