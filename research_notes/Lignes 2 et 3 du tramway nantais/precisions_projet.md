@@ -12,3 +12,4 @@
 - Vu : à l'est du quai, la voirie avec bus et cars à l'arrêt, puis une bande cyclable à double sens.
 - Vu : la Tour Bretagne ferme la perspective vers le nord, façade brun doré.
 - Carte : trois courbes de raccordement à la croisée, quais de la ligne 1 à l'ouest entre des bandes plantées.
+- **Deuxième rame à quai** : au choix de son conducteur. Il attend la place de tête si la première va bientôt partir, ou s'arrête derrière et ouvre ses portes, avec un arrêt un peu plus long pour les voyageurs qui attendaient au niveau de la première.

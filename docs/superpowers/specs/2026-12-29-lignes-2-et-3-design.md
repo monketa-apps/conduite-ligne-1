@@ -57,6 +57,10 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Le segment de la rue des Renards noté 50 km/h est traité à 30 (erreur probable de la carte).
 - **Arrêt en bout de quai**, comme sur la ligne 1 : l'avant de la rame s'arrête près du bout du quai dans le sens de la marche (5 m avant, au panneau STOP), jamais au milieu. Le calcul existant est réutilisé avec la longueur réelle de chaque quai.
 - **Quais doubles** (Commerce et Hôtel Dieu, 87 m) : deux rames TFS, Incentro ou CAF (36 à 39 m chacune) s'y suivent. Avec un Citadis (46 m), la place manque pour une deuxième rame en gardant ces 5 m : elle attend derrière.
+- **Deuxième rame à quai : au choix du conducteur** (consigne du responsable du projet). Si la première va bientôt partir, il peut attendre puis prendre sa place en tête de quai. Sinon il s'arrête derrière et ouvre ses portes, avec un arrêt un peu plus long pour les voyageurs qui attendaient au niveau de la première rame.
+  - Joueur : les deux arrêts comptent. Derrière une rame, le repère de précision est placé 2 m derrière elle. Une station desservie de l'arrière n'est pas à refaire en tête, et l'attente due à la première rame n'est pas comptée comme un retard.
+  - Trams animés : ils attendent si la première rame a déjà fermé ou ferme ses portes, sinon ils ouvrent derrière.
+  - Arrêt allongé : environ 10 s de plus, le temps que les voyageurs de la tête de quai remontent à pied (valeur à ajuster en jouant).
 - Les portes s'ouvrent du côté du quai, à gauche pour les quais centraux.
 
 ### Croisée de Commerce
