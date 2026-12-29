@@ -38,7 +38,7 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 - `js/textures.js` : Génération procédurale via Canvas 2D et mise en cache (`Map`) des textures et matériaux PBR réalistes (façades nantaises tuffeau/moderne, pavés granit, plateforme engazonnée des voies, asphalte réactif à la pluie, acier des rails, livrées et vitres des rames), `PMREMGenerator` IBL et `disposeTextures()`.
 - `js/city.js` : Données OpenStreetMap, bâtiments nantais avec mapping UV réaliste (1 étage ≈ 3,2 m), voirie, voies ferrées, aiguillages, poteaux LAC/caténaires, stations GTFS Naolib, éclairage et effets météo.
 - `js/tram.js` : Modèles 3D des rames (Citadis, Incentro, CAF, TFS), cabine conducteur intérieure, changement de cabine aux terminus (Jamet / François Mitterrand / Babinière / Beaujoire / Ranzay), physique traction/freinage/urgence et portes.
-- `js/traffic.js` : Signalisation tramway (R17 barre horizontale/verticale, losange orange, « ! » bleu clignotant), voie unique, imprévus (piétons, voitures, travaux, rame en panne, manifestation) et synchronisation multijoueur.
+- `js/traffic.js` : Signalisation tramway (R17 barre horizontale/verticale, losange orange, « ! » bleu clignotant), voie unique, imprévus (piétons, voitures, travaux, rame en panne, manifestation).
 - `js/ui.js` : Contrôles HUD (manipulateur traction/frein tactile et clavier, boutons portes/gong/vue/aide, menus de prise de service, bandeau d'alerte).
 - `js/main.js` : Initialisation asynchrone de `WebGPURenderer`, détection du profil matériel, gestion du redimensionnement et boucle `setAnimationLoop`.
 
