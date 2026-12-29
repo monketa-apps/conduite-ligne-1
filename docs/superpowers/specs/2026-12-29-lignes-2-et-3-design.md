@@ -89,7 +89,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Marché et chalets de Noël restent à Commerce et Bouffay, visibles depuis la ligne 2 et la ligne 3 pour la partie proche de Commerce.
 - **Voie partagée, rue des Renards** : bitume jusqu'aux rails, bande cyclable en pointillés, terre-plein étroit avec bornes rondes et poteaux entre les voies. Vers le nord, les voitures quittent les rails par la droite avant le giratoire ; vers le sud, un feu les retient avant de les rejoindre.
 - **Voie partagée, rue du 19 Mars 1962** : une seule voie partagée à la fois, en dalles de béton, l'autre engazonnée. Vers Neustrie, voitures sur les rails pendant environ 155 m (rue des Venelles à rue des Basses Landes) ; vers Marcel Paul, environ 61 m (giratoire à rue des Basses Landes). Le partage est donc défini voie par voie, avec un début et une fin propres à chaque sens. Poteaux de caténaire sur les trottoirs.
-- **Voie partagée, de la rue du Poitou presque jusqu'à Alexandre Vincent** : par portions, définies sens par sens. Vers Marcel Paul : rue du Poitou (233 m), rue des Hauts Pavés après le giratoire de Félix Faure (170 m), boulevard Jean XXIII (236 m). Vers Neustrie : rue des Hauts Pavés (186 m), rue du Poitou (161 m). Entre ces portions, les voitures ont leur propre file à droite des rails ; elles y entrent et en sortent avec flèches et marquages au sol. Bande cyclable à droite des portions des Hauts Pavés et de Jean XXIII.
+- **Voie partagée, de la rue du Poitou presque jusqu'à Alexandre Vincent** : par portions, définies sens par sens. Vers Marcel Paul : rue du Poitou (233 m), rue des Hauts Pavés après le giratoire de Félix Faure (170 m), boulevard Jean XXIII (236 m). Vers Neustrie : rue des Hauts Pavés (186 m), rue du Poitou (161 m). Entre ces portions, les voitures ont leur propre file à droite des rails ; elles y entrent et en sortent avec flèches et marquages au sol. Bande cyclable à droite des portions des Hauts Pavés et de Jean XXIII. Aux deux entrées de la rue du Poitou, un signal de tram et un feu tricolore pour les voitures alternent : quand l'un ouvre, l'autre ferme.
 - Pas de relief général dans la première version (choix confirmé par le responsable du projet) : la carte ne donne pas les pentes. Limite visible rue des Renards, qui descend puis remonte nettement dans la réalité et sera plate dans le jeu. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
 
 ## Contraintes
@@ -112,7 +112,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Aucune erreur dans la console. Relecture visuelle station par station avant livraison.
 
 ## À vérifier sur place ou sur photo (sans bloquer)
-Intérieur du passage du Sillon et du tunnel de Grande Ouche, entrée de la rue du Poitou, terminus d'Orvault aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
+Intérieur du passage du Sillon et du tunnel de Grande Ouche, terminus d'Orvault aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
 
 ## Laissé au réalisateur
 Découpage des fichiers, format des données, façon d'animer plusieurs trams, distances d'insertion, simplification du décor lointain.

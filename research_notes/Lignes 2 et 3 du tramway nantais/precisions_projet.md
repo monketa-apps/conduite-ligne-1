@@ -144,3 +144,17 @@ Ces images remplacent l'hypothèse sobre retenue faute de photo.
 - **Station** : quai central étroit, bordures blanches, abris sombres groupés, juste au sud du giratoire. Au sud du quai, ligne de petites bornes entre les voies. Barrières jaunes et noires au bout du quai sur la vue aérienne, à ne pas modéliser.
 - **Giratoire** : îlot ovale avec arbustes, traversé par les deux voies.
 - **Bâti** : rue étroite et dense, de deux à cinq niveaux ; façades crème, blanches ou en pierre grise, encadrements clairs, balcons de fer noir, toits d'ardoise à lucarnes, cheminées de brique rouge ; quelques immeubles récents, dont un long immeuble à toit clair débordant et courbe. Potelets noirs sur les trottoirs, stationnement et petits arbres.
+
+## Rue du Poitou (trois vues de rue fournies, filigrane 2026 ; emplacement des deux entrées déduit du bâti et des noms de rue)
+
+Ces images remplacent les photos de 2001.
+
+- **Entrées de la partie partagée, même dispositif aux deux bouts** :
+  - signal de tram à trois feux blancs sur le poteau de caténaire, entre les voies, avec panneau orange vertical « 30 » dessous ;
+  - feu tricolore pour les voitures sur le trottoir de droite, à la même hauteur ;
+  - sur deux vues, le signal du tram montre la barre horizontale (arrêt) pendant que le feu des voitures est vert : les deux passages alternent ;
+  - ligne d'arrêt et sas vélo au sol, puis la chaussée se rabat sur les rails ; hachures blanches, trois bornes blanches au bord du trottoir.
+- **Voies** : petits pavés sombres avant l'entrée, revêtement gris lisse dans la partie partagée. Terre-plein pavé à bordures de granit, potelets et poteaux noirs. Pictogrammes vélo entre les rails : les vélos roulent au milieu de la voie. Panneau noir triangulaire « restez derrière les cyclistes ».
+- **Station** : deux quais latéraux à bordure claire ; la **pergola existe toujours**, cadres noirs fins sans toit plein, sur le quai ouest ; structure semblable, plus courte, sur le quai est. Abri sombre à verrière sur chacun.
+- **Caténaire** : poteaux noirs entre les voies, bras symétriques haubanés.
+- **Bâti** : côté ouest, barres en pierre apparente brun-rose à soubassement et bandeaux, grands arbres et conifères, murets de pierre ; côté est, petites maisons mitoyennes crème à toit d'ardoise et lucarnes, bow-window vitré bleu. À l'entrée sud, immeubles blancs de quatre niveaux derrière des haies.
