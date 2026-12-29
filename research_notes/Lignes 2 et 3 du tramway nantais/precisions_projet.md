@@ -105,3 +105,14 @@ Ces images remplacent l'hypothèse sobre retenue faute de photo.
 - **Gare de bus** : entre le parking et le tram, longues marquises blanches et basses sur poteaux clairs, le long d'une voie de bus. Les bus font le tour du parking.
 - **Parking à étages** : volume blanc très long, façade en fines lames verticales blanches, extrémité arrondie côté arrivée contenant une rampe circulaire ouverte au centre ; loggias jaune d'or ; longue rangée de panneaux solaires sur le toit ; deux passerelles gris foncé vers la gare de bus.
 - **Abords** : grands pins à l'entrée, pelouse, allée piétonne bordée de clair, haie taillée le long du tram, petit immeuble blanc à toit plat, parking de surface.
+
+## Terminus Marcel Paul et dépôt de Saint-Herblain (cinq images fournies : trois vues aériennes 3D, une vue de rue avec filigrane 2026, carte de transport OSM ; aiguillages et vitesses tirés de l'export OSM)
+
+- **Aiguillages** : double liaison croisée côté Sillon, à une centaine de mètres du point d'arrêt (deux liaisons de 20 m), limitée à 10 km/h, comme la voie qui mène au quai. Au-delà de la station, deux voies de service à 15 km/h traversent le giratoire vers le dépôt.
+- **Demi-tour (déduction, non confirmée)** : cette liaison avant un quai central permet d'arriver sur l'une ou l'autre voie et de repartir dans l'autre sens sans aller au dépôt.
+- **Station** : quai central, environ 58 m d'après le contour OSM ; sol gravillonné brun, bordures claires, lignes de potelets métalliques aux bouts, barre d'arrêt en bout de quai ; auvent en ailes relevées. Poteaux noirs au milieu du quai, bras symétriques haubanés. Voies en béton, route de chaque côté, arrêts de bus avec bordure basse. Gazon entre la station et le Sillon.
+- **Giratoire** : îlot engazonné ovale traversé par les deux voies, feux et signaux à l'extrémité du quai.
+- **Abords** : bois dense de grands arbres des deux côtés, au ras de la rue ; tour du Sillon de Bretagne visible au-dessus des arbres.
+- **Dépôt** : très grande halle blanche à toit clair rayé de longues fentes sombres ; atelier blanc attenant à portes vitrées bleu-vert ; petit bâtiment allongé côté voie. Les voies longent l'avenue des Lions derrière une clôture, contournent la halle par l'ouest et finissent en faisceau de cinq voies au nord, le long d'un mur. Deux longs auvents bas le long du faisceau.
+- **En face** : grand immeuble blanc de cinq ou six niveaux à toit complexe, bâtiments d'activité à toit gris.
+- **Chantier** : zone de travaux au nord-est du dépôt sur les vues aériennes ; à ne pas modéliser.
