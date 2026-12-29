@@ -25,3 +25,15 @@ Ces images remplacent les descriptions tirées des photos de 2001.
 - **Caténaire** : poteaux gris anthracite à profil en H, sur le côté de la voie et dans la courbe, avec haubans ; pas de poteau central visible dans la courbe.
 - **Abords** : rangées de grands platanes des deux côtés, conifères sombres au nord-ouest, giratoire avec une sculpture ocre au nord-est, parkings, piste cyclable le long de la courbe, bâtiment bas à toit plat à l'ouest. Abri de bus en verre le long de la courbe.
 - **Carte** : la voie arrive du nord par une grande courbe, traverse la station vers le sud-ouest, puis tourne vers le pont sur la Sèvre. Des lignes de bus longent la station des deux côtés et traversent les voies à ses deux bouts.
+
+## Pont sur la Sèvre (trois images fournies : deux vues aériennes 3D, carte OSM)
+
+- **Nom** : pont de Pont-Rousseau. Il porte la route, la piste cyclable et le tram sur un même tablier. Le pont des Bataillons FFI, séparé, est juste à l'ouest et ne porte que la route vers le sud.
+- **Coupe, d'ouest en est** : garde-corps, deux files de voitures à sens unique vers le nord, piste cyclable à double sens (Axe Nord-Sud), étroite bande de séparation, deux voies de tram, trottoir, garde-corps.
+- **Structure** : tablier droit et mince en béton patiné, deux piles claires étroites dans l'eau, culées en maçonnerie. Garde-corps clair à barreaux serrés sur toute la longueur.
+- **Voies** : revêtement brun-gris, rails affleurants, joints transversaux clairs aux deux bouts du pont.
+- **Pont voisin** : même allure, garde-corps à barreaux, deux appuis dans l'eau. Une conduite claire franchit la rivière entre les deux ponts.
+- **Abords sud** : courbe vers la droite, passages piétons, pelouse sèche avec des éléments sculptés rouge sombre, mémorial à terrasses rouges et grises près de l'eau à l'ouest, immeuble bleu clair à toit d'ardoise à l'est en contrebas.
+- **Abords nord** : grand arbre isolé et berge arborée à l'est, puis courbe vers Pirmil.
+- **Eau** : brun-vert, opaque.
+- **Limite** : les vues 3D n'affichent pas la caténaire ; sa forme sur le pont reste à confirmer.

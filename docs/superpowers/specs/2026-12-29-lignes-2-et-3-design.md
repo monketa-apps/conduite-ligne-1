@@ -84,7 +84,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Abris par familles : modèle courant (parois à lames vert très sombre, toit plat mince, verrière à deux pans, panneau bleu-vert), Commerce (quatre par quai, toit plat gris très mince, parois de verre) et 50 Otages, Pirmil (trois bandes de tôle ondulée, les deux extérieures relevées, poteaux prolongés en longues tiges au-dessus du toit).
 - Poteaux de caténaire noirs entre les voies par défaut, latéraux où les photos le montrent.
 - **Lieux modelés à la main, ligne 2** : terminus d'Orvault, Le Cardo et son château d'eau, campus et Petit Port, bords de l'Erdre et quai de Versailles (sedum), cours des 50 Otages, Tour Bretagne (façade sombre, palissade), basilique Saint-Nicolas.
-- **Tronc commun** : Commerce (voies affleurantes entre dalles grises, bordures de granit, alignement de grands arbres et façades de pierre à l'ouest, quai est bordé par les bus, mâts d'éclairage gris, Tour Bretagne dans l'axe vers le nord) et sa croisée (portique à quatre mâts), Hôtel-Dieu et sa troisième voie, pont Audibert, place Mangin (carrefour à feux de novembre 2026), pont de Pirmil, station Pirmil, pont sur la Sèvre, gare de Pont-Rousseau.
+- **Tronc commun** : Commerce (voies affleurantes entre dalles grises, bordures de granit, alignement de grands arbres et façades de pierre à l'ouest, quai est bordé par les bus, mâts d'éclairage gris, Tour Bretagne dans l'axe vers le nord) et sa croisée (portique à quatre mâts), Hôtel-Dieu et sa troisième voie, pont Audibert, place Mangin (carrefour à feux de novembre 2026), pont de Pirmil, station Pirmil, pont de Pont-Rousseau sur la Sèvre (tram, piste cyclable et deux files vers le nord sur un même tablier, pont des Bataillons FFI à côté), gare de Pont-Rousseau.
 - **Lieux modelés à la main, ligne 3** : terminus de Marcel Paul, Sillon de Bretagne et passage sous le centre commercial, Sainte-Thérèse, Viarme et Talensac, viaduc et dépôt de Trocardière, tunnel de Grande Ouche, Les Couëts, terminus de Neustrie.
 - Marché et chalets de Noël restent à Commerce et Bouffay, visibles depuis la ligne 2 et la ligne 3 pour la partie proche de Commerce.
 - Pas de relief général : la carte ne donne pas les pentes. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
@@ -109,7 +109,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Aucune erreur dans la console. Relecture visuelle station par station avant livraison.
 
 ## À vérifier sur place ou sur photo (sans bloquer)
-Pont sur la Sèvre, tunnels et viaduc, entrées des trois rues partagées, terminus aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
+Tunnels et viaduc, entrées des trois rues partagées, terminus aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
 
 ## Laissé au réalisateur
 Découpage des fichiers, format des données, façon d'animer plusieurs trams, distances d'insertion, simplification du décor lointain.
