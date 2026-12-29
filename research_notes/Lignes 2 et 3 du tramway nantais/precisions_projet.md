@@ -37,3 +37,13 @@ Ces images remplacent les descriptions tirées des photos de 2001.
 - **Abords nord** : grand arbre isolé et berge arborée à l'est, puis courbe vers Pirmil.
 - **Eau** : brun-vert, opaque.
 - **Limite** : les vues 3D n'affichent pas la caténaire ; sa forme sur le pont reste à confirmer.
+
+## Rue des Renards (quatre images fournies : trois vues de rue avec filigrane 2026, carte de transport OSM)
+
+- **Partie partagée** : une voie de tram par sens, bitume jusqu'aux rails, les voitures et une bande cyclable en pointillés blancs à droite dans chaque sens. Entre les deux voies, un terre-plein bas et étroit porte des demi-sphères et des bornes rondes en pierre claire. Les poteaux de caténaire sont dans ce terre-plein.
+- **Côté giratoire (nord)** : vers le nord, les voitures quittent les rails par la droite avant le giratoire ; un îlot porte un signal de tram, une armoire claire et un panneau bleu de contournement. Vers le sud, la file de voitures longe un îlot engazonné puis rejoint les rails ; un feu routier se trouve à cet endroit, vu de dos. Hors partie partagée, les voies sont en petits pavés beiges et gris. Le tram traverse le giratoire en son milieu.
+- **Station Boissière** : quai central confirmé, une voie de chaque côté, route à l'extérieur de chaque voie. Abri à lames vert très sombre avec verrière surélevée et deux panneaux au sommet, barres d'appui noires, rampe en bout de quai, bandes podotactiles claires, passage piéton. Bus à l'arrêt en face. Pins parasols et immeuble beige de quatre niveaux d'un côté, petite église blanche à croix de l'autre.
+- **Caténaire** : poteaux noirs entre les voies, bras symétriques haubanés.
+- **Bâti** : maisons mitoyennes blanches ou crème à toit de tuiles orange, haies et murets ; près du giratoire, immeuble blanc à balcons rouges. Lampadaires vert sombre à crosse.
+- **Rames visibles** : TFS et Incentro.
+- **Relief** : la rue descend puis remonte nettement ; la carte place un ruisseau au point bas.

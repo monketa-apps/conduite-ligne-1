@@ -87,7 +87,8 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - **Tronc commun** : Commerce (voies affleurantes entre dalles grises, bordures de granit, alignement de grands arbres et façades de pierre à l'ouest, quai est bordé par les bus, mâts d'éclairage gris, Tour Bretagne dans l'axe vers le nord) et sa croisée (portique à quatre mâts), Hôtel-Dieu et sa troisième voie, pont Audibert, place Mangin (carrefour à feux de novembre 2026), pont de Pirmil, station Pirmil, pont de Pont-Rousseau sur la Sèvre (tram, piste cyclable et deux files vers le nord sur un même tablier, pont des Bataillons FFI à côté), gare de Pont-Rousseau.
 - **Lieux modelés à la main, ligne 3** : terminus de Marcel Paul, Sillon de Bretagne et passage sous le centre commercial, Sainte-Thérèse, Viarme et Talensac, viaduc et dépôt de Trocardière, tunnel de Grande Ouche, Les Couëts, terminus de Neustrie.
 - Marché et chalets de Noël restent à Commerce et Bouffay, visibles depuis la ligne 2 et la ligne 3 pour la partie proche de Commerce.
-- Pas de relief général : la carte ne donne pas les pentes. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
+- **Voie partagée, rue des Renards** : bitume jusqu'aux rails, bande cyclable en pointillés, terre-plein étroit avec bornes rondes et poteaux entre les voies. Vers le nord, les voitures quittent les rails par la droite avant le giratoire ; vers le sud, un feu les retient avant de les rejoindre.
+- Pas de relief général : la carte ne donne pas les pentes. Limite visible rue des Renards, qui descend puis remonte nettement dans la réalité et sera plate dans le jeu. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
 
 ## Contraintes
 - Règles de `CLAUDE.md` : modules natifs sans compilation, pas de GLSL, chemins relatifs, modules de 300 à 1 000 lignes, `?v=` partout.
@@ -109,7 +110,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Aucune erreur dans la console. Relecture visuelle station par station avant livraison.
 
 ## À vérifier sur place ou sur photo (sans bloquer)
-Tunnels et viaduc, entrées des trois rues partagées, terminus aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
+Tunnels et viaduc, entrées de la rue du Poitou et de la rue du 19 Mars 1962, terminus aujourd'hui : photos absentes ou antérieures à 2015 pour la plupart. Une photo récente remplace la version sobre.
 
 ## Laissé au réalisateur
 Découpage des fichiers, format des données, façon d'animer plusieurs trams, distances d'insertion, simplification du décor lointain.
