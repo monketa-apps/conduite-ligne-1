@@ -63,7 +63,7 @@ const LOGICIEL=/swiftshader|llvmpipe|basic render/i.test(carte);   // pas d'acc�
 let choixGraph="auto";try{const c=localStorage.getItem("tram-graph"),e=localStorage.getItem("tram-eco");choixGraph=CHOIX_GRAPH[c]?c:TACTILE&&e==="0"?"standard":"auto";}catch(e){}
 const profil=()=>choixGraph!=="auto"?choixGraph:TACTILE?"eco":/nvidia|geforce|quadro|radeon (rx|pro)|apple/i.test(carte)&&!(navigator.hardwareConcurrency<=4)?"ultra":"standard";
 gameState.eco=false;let plafond=1;gameState.niveau=1;let niveauEco=0;   // plafond : le meilleur niveau que la qualité automatique peut atteindre
-function choisirProfil(){const p=profil();gameState.eco=p==="eco";plafond=p==="ultra"?0:1;gameState.niveau=LOGICIEL?4:plafond;niveauEco=0;
+function choisirProfil(){const p=profil();gameState.eco=p==="eco";plafond=p==="ultra"?0:1;gameState.niveau=LOGICIEL?4:plafond;niveauEco=LOGICIEL?2:0;
   const n=gameState.eco?2:p==="ultra"?16:4;if(ANISO.n!==n){ANISO.n=n;for(const t of ANISO.liste)if(t.image)t.needsUpdate=true;}}
 choisirProfil();
 const mesure={attente:3000,parfait:0,echecs:[],seconde:{n:0,bons:0,ms:0},fenetre:{n:0,bons:0,ms:0},minute:[]};
@@ -83,7 +83,7 @@ function demarrer(d){
     for(const o of gameState.rame.vantaux){const ouv=o.c===gameState.cote[E.k]?E.ouv:0;o.v.position.z=o.z+o.f*(o.g||.62)*ouv;o.v.position.x=o.c*(1.19+Math.min(1,ouv*5)*.08);}
     placer(gameState.rame,E.s,gameState.aller);placer(gameState.croise,gameState.sCroise,gameState.retour);animerRetros(dt);
     gameState.rame.groupe.updateMatrixWorld(true);
-    son.maj(enPause());cadrer();if(gameState.enService&&!enPause())amb.horloge(dt*gameState.mult);amb.maj(dt);trierZones(camera.position.y);hud();if(!document.getElementById("chargement"))dessinerImage();if(gameState.enService&&document.body.classList.contains("cabine"))placerAvis();
+    son.maj(enPause());cadrer();if(gameState.enService&&!enPause())amb.horloge(dt*gameState.mult);amb.maj(dt);trierZones(camera.position.y);suivreOmbres();hud();if(!document.getElementById("chargement"))dessinerImage();if(gameState.enService&&document.body.classList.contains("cabine"))placerAvis();
     requestAnimationFrame(boucle);
   })(prec);
   window.__jeu={dessinerImage,choisirTrajet,get trajet(){return gameState.nord+"|"+gameState.ouest+"|"+gameState.sens},trier(){camera.updateProjectionMatrix();trierZones(camera.position.y)},get sens(){return gameState.sens},get cibleGare(){return gameState.cibleGare},get Q(){return Q},TABLES,changerCabine,get LONGUEUR(){return gameState.LONG},get sStopActuel(){return gameState.sStop},get nomsActuels(){return gameState.noms},get signauxTram(){return gameState.sigTram},choisirRame,get rame(){return gameState.rame},get croise(){return gameState.croise},get panne(){return gameState.panne},rameSuivante,FLOTTE,cab,amb,son,E,pas,partir,marque,sStop:gameState.sStop,signaux,touches,evt:gameState.evt,bord:gameState.bord,trafic,camera,set vue(v){gameState.vue=v;majVue()},LONG:gameState.LONG,sCroise:()=>gameState.sCroise,rendu};
@@ -95,8 +95,30 @@ const NIVEAUX=[{r:2,v:1,fps:60,nom:"ultra"},{r:1.5,v:1,fps:60,nom:"maximale"},{r
 const ECOS=[{r:1.25,v:1,fps:30,nom:"économie"},{r:1,v:.8,fps:30,nom:"économie moyenne"},{r:.85,v:.65,fps:30,nom:"économie basse"}];
 const qualite=()=>gameState.eco?ECOS[niveauEco]:NIVEAUX[gameState.niveau];
 function appliquerQualite(){
-  const q=qualite();PORTEE.q=q.v;rendu.setPixelRatio(Math.min(devicePixelRatio,q.r));taille();
-  $("graph").textContent="Graphismes : "+CHOIX_GRAPH[choixGraph];
+  const q=qualite();PORTEE.q=q.v;rendu.setPixelRatio(Math.min(devicePixelRatio,q.r)*(gameState.eco&&devicePixelRatio<1.5?.75:1));taille();   // écran de densité 1 : les plafonds ne changent rien, l'éco réduit donc l'image
+  $("graph").textContent="Graphismes : "+CHOIX_GRAPH[choixGraph]+(choixGraph==="auto"?" ("+CHOIX_GRAPH[profil()].split(" ")[0]+")":"");
+  ombres(profil()==="ultra"&&!reduit);
+}
+/* ombres du soleil, réglage ultra seulement : un carré de 220 m devant la caméra */
+const OMBRE={demi:110,taille:2048,suivi:new THREE.Group(),avant:new THREE.Vector3(),droite:new THREE.Vector3(),haut:new THREE.Vector3(),signaux:null};
+scene.add(OMBRE.suivi);OMBRE.suivi.add(soleil,soleil.target);   // le soleil garde sa position relative, que les changements d'heure modifient
+{const o=soleil.shadow,c=o.camera;c.left=c.bottom=-OMBRE.demi;c.right=c.top=OMBRE.demi;c.near=-250;c.far=250;c.updateProjectionMatrix();o.mapSize.set(OMBRE.taille,OMBRE.taille);o.normalBias=.08;o.bias=-.0004;}
+function porterOmbres(){
+  OMBRE.signaux=gameState.sigTram;const interieur=new Set();cab.traverse(m=>interieur.add(m));
+  scene.traverse(m=>{if(!m.isMesh||interieur.has(m))return;const x=[].concat(m.material)[0];if(!x.transparent&&!x.isMeshBasicMaterial&&!x.isMeshBasicNodeMaterial)m.castShadow=m.receiveShadow=true;});
+}
+function ombres(oui){
+  if(soleil.castShadow===oui)return;
+  soleil.castShadow=rendu.shadowMap.enabled=oui;if(oui)porterOmbres();else soleil.shadow.dispose();
+  const vues=new Set();scene.traverse(m=>{if(m.isMesh)for(const x of[].concat(m.material))vues.add(x);});for(const x of vues)x.needsUpdate=true;
+}
+function suivreOmbres(){
+  if(!soleil.castShadow)return;if(OMBRE.signaux!==gameState.sigTram)porterOmbres();   // les signaux sont recréés à chaque trajet
+  const p=OMBRE.suivi.position,{avant,droite,haut}=OMBRE,pas=2*OMBRE.demi/OMBRE.taille;
+  camera.getWorldDirection(avant);avant.y=0;if(avant.lengthSq()>1e-6)avant.normalize();p.copy(camera.position).addScaledVector(avant,OMBRE.demi*.6);p.y=0;
+  /* déplacement par pixels entiers de l'ombre, sinon ses bords scintillent */
+  avant.copy(soleil.position).normalize();droite.set(0,1,0).cross(avant).normalize();haut.copy(avant).cross(droite);
+  for(const v of[droite,haut]){const d=p.dot(v);p.addScaledVector(v,Math.round(d/pas)*pas-d);}
 }
 if(reduit){gameState.niveau=4;niveauEco=2;mesure.echecs=[2,2,2,2];}   // après une coupure, on ne remonte pas la qualité
 /* score de fluidité : part des images affichées à temps, sur la dernière minute de conduite */
