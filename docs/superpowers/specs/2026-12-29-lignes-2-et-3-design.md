@@ -39,7 +39,7 @@ Choisir la ligne 1, 2 ou 3 dans le menu et la conduire avec tout ce que le jeu s
 | Rames | TFS, Incentro, CAF | TFS, Incentro, Citadis |
 | Vitesse maximale | 50 km/h | 50 km/h |
 | Couleur | #E30613 | #2581C4 |
-| Voie partagée | rue des Renards | rue du Poitou, rue du 19 Mars 1962 |
+| Voie partagée | rue des Renards | boulevard Jean XXIII, rue des Hauts Pavés et rue du Poitou ; rue du 19 Mars 1962 |
 | Quais centraux | Boissière, Bourgeonnière, Saint-Félix | Marcel Paul, Ferrière, Longchamp, Rond-Point de Vannes, Félix Faure, Les Couëts |
 
 Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent sur peu de sources : une seule ligne de réglage à corriger au besoin. La ligne 1 garde son parc et ses 70 km/h.
@@ -89,6 +89,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Marché et chalets de Noël restent à Commerce et Bouffay, visibles depuis la ligne 2 et la ligne 3 pour la partie proche de Commerce.
 - **Voie partagée, rue des Renards** : bitume jusqu'aux rails, bande cyclable en pointillés, terre-plein étroit avec bornes rondes et poteaux entre les voies. Vers le nord, les voitures quittent les rails par la droite avant le giratoire ; vers le sud, un feu les retient avant de les rejoindre.
 - **Voie partagée, rue du 19 Mars 1962** : une seule voie partagée à la fois, en dalles de béton, l'autre engazonnée. Vers Neustrie, voitures sur les rails pendant environ 155 m (rue des Venelles à rue des Basses Landes) ; vers Marcel Paul, environ 61 m (giratoire à rue des Basses Landes). Le partage est donc défini voie par voie, avec un début et une fin propres à chaque sens. Poteaux de caténaire sur les trottoirs.
+- **Voie partagée, de la rue du Poitou presque jusqu'à Alexandre Vincent** (indication du responsable du projet) : rue du Poitou, rue des Hauts Pavés et boulevard Jean XXIII, avec une bande cyclable à droite. La carte confirme des portions partagées dans ces trois rues, mais pas les intervalles entre elles ; leur étendue par sens reste à confirmer avant la construction de la ligne 3.
 - Pas de relief général dans la première version (choix confirmé par le responsable du projet) : la carte ne donne pas les pentes. Limite visible rue des Renards, qui descend puis remonte nettement dans la réalité et sera plate dans le jeu. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
 
 ## Contraintes

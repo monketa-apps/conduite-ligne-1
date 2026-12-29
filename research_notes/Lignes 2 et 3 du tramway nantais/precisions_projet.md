@@ -116,3 +116,18 @@ Ces images remplacent l'hypothèse sobre retenue faute de photo.
 - **Dépôt** : très grande halle blanche à toit clair rayé de longues fentes sombres ; atelier blanc attenant à portes vitrées bleu-vert ; petit bâtiment allongé côté voie. Les voies longent l'avenue des Lions derrière une clôture, contournent la halle par l'ouest et finissent en faisceau de cinq voies au nord, le long d'un mur. Deux longs auvents bas le long du faisceau.
 - **En face** : grand immeuble blanc de cinq ou six niveaux à toit complexe, bâtiments d'activité à toit gris.
 - **Chantier** : zone de travaux au nord-est du dépôt sur les vues aériennes ; à ne pas modéliser.
+
+## Rue des Hauts Pavés et boulevard Jean XXIII : voie partagée (indication du responsable du projet, contrôlée dans l'export OSM)
+
+- **Indication** : la voie partagée de la rue du Poitou continue vers le nord presque jusqu'à l'arrêt Alexandre Vincent – Sainte-Thérèse.
+- **Ce que dit OSM** : plusieurs portions portent l'attribut `embedded_rails=tram` (rails dans la chaussée). L'axe de la chaussée y est à 1,2–1,9 m de l'axe du rail, avec une bande cyclable à droite. Les notes de recherche les avaient écartées faute de tracé superposé : à tort.
+
+| Sens | Portion marquée | Longueur |
+|---|---|---|
+| Vers Marcel Paul | rue du Poitou | 233 m |
+| Vers Marcel Paul | rue des Hauts Pavés, de Félix Faure vers le Rond-Point de Vannes | 170 m |
+| Vers Marcel Paul | boulevard Jean XXIII, jusqu'à environ 180 m avant Alexandre Vincent | 236 m |
+| Vers Neustrie | rue des Hauts Pavés, du Rond-Point de Vannes vers Félix Faure | 186 m |
+| Vers Neustrie | rue du Poitou | 161 m |
+
+- **Désaccord restant** : OSM laisse des intervalles non marqués entre ces portions (environ 415 et 230 m vers Marcel Paul, 510 m vers Neustrie), avec une chaussée dessinée à 2,5–4,5 m du rail, et rien boulevard Jean XXIII vers Neustrie. L'indication reçue parle d'une continuité. À trancher sur vue de rue ou avec le responsable du projet.
