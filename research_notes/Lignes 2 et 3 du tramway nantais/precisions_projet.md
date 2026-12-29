@@ -58,3 +58,16 @@ Ces images remplacent les descriptions tirées des photos de 2001.
 - **Vitesse des voitures** : zone 30. OSM donne 20 à 25 km/h pour le tram sur les voies voisines.
 - **Caténaire** : poteaux noirs sur les trottoirs, fils transversaux au-dessus des deux voies ; aucun poteau entre les voies.
 - **Bâti** : pavillons crème ou blancs à toit de tuiles orange, murets et clôtures blanches, haies ; longue école à toit de tuiles et soubassement rose à l'est, parking arboré à côté. Jeunes arbres étroits en ligne sur le trottoir ouest.
+
+## Viaduc et dépôt de Trocardière (trois images fournies : deux vues aériennes 3D, carte de transport OSM ; longueurs tirées de l'export OSM)
+
+Ces images remplacent l'hypothèse sobre retenue faute de photo.
+
+- **Viaduc** : pont à treillis, dont les deux grandes poutres latérales montent au-dessus des voies ; le tram passe à l'intérieur. Montants et diagonales de couleur gris-beige clair, membrures hautes inclinées aux deux bouts, une dizaine de traverses relient le haut des deux poutres, sans toiture. Il porte les deux voies, sur 78 m d'après OSM. Aucune pile n'est visible dans les arbres. Aspect métallique, matériau non confirmé.
+- **Dessous** : bois dense, ruisseau de la Jaguère et promenade ; le pont est à hauteur de la cime des arbres.
+- **Voies** : brun-rouge sur le pont, élément central répété entre les deux voies.
+- **Hangar du dépôt** : bâtiment bas et long, façades blanches, toit plat gris foncé avec des rangées de lanterneaux clairs, extrémité est en pointe, cheminée ronde claire, grande porte vitrée bleu-vert vers le viaduc.
+- **Remisage** : une dizaine de voies parallèles au nord du hangar, rames blanches garées sur deux rangs, éventail d'aiguilles et boucle autour du hangar.
+- **Accès** : raccordements des deux côtés, à la rue de la Trocardière et juste avant le viaduc.
+- **Autour** : patinoire en bardage bleu-gris à toit gris clair au sud ; voie ferrée ballastée au nord du dépôt ; pavillons à tuiles orange au-delà. Après la rue de la Trocardière, voies engazonnées entre deux alignements d'arbres jusqu'à la station.
+- **Limite** : les vues 3D ne montrent pas la caténaire dans le pont.
