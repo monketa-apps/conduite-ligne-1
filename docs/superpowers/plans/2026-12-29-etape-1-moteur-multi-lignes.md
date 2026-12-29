@@ -149,7 +149,7 @@ Plus un cas où `Storage.prototype.getItem` et `setItem` lèvent une erreur : le
 
 - [ ] **Step 2: Écrire l'essai « ligne d'essai ».** Playwright intercepte `js/lignes.js` pour y ajouter `{n:9, couleur:"#e30613", nom:"Essai", ouverte:true, nords:["Nord"], ouests:["Sud"], parc:["incentro","tfs"], vitesses:[], vmax:50}`, et sert `test/ligne-essai.js` pour `ligne9-donnees.js` et `ligne9-lieux.js`. Vérifier :
   - `?ligne=9` charge sans erreur, `ligne1-donnees.js` n'est jamais demandé ;
-  - les 4 stations sont desservies dans chaque sens, changement de cabine compris, à 50,5 km/h au plus et 25 km/h ou moins dans la limite de la courbe de rayon inférieur à 50 m si `courbes` en trouve une, sinon 40 ;
+  - les 4 stations sont desservies dans chaque sens, changement de cabine compris, à 50,5 km/h au plus, et 40,5 km/h au plus dans la courbe de 60 m ;
   - ni Citadis dans le menu, dans `TOUTES`, en face, ni en panne après 30 tirages ;
   - avec `tram-rame="citadis"`, la rame est l'Incentro et la clé `tram-rame` n'est pas modifiée ;
   - une voiture passe sur les rails du tronçon partagé (`dansPartage` vrai) ;
