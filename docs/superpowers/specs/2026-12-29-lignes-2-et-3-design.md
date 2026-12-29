@@ -89,7 +89,7 @@ Les CAF de la ligne 2 (depuis novembre 2026) et la composition du parc reposent 
 - Marché et chalets de Noël restent à Commerce et Bouffay, visibles depuis la ligne 2 et la ligne 3 pour la partie proche de Commerce.
 - **Voie partagée, rue des Renards** : bitume jusqu'aux rails, bande cyclable en pointillés, terre-plein étroit avec bornes rondes et poteaux entre les voies. Vers le nord, les voitures quittent les rails par la droite avant le giratoire ; vers le sud, un feu les retient avant de les rejoindre.
 - **Voie partagée, rue du 19 Mars 1962** : une seule voie partagée à la fois, en dalles de béton, l'autre engazonnée. Vers Neustrie, voitures sur les rails pendant environ 155 m (rue des Venelles à rue des Basses Landes) ; vers Marcel Paul, environ 61 m (giratoire à rue des Basses Landes). Le partage est donc défini voie par voie, avec un début et une fin propres à chaque sens. Poteaux de caténaire sur les trottoirs.
-- Pas de relief général : la carte ne donne pas les pentes. Limite visible rue des Renards, qui descend puis remonte nettement dans la réalité et sera plate dans le jeu. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
+- Pas de relief général dans la première version (choix confirmé par le responsable du projet) : la carte ne donne pas les pentes. Limite visible rue des Renards, qui descend puis remonte nettement dans la réalité et sera plate dans le jeu. Seuls les ponts, passages et tunnels ont un profil, comme sur la ligne 1.
 
 ## Contraintes
 - Règles de `CLAUDE.md` : modules natifs sans compilation, pas de GLSL, chemins relatifs, modules de 300 à 1 000 lignes, `?v=` partout.
