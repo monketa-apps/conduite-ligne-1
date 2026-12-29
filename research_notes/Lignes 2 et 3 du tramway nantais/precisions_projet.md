@@ -95,3 +95,4 @@ Ces images remplacent l'hypothèse sobre retenue faute de photo.
 - **Station** : deux quais latéraux, dalles de béton clair, trois abris par quai, sombres, à petite verrière en pointe. Poteau noir de caténaire. Voies en gazon au-delà, vers Les Couëts.
 - **Place** : pavés gris clair, bancs de bois, jeunes arbres dans des massifs bordés de piquets et de cordes, lampadaires à chapeau plat sur mât brun, abri à vélos au bout.
 - **Bâti** : immeubles blancs à toit plat de deux à quatre niveaux, façades rouge brique ou gris anthracite. L'échafaudage visible sur un immeuble n'est pas à modéliser.
+- **Données manquantes** : les deux exports fournis ne contiennent aucune voie ferrée (`railway=rail`). OSM la décrit comme une voie unique non électrifiée, Nantes–La Roche-sur-Yon par Sainte-Pazanne (way 96577189) ; à récupérer en complément au moment de construire la ligne 3.
