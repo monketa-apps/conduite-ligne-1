@@ -20,6 +20,7 @@ function matiere(o,classe){
     m.specular?m.specular.getHex():"",m.shininess,k?"":m.emissive?m.emissive.getHex()+":"+m.emissiveIntensity:""].join();
   let n=TEINTES.get(cle);
   if(!n){n=m.clone();n.color.set(0xffffff);if(m.userData.part!==undefined){delete n.userData.part;if(!k)gameState.RETOUCHE(n,m.userData.part);}
+    if(k===KCAB)n.userData.pbr="cabDashboard";
     if(k){n.emissive.setScalar(k===KCAB?.05:0);if(n.emissive)eclairer(n,k);}
     TEINTES.set(cle,n);}
   return{cle,m:n,teinte:true};
@@ -114,7 +115,7 @@ function synchroLots(moteur,monde,oeil){
   }
 }
 function delotir(racine){
-  for(let i=LOTS.length-1;i>=0;i--){let p=LOTS[i].racine;while(p&&p!==racine)p=p.parent;if(p){LOTS[i].b.dispose();LOTS.splice(i,1);}}
+  for(let i=LOTS.length-1;i>=0;i--){let p=LOTS[i].racine;while(p&&p!==racine)p=p.parent;if(p){const{b}=LOTS[i];gameState.chauffe.then(()=>b.dispose());LOTS.splice(i,1);}}
 }
 { const interieur=new Set(dedans_.values());
   const ded=o=>interieur.has(o.material)?"ded":"";

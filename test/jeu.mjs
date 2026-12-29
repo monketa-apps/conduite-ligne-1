@@ -53,7 +53,9 @@ async function reprise(k,quand){
   for(const c of["k","pax","servi","manoeuvre"])assert.equal(apres[c],avant[c],c);
 }
 const lancer=noms=>Promise.allSettled(noms.map(async n=>{try{await essais[n]();console.log("ok     "+n);}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
-const noms=Object.keys(essais),bilan=[...await lancer(noms.slice(0,-1)),...await lancer(noms.slice(-1))];   // « appareil lent » mesure une durée : seul
+const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-1));
+for(const c of nav.contexts())await c.close();   // « appareil lent » mesure une durée : seul, sans autre page qui occupe la carte graphique
+bilan.push(...await lancer(noms.slice(-1)));
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");
 if(bilan.some(b=>b.status==="rejected"))process.exit(1);

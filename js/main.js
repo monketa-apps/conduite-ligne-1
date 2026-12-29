@@ -39,11 +39,11 @@ scene.add(new THREE.HemisphereLight(0xdcecff,0x55604c,.8*Math.PI));
 const soleil=new THREE.DirectionalLight(0xfff2dc,.58*Math.PI);gameState.soleil=soleil;soleil.position.set(.4,1,.55);scene.add(soleil);
 
 /* l'ordre compte : le décor se construit étape par étape */
-const {ANISO,CALQUES,zones}=await import("./textures.js");
+const {ANISO,CALQUES,zones,detectGraphicsProfile,choisirMatieres}=await import("./textures.js");
 await import("./city.js");
 const {gens,TABLES}=await import("./city-stations.js");
 const {signaux,PORTEE,trierZones}=await import("./city-arbres.js");
-const {INFOS,FLOTTE,rameSuivante,animerRetros,placer}=await import("./tram.js");
+const {INFOS,TOUTES,FLOTTE,rameSuivante,animerRetros,placer}=await import("./tram.js");
 const {E,partir,pas}=await import("./tram-conduite.js");
 const {cab,touches,chaufferCabine}=await import("./tram-cabine.js");
 const {cadrer,commandes,majVue,enPause,placerAvis,hud,taille}=await import("./ui.js");
@@ -57,13 +57,10 @@ const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
 const TACTILE=matchMedia("(pointer:coarse)").matches;gameState.TACTILE=TACTILE;
 /* profil graphique : éco (batterie), standard ou ultra ; « auto » le choisit d'après la carte graphique */
 const CHOIX_GRAPH={auto:"Auto",eco:"Éco (batterie)",standard:"Standard",ultra:"Ultra"};
-/* WebGPU ne donne souvent que la marque (« amd rdna-3 ») ; WebGL donne le modèle, il est donc interrogé dans les deux cas */
-const carte=(()=>{const b=rendu.backend,i=b.device&&b.device.adapterInfo,g=b.gl||document.createElement("canvas").getContext("webgl2"),x=g&&g.getExtension("WEBGL_debug_renderer_info"),nom=x?String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)):"";
-  if(g&&!b.gl)g.getExtension("WEBGL_lose_context")?.loseContext();
-  return nom||(i?[i.vendor,i.architecture,i.device,i.description].join(" "):"");})();
-const LOGICIEL=/swiftshader|llvmpipe|basic render/i.test(carte);   // pas d'accélération graphique : tout est calculé par le processeur
+/* la page choisit d'après la carte graphique ; low, medium et high de textures.js sont l'éco, le standard et l'ultra du menu */
+const materiel=await detectGraphicsProfile(rendu),LOGICIEL=materiel.logiciel;
 let choixGraph="auto";try{const c=localStorage.getItem("tram-graph"),e=localStorage.getItem("tram-eco");choixGraph=CHOIX_GRAPH[c]?c:TACTILE&&e==="0"?"standard":"auto";}catch(e){}
-const profil=()=>choixGraph!=="auto"?choixGraph:TACTILE?"eco":/nvidia|geforce|quadro|radeon (rx|pro)|apple m\d+ (pro|max|ultra)/i.test(carte)&&!(navigator.hardwareConcurrency<=4)?"ultra":"standard";
+const profil=()=>choixGraph!=="auto"?choixGraph:{low:"eco",medium:"standard",high:"ultra"}[materiel.profil];
 gameState.eco=false;let plafond=1;gameState.niveau=1;let niveauEco=0;   // plafond : le meilleur niveau que la qualité automatique peut atteindre
 function choisirProfil(){const p=profil();gameState.eco=p==="eco";plafond=p==="ultra"?0:1;gameState.niveau=LOGICIEL?4:plafond;niveauEco=LOGICIEL?2:0;
   const n=gameState.eco?2:p==="ultra"?16:4;if(ANISO.n!==n){ANISO.n=n;for(const t of ANISO.liste)if(t.image)t.needsUpdate=true;}}
@@ -89,7 +86,7 @@ function demarrer(d){
     son.maj(enPause());cadrer();if(gameState.enService&&!enPause())amb.horloge(dt*gameState.mult);amb.maj(Math.min(.05,dt));trierZones(camera.position.y);suivreOmbres();hud();if(!document.getElementById("chargement"))dessinerImage();if(gameState.enService&&document.body.classList.contains("cabine"))placerAvis();
     requestAnimationFrame(boucle);
   })(prec);
-  window.__jeu={dessinerImage,choisirTrajet,get trajet(){return gameState.nord+"|"+gameState.ouest+"|"+gameState.sens},trier(){camera.updateProjectionMatrix();trierZones(camera.position.y)},get sens(){return gameState.sens},get cibleGare(){return gameState.cibleGare},get Q(){return Q},TABLES,changerCabine,get LONGUEUR(){return gameState.LONG},get sStopActuel(){return gameState.sStop},get nomsActuels(){return gameState.noms},get signauxTram(){return gameState.sigTram},choisirRame,get rame(){return gameState.rame},get croise(){return gameState.croise},get panne(){return gameState.panne},rameSuivante,FLOTTE,cab,amb,son,E,pas,partir,marque,sStop:gameState.sStop,signaux,touches,evt:gameState.evt,bord:gameState.bord,trafic,camera,set vue(v){gameState.vue=v;majVue()},LONG:gameState.LONG,sCroise:()=>gameState.sCroise,rendu};
+  window.__jeu={dessinerImage,choisirTrajet,get trajet(){return gameState.nord+"|"+gameState.ouest+"|"+gameState.sens},trier(){camera.updateProjectionMatrix();trierZones(camera.position.y)},get sens(){return gameState.sens},get cibleGare(){return gameState.cibleGare},get Q(){return Q},TABLES,changerCabine,get LONGUEUR(){return gameState.LONG},get sStopActuel(){return gameState.sStop},get nomsActuels(){return gameState.noms},get signauxTram(){return gameState.sigTram},choisirRame,get rame(){return gameState.rame},get croise(){return gameState.croise},get panne(){return gameState.panne},rameSuivante,FLOTTE,cab,amb,son,E,pas,partir,marque,sStop:gameState.sStop,signaux,touches,evt:gameState.evt,get matieres(){return matVoulue},bord:gameState.bord,trafic,camera,set vue(v){gameState.vue=v;majVue()},LONG:gameState.LONG,sCroise:()=>gameState.sCroise,rendu};
 }
 
 await import("./lots.js");
@@ -97,12 +94,17 @@ await import("./lots.js");
 const NIVEAUX=[{r:2,v:1,fps:60},{r:1.5,v:1,fps:60},{r:1.2,v:1,fps:60},{r:1,v:.8,fps:60},{r:.85,v:.65,fps:60},{r:.85,v:.65,fps:30},{r:.6,v:.5,fps:30}];
 const ECOS=[{r:1.25,v:1,fps:30},{r:1,v:.8,fps:30},{r:.85,v:.65,fps:30}];
 const qualite=()=>gameState.eco?ECOS[niveauEco]:NIVEAUX[gameState.niveau];
+let leger=false,decorPret=false,matVoulue=null;
+function matieres(nom){matVoulue=nom;if(decorPret)choisirMatieres(nom,[scene,...TOUTES.map(r=>r.groupe)],amb.miroir).then(()=>{mesure.attente=3000;});}
 function appliquerQualite(){
   const q=qualite();PORTEE.q=q.v;rendu.setPixelRatio(Math.min(devicePixelRatio,q.r)*(gameState.eco&&devicePixelRatio<1.5?.75:1));taille();   // écran de densité 1 : les plafonds ne changent rien, l'éco réduit donc l'image
   /* en auto, les ombres sont la première chose retirée quand l'appareil peine vraiment */
   const p=choixGraph==="auto"&&gameState.niveau>1&&profil()==="ultra"?"standard":profil();
   $("graph").textContent="Graphismes : "+CHOIX_GRAPH[choixGraph]+(choixGraph==="auto"?" ("+CHOIX_GRAPH[p].split(" ")[0]+")":"");
   ombres(p==="ultra"&&!reduit);
+  /* matières réalistes : retirées pour de bon, en auto, sur un appareil qui peine (jusqu'au prochain choix du joueur) */
+  if(reduit||choixGraph==="auto"&&(LOGICIEL||gameState.niveau>2))leger=true;
+  matieres(p==="eco"||leger?"low":p==="ultra"?"high":"medium");
 }
 /* ombres du soleil, réglage ultra seulement : un carré de 220 m devant la caméra */
 const OMBRE={demi:110,taille:2048,suivi:new THREE.Group(),avant:new THREE.Vector3(),droite:new THREE.Vector3(),haut:new THREE.Vector3(),signaux:null};
@@ -142,7 +144,7 @@ function mesurer(ms){
   else mesure.parfait=0;
 }
 $("graph").onclick=()=>{const l=Object.keys(CHOIX_GRAPH);choixGraph=l[(l.indexOf(choixGraph)+1)%l.length];try{localStorage.setItem("tram-graph",choixGraph);}catch(e){}
-  choisirProfil();mesure.echecs=[];mesure.parfait=0;mesure.attente=2000;appliquerQualite();};
+  leger=false;choisirProfil();mesure.echecs=[];mesure.parfait=0;mesure.attente=2000;appliquerQualite();};
 appliquerQualite();
 await souffle(98,'Mise en service…');
 const partie=()=>({tr:gameState.nord+"|"+gameState.ouest+"|"+gameState.sens,r:gameState.rame.type,sens:gameState.sens,s:E.s,k:E.k,e:{...E}});
@@ -176,4 +178,6 @@ try{await rendu.compileAsync(scene,camera);}catch(e){console.warn(e);}
 document.getElementById("chargement").remove();
 /* la cabine et ses rétroviseurs sont préparés pendant que le menu est affiché, par petits morceaux */
 setTimeout(chaufferCabine,300);
+/* de même pour les textures détaillées : le jeu démarre avec les matières simples */
+setTimeout(()=>{decorPret=true;matieres(matVoulue);},900);
 })().catch(e=>{console.error(e);const t=document.getElementById("chtexte");if(t)t.textContent="Le chargement a échoué : rechargez la page.";});

@@ -3,6 +3,7 @@ import {gameState} from "./state.js";
 import {souffle,THREE,$,V} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
 import {lireCm,PAS,DEMI,chemin,RES,BR,point,versRetour} from "./city-trace.js";
+import {habiller} from "./textures.js";
 import {habitant,TABLES,TOUTES_FILES,GARES} from "./city-stations.js";
 import {signaux} from "./city-arbres.js";
 import {texFace,INFOS,materiauxNez,FLOTTE,TOUTES,composerFile,rameSuivante,placer} from "./tram.js";
@@ -47,6 +48,7 @@ function afficherDestinations(){
       else nez.material=materiauxNez(r.type,dest,nez.rotation.y!==0);
     }
   }
+  habiller(TOUTES.map(r=>r.groupe));
 }
 function toutLeMonde(){
   for(const f of TOUTES_FILES)for(const p of f){p.visible=true;p.position.copy(p.userData.ds);}

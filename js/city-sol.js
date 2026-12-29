@@ -10,7 +10,7 @@ import {mat,tri,quad,triangles,surfacePlane,parois,poutre,trait,cadreDe,dans} fr
   const v=[];
   for(const rings of MONDE.sol)for(const t of triangles(rings.map(lire)))for(const p of t)v.push(p.x,-.05,p.y);
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(v.length/3).fill(6),1));g.computeVertexNormals();
-  const me=new THREE.Mesh(g,mat(0x85877a,{side:THREE.DoubleSide}));me.frustumCulled=false;gameState.scene.add(me);
+  const me=new THREE.Mesh(g,mat(0x85877a,{side:THREE.DoubleSide}).clone());me.material.userData.pbr="sol";me.frustumCulled=false;gameState.scene.add(me);
   {const f=new THREE.PlaneGeometry(14000,11000);f.rotateX(-Math.PI/2);f.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(f.attributes.position.count).fill(6),1));
     const m=new THREE.Mesh(f,me.material);m.position.set(-1600,-6.6,-500);m.frustumCulled=false;gameState.scene.add(m);}
 })();

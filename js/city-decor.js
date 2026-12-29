@@ -30,11 +30,11 @@ import {surQuai,decors} from "./city-stations.js";
   const rue=(x,z,marge,moi,ux,uz)=>{for(const s of G.get(Math.floor(x/C)*65536+Math.floor(z/C))||[]){if(s.id===moi)continue;const t=(x-s.a[0])*s.ux+(z-s.a[1])*s.uz;if(t<0||t>s.L)continue;
     const d=Math.abs((x-s.a[0])*s.uz-(z-s.a[1])*s.ux);if(d>s.w/2+marge)continue;if(moi!==null&&ux!==null&&Math.abs(s.ux*ux+s.uz*uz)>.96&&d<1.2)continue;return s;}return null;};
   const libre=(x,z)=>Math.abs(talus(x,z))<.2&&!procheReseau(x,z,2)&&!surFerG(x,z,1.6)&&!surTremie(x,z);
-  const peint=(x,z,dx,dz,lg,la,y)=>{const nx=-dz,nz=dx,q=(u,v)=>[x+dx*u+nx*v,y,z+dz*u+nz*v];quad("lit",q(-lg/2,-la/2),q(lg/2,-la/2),q(lg/2,la/2),q(-lg/2,la/2),BLANC);};
+  const peint=(x,z,dx,dz,lg,la,y,col=BLANC,m="lit")=>{const nx=-dz,nz=dx,q=(u,v)=>[x+dx*u+nx*v,y,z+dz*u+nz*v];quad(m,q(-lg/2,-la/2),q(lg/2,-la/2),q(lg/2,la/2),q(-lg/2,la/2),col);};
   /* trait continu découpé en n pas : les pas libres qui se suivent sont peints d'un seul tenant, 40 m au plus */
-  const continu=(x0,z0,ux,uz,pas,n,la,plus,ok)=>{const maxi=Math.max(1,Math.floor(40/pas));let k0=-1;
+  const continu=(x0,z0,ux,uz,pas,n,la,plus,ok,y=-.004,col,lot)=>{const maxi=Math.max(1,Math.floor(40/pas));let k0=-1;
     for(let k=0;k<=n;k++){const m=(k+.5)*pas,bon=k<n&&ok(x0+ux*m,z0+uz*m);
-      if(k0>=0&&(!bon||k-k0>=maxi)){const c=(k0+k)/2*pas;peint(x0+ux*c,z0+uz*c,ux,uz,(k-k0)*pas+plus,la,-.004);k0=-1;}
+      if(k0>=0&&(!bon||k-k0>=maxi)){const c=(k0+k)/2*pas;peint(x0+ux*c,z0+uz*c,ux,uz,(k-k0)*pas+plus,la,y,col,lot);k0=-1;}
       if(bon&&k0<0)k0=k;}};
   /* lignes : axe en pointillés si la rue a deux files, rives continues */
   gameState.CALQUE="on";
@@ -47,6 +47,10 @@ import {surQuai,decors} from "./city-stations.js";
     continu(a[0],a[1],ux,uz,pas,nb,la,.03,(x,z)=>libre(x,z)&&!(window.BITUME&&BITUME(x,z)));};
   for(const code of ROUTE.rives){const p=lire(code);for(let i=1;i<p.length;i++)marque_(p[i-1],p[i],.13);}
   {const p=lire(ROUTE.tirets);for(let i=0;i+1<p.length;i+=2)marque_(p[i],p[i+1],.15);}
+  /* traces de roulement : deux bandes assombries par file de voitures */
+  for(const[code,,genre]of ROUTE.files){if(genre)continue;const p=lire(code);
+    for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;const ux=dx/L,uz=dz/L,nb=Math.ceil(L/4);
+      for(const o of[-.78,.78])continu(a[0]-uz*o,a[1]+ux*o,ux,uz,L/nb,nb,.46,.05,libre,-.0065,0x393b3e,"aire");}}
   gameState.CALQUE=null;
   /* cheminements et trottoirs : seuls restent les tronçons qui ne coupent ni une rue ni les voies */
   const coupe=(x,z,ux,uz)=>{const r=rue(x,z,.5,null,null,null);

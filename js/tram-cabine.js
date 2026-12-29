@@ -178,8 +178,8 @@ export function majEcrans(){
 }
 const camRetro=new THREE.PerspectiveCamera(52,.8,.5,320);
 /* compile en tâche de fond ce que montre la vue conducteur ; compileAsync rend la main au jeu entre deux objets */
-let chauffe=Promise.resolve();gameState.enChauffe=false;
-export function chaufferCabine(){return chauffe=chauffe.then(async()=>{
+gameState.enChauffe=false;
+export function chaufferCabine(){return gameState.chauffe=gameState.chauffe.then(async()=>{
   const cible=(c,t)=>{gameState.rendu.setRenderTarget(t);const p=gameState.rendu.compileAsync(gameState.scene,c);gameState.rendu.setRenderTarget(null);return p;};
   const v0=gameState.vue,i0=gameState.image;gameState.enChauffe=true;let p;
   try{gameState.vue=1;gameState.image=0;gameState.cadrer();gameState.camera.fov=120;gameState.camera.updateProjectionMatrix();p=gameState.rendu.compileAsync(gameState.scene,gameState.camera);}

@@ -52,11 +52,11 @@ function surface(lignes,cols,f,m){
 function nez(arriere,dest){
   const g=new THREE.Group(),vv=y=>(y-.25)/3.05,larg=y=>1.2-.07*Math.max(0,(y-1.5)/1.8);
   const fond=(y,d,u)=>-d*(1-.42*Math.pow(Math.abs(u),2.6));
-  g.add(surface(prof.length,17,(i,j)=>{const u=i/8-1,[y,d]=prof[j];return[u*larg(y),y,fond(y,d,u),(1-u)/2,vv(y)]},new THREE.MeshPhongMaterial({map:texFace(arriere,dest),specular:0x555555,shininess:60})));
+  g.add(surface(prof.length,17,(i,j)=>{const u=i/8-1,[y,d]=prof[j];return[u*larg(y),y,fond(y,d,u),(1-u)/2,vv(y)]},new THREE.MeshPhongMaterial({map:texFace(arriere,dest),specular:0x555555,shininess:60,userData:{pbr:"tramBody"}})));
   for(const c of[1,-1]){
-    g.add(surface(prof.length,6,(i,j)=>{const t=i/5,[y,d]=prof[j],zf=fond(y,d,1);return[c*(larg(y)+.04*Math.sin(t*Math.PI)),y,zf*t,c>0?t:1-t,vv(y)]},new THREE.MeshPhongMaterial({map:texJoue(c>0),specular:0x444444,shininess:40})));
+    g.add(surface(prof.length,6,(i,j)=>{const t=i/5,[y,d]=prof[j],zf=fond(y,d,1);return[c*(larg(y)+.04*Math.sin(t*Math.PI)),y,zf*t,c>0?t:1-t,vv(y)]},new THREE.MeshPhongMaterial({map:texJoue(c>0),specular:0x444444,shininess:40,userData:{pbr:"tramBody"}})));
   }
-  g.add(surface(2,17,(i,j)=>{const u=i/8-1;return[u*larg(3.3),3.3,j?0:fond(3.3,.14,u),0,0]},new THREE.MeshPhongMaterial({color:0xeef0ee})));
+  g.add(surface(2,17,(i,j)=>{const u=i/8-1;return[u*larg(3.3),3.3,j?0:fond(3.3,.14,u),0,0]},new THREE.MeshPhongMaterial({color:0xeef0ee,userData:{pbr:"tramBody"}})));
   boite(g,2.3,.1,1.4,0,.42,-.7,0x14181b);
   return g;
 }
@@ -333,8 +333,8 @@ export function materiauxNez(t,dest,arriere){
     x.setTransform(droite?-k:k,0,0,-k,droite?w:0,h);faceCote(x,t);
     if(t==="tfs"){x.setTransform(1,0,0,1,0,0);x.fillStyle="#14171b";x.font="700 "+3*k+"px 'Barlow Condensed',Arial";x.textAlign="center";x.textBaseline="middle";x.fillText(INFOS.tfs.num,droite?w-19.7*k:19.7*k,h-10*k);}
   });
-  const p=map=>new THREE.MeshPhongMaterial({map,specular:0x444444,shininess:45,side:THREE.DoubleSide});
-  return matsNez[cle]=[p(face),p(cote3(true)),p(cote3(false)),new THREE.MeshPhongMaterial({color:0xf4f5f2,side:THREE.DoubleSide})];
+  const p=map=>new THREE.MeshPhongMaterial({map,specular:0x444444,shininess:45,userData:{pbr:"tramBody"},side:THREE.DoubleSide});
+  return matsNez[cle]=[p(face),p(cote3(true)),p(cote3(false)),new THREE.MeshPhongMaterial({color:0xf4f5f2,userData:{pbr:"tramBody"},side:THREE.DoubleSide})];
 }
 /* recul de la face avant à une hauteur donnée (en mètres), pour poser feux et couronne */
 export function reculNez(r,y){
@@ -383,7 +383,7 @@ function creerModulaire(t,detail,dest){
     const g=new THREE.Group(),{z0,z1,sg,k}=m,L=z1-z0,zc=(z0+z1)/2,y2=v=>sg*v*U;
     boite(g,2.3,.16,L,0,.45,zc,0x2b2f33);
     for(const c of[-1,1]){
-      const cle=t+m.nom+sg+c,mf=matsFlanc[cle]||(matsFlanc[cle]=new THREE.MeshPhongMaterial({map:texFlanc(t,m.nom,sg,c),alphaTest:.5,specular:0x333333,shininess:40,side:THREE.DoubleSide}));
+      const cle=t+m.nom+sg+c,mf=matsFlanc[cle]||(matsFlanc[cle]=new THREE.MeshPhongMaterial({map:texFlanc(t,m.nom,sg,c),alphaTest:.5,specular:0x333333,shininess:40,userData:{pbr:"tramBody"},side:THREE.DoubleSide}));
       const q=new THREE.Mesh(PLAQUE,mf);q.scale.set(L,(d.top-2.35)*U,1);q.rotation.y=c*Math.PI/2;q.position.set(c*1.2,(d.top+2.35)/2*U,zc);g.add(q);
       for(const[s,e]of k.wins){const[a,b]=k.bas&&Math.abs(s+e)<20?k.bas:k.z;boite(g,.02,(b-a)*U,(e-s)*U,c*1.185,(a+b)/2*U,y2((s+e)/2),verre);}
       /* habillage intérieur sous les vitres, entre les portes */

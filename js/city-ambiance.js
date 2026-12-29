@@ -1,9 +1,9 @@
 /* heure, météo, éclairage et Noël */
 import {gameState} from "./state.js";
-import {THREE,T,reglage,$,V} from "./outils.js";
+import {THREE,T,$,V} from "./outils.js";
 import {MONDE} from "./donnees.js";
 import {lire,lireCm,VOIE,CUT,dansTalus,SOUT,profS,surAxe,relief,tranchee,RES,BR,procheReseau,point,TR,dansTranchee,tang,arret,iH,iCN} from "./city-trace.js";
-import {KCAB,KDED,dedans_,mat,verre,BOITE,boite,SOLTEX,MAT,zones} from "./textures.js";
+import {KCAB,KDED,dedans_,mat,verre,BOITE,boite,SOLTEX,MAT,zones,NEIGE,MOUILLE,updateWeatherMaterials,majReflets} from "./textures.js";
 import {profEau} from "./city-sol.js";
 import {surLigne,enRoute} from "./city-voies.js";
 import {hauteurBati} from "./city-batiments.js";
@@ -68,13 +68,18 @@ export const amb=(()=>{
   const ciel=new THREE.Mesh(new THREE.SphereGeometry(1100,32,20),matCiel);
   ciel.frustumCulled=false;ciel.renderOrder=-100;gameState.scene.add(ciel);
   const hemi=gameState.scene.children.find(o=>o.isHemisphereLight);
+  /* ce que renvoient vitres, rames et rails : le même ciel, au-dessus d'un sol à la couleur du moment */
+  const miroir=new THREE.Scene(),solMiroir=new THREE.Mesh(new THREE.CircleGeometry(1000,24),new THREE.MeshBasicMaterial({fog:false}));
+  solMiroir.rotation.x=-Math.PI/2;solMiroir.position.y=-25;miroir.add(new THREE.Mesh(ciel.geometry,matCiel),solMiroir);
 
   /* ---- neige posée et sol mouillé : retouche des matériaux du décor ---- */
-  const NEIGE=reglage(0),MOUILLE=reglage(0),faits=new Set();
-  const couleurSol=(genre,plat,base)=>T.Fn(()=>{
+  const faits=new Set();
+  /* l'herbe suit la saison : hiver terne, printemps vif, été jauni, automne roux */
+  const SAISON=[[.9,.93,.92],[1,1.05,.92],[1.1,1.03,.82],[1.08,.96,.82]][gameState.saison];
+  const FLAQUES=SOLTEX,couleurSol=(genre,plat,base,SOLTEX,fin)=>T.Fn(()=>{
     const{vec3,vec4,float,mix,max,dot,smoothstep,step,floor,select,positionWorld,texture}=T;
     const c=base.toVar(),P=T.materialReference("solPart","float"),pl=smoothstep(.3,.75,plat).toVar();
-    const M=positionWorld,g=floor(genre.add(.5)).toVar();
+    const M=positionWorld,g=floor(genre.add(.5)).toVar();if(fin)g.assign(select(g.equal(9),float(2),g));
     const est=v=>g.equal(float(v));
     const choisir=(defaut,paires)=>paires.reduce((r,[v,x])=>select(est(v),x,r),defaut);
     const ech=choisir(float(3),[[2,float(2.4)],[3,float(4.5)],[4,float(4)],[5,float(2)],[6,float(8)],[7,float(.9)]]);
@@ -83,10 +88,12 @@ export const amb=(()=>{
     const canal=choisir(R,[[2,G],[4,B],[5,A],[7,A]]);
     const motif=dot(texture(SOLTEX,M.xz.div(ech)).sub(.50196),canal);
     c.mulAssign(float(1).add(motif.mul(amp).mul(pl)));
-    const a1=texture(SOLTEX,M.xz.div(277)).b;
+    if(fin)c.mulAssign(select(est(4).or(est(6)),vec3(...SAISON),vec3(1)));
+    if(fin)c.mulAssign(mix(vec3(1),mix(vec3(.93,.97,1.03),vec3(1.05,1.01,.94),smoothstep(-.02,.16,motif)),select(est(2),pl.mul(smoothstep(-.3,-.12,motif)),float(0))));   /* granit gris-bleu ou beige */
+    const a1=texture(FLAQUES,M.xz.div(277)).b;
     c.mulAssign(mix(vec3(1),vec3(.93,1,.87),smoothstep(.44,.60,a1).mul(pl).mul(select(est(6),float(1),float(0)))));
     c.mulAssign(float(1).sub(MOUILLE.mul(.3).mul(pl)));
-    const fl=smoothstep(.54,.63,texture(SOLTEX,M.xz.div(29)).b).mul(MOUILLE).mul(pl).mul(step(.5,g)).mul(step(M.y,.5)).mul(select(g.lessThan(7.5),float(1),float(0)));
+    const fl=(fin?smoothstep(.52,.6,texture(FLAQUES,M.xz.div(29)).level(4).b):smoothstep(.54,.63,texture(SOLTEX,M.xz.div(29)).b)).mul(MOUILLE).mul(pl).mul(step(.5,g)).mul(step(M.y,.5)).mul(select(g.lessThan(7.5),float(1),float(0)));
     c.assign(mix(c,vec3(.34,.41,.50),fl.mul(.55)));
     c.assign(mix(c,vec3(.95,.975,1.04),NEIGE.mul(max(P,select(est(4),float(.86),float(0)))).mul(pl)));
     return c;
@@ -94,7 +101,7 @@ export const amb=(()=>{
   gameState.SOL=b=>{
     const genre=b.geometry.hasAttribute("genre")?T.attribute("genre","float"):T.float(0);
     const ny=T.normalWorldGeometry.y,plat=b.object.isInstancedMesh?ny:T.abs(ny);
-    T.diffuseColor.rgb.assign(couleurSol(genre,plat,T.diffuseColor.rgb));
+    T.diffuseColor.rgb.assign(couleurSol(genre,plat,T.diffuseColor.rgb,b.material.solTex||SOLTEX,!!b.material.solTex));
   };
   function retoucher(m,part){
     if(!m||!m.isMeshLambertMaterial||faits.has(m))return;faits.add(m);
@@ -416,7 +423,7 @@ export const amb=(()=>{
 
   /* ---- application d'un choix ---- */
   const tmp=C(0),mel=(u,a,b,t)=>u.value.set(a).lerp(tmp.set(b),t);
-  let vitrage=0;
+  let vitrage=0,refletsVieux=true,attenteReflets=0;
   let cabMats=null;
   function appliquer(){
     MPLUIE.opacity=OP_PLUIE;MNEIGE.opacity=OP_NEIGE;
@@ -441,7 +448,7 @@ export const amb=(()=>{
     hemi.color.set(h.hs);hemi.groundColor.set(h.hg);hemi.intensity=Math.PI*h.hi*(m==="pluie"?.9:1);
     if(m==="neige")hemi.groundColor.lerp(tmp.set(0xb8c2d8),choix.h==="nuit"?.25:.45);
     gameState.soleil.color.set(h.sc);gameState.soleil.intensity=Math.PI*h.si*(m==="soleil"?1:m==="pluie"?.28:m==="brouillard"?.3:.42);gameState.soleil.position.set(...h.sd);
-    NEIGE.value=m==="neige"?.93:0;MOUILLE.value=m==="pluie"?1:0;
+    updateWeatherMaterials(m);refletsVieux=true;
     /* lumières de la ville et de la rame */
     const sombre=m==="soleil"?0:m==="brouillard"?.3:.22;
     const fen=Math.max(h.fen,sombre),lam=Math.max(h.lamp,sombre);
@@ -500,7 +507,7 @@ export const amb=(()=>{
     chrono+=dt;if(chrono<PERIODE-FONDU)return;
     if(!suivant){suivant={h:choix.ah?ORDRE[(ORDRE.indexOf(choix.h)+1)%4]:choix.h,m:choix.am?tirerMeteo():choix.m};preparer(suivant);pose=0;}
     if(chrono>=PERIODE){Object.assign(choix,suivant);suivant=null;chrono=0;appliquer();dire(HEURES[choix.h]+" · "+(choix.h==="nuit"&&choix.m==="soleil"?"Ciel dégagé":METEOS[choix.m])+".");}
-    else if(chrono-pose>=.5){pose=chrono;fondre((chrono-(PERIODE-FONDU))/FONDU);}
+    else if(chrono-pose>=.5){pose=chrono;fondre((chrono-(PERIODE-FONDU))/FONDU);refletsVieux=true;}
   }
   /* prise de service : période et météo tirées au sort, sauf réglage manuel */
   function service(){
@@ -529,8 +536,10 @@ export const amb=(()=>{
   service();
 
   for(const o of nuit.concat(fetes))o.userData.vif=true;
-  return{choisir,choix,horloge,service,
+  return{choisir,choix,horloge,service,miroir,
     maj(dt){
+      attenteReflets-=dt;
+      if(refletsVieux&&attenteReflets<=0){refletsVieux=false;attenteReflets=5;solMiroir.material.color.copy(hemi.groundColor).multiplyScalar(Math.min(1.2,hemi.intensity/Math.PI+.2));majReflets(miroir);}
       U.temps.value+=dt;ciel.position.copy(gameState.camera.position);
       /* vitres dorées vues de dehors, transparentes vues du siège voyageur */
       verre.emissive.set(0x6a5228).multiplyScalar(vitrage*(VUES[gameState.vue]==="voyageur"?.12:1));

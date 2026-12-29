@@ -17,6 +17,9 @@ export const gameState={
   TACTILE:undefined,   // écran tactile
   eco:undefined,   // mode économie de batterie
   niveau:undefined,   // niveau de qualité automatique
+  /* tram-cabine.js */
+  chauffe:Promise.resolve(),   // préparation de la cabine en tâche de fond : ce qu'elle lit n'est libéré qu'après
+  saison:Math.floor(((new Date().getMonth()+1)%12)/3),   // 0 hiver, 1 printemps, 2 été, 3 automne
   /* textures.js */
   RETOUCHE:undefined,
   SOL:undefined,

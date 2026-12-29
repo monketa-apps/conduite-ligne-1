@@ -3,7 +3,7 @@ import {gameState} from "./state.js";
 import {souffle,THREE} from "./outils.js";
 import {MONDE} from "./donnees.js";
 import {lire,point,iC,iH,iN} from "./city-trace.js";
-import {quad,surfacePlane,parois,bloc3,poutre,tour,dans,centre,aire} from "./textures.js";
+import {MODERNE,quad,surfacePlane,parois,bloc3,poutre,tour,dans,centre,aire} from "./textures.js";
 import {yEau} from "./city-sol.js";
 
 /* ---------- bâtiments ---------- */
@@ -30,11 +30,11 @@ MONDE.bat.forEach(([h,st,code],n)=>{
   if(!relais&&a>1500&&Math.hypot(c[0]-662,c[1]+3505)<45){relais=r;declarer(r,11);return;}
   declarer(r,h);
   {const q=MONDE.res.spec[n],ro=MONDE.res.st["Romanet"][0];
-    if(q==="verre"){parois("mur",r,0,h,0x9fc4d2,true);for(let y=3.2;y<h;y+=3.2)parois("plat",gonfle(r),y,y+.35,0xe9ecee);surfacePlane("plat",[r],h,0x8b9093);
+    if(q==="verre"){parois("mur",r,0,h,0x9fc4d2,MODERNE);for(let y=3.2;y<h;y+=3.2)parois("plat",gonfle(r),y,y+.35,0xe9ecee);surfacePlane("plat",[r],h,0x8b9093);
       parois("plat",r.slice(0,2),2,h-2,0x2f8f7a);return;}
     if(q==="bleu"){parois("plat",r,0,h,0x1f55a0);parois("plat",gonfle(r),h-1.6,h-.9,0xf2f3f4);surfacePlane("plat",[r],h,0x9aa0a6);parois("verre",r.slice(0,2),.3,3,0xbfd8ea);return;}
     if(q==="rouge"){parois("mur",r,0,h,0xb0463a,true);surfacePlane("plat",[r],h,0x6f7479);parois("plat",gonfle(r),h-.4,h+.2,0x8d2f27);return;}
-    if(h>=25&&Math.hypot(c[0]-ro[0],c[1]-ro[1])<320){parois("mur",r,0,h,0xd8c7a8,true);surfacePlane("plat",[r],h,0x77756f);return;}}
+    if(h>=25&&Math.hypot(c[0]-ro[0],c[1]-ro[1])<320){parois("mur",r,0,h,0xd8c7a8,MODERNE);surfacePlane("plat",[r],h,0x77756f);return;}}
   if(st===4){ // logis du château : tuffeau, hauts combles d'ardoise, cheminées de brique
     parois("mur",r,0,h,0xece3cc,true);comble(r,h,h+5.5,4,0x424c58);
     for(let i=0;i<r.length;i+=3){const p=r[i],dx=c[0]-p[0],dz=c[1]-p[1],l=Math.hypot(dx,dz)||1;bloc3("plat",p[0]+dx/l*2,h+4,p[1]+dz/l*2,.9,6,.9,0,0xa44a38);}
@@ -42,7 +42,7 @@ MONDE.bat.forEach(([h,st,code],n)=>{
     return;
   }
   if(st===3){parois("mur",r,0,h,0xa9603f,true);surfacePlane("plat",[r],h,0xaab0b0);return;}
-  if(st===2){const col=[0xbfc4c6,0xa7afb6,0xcfccc4][alea1%3];if(h>=4.5){parois("plat",r,0,1,0x6b7176);parois("mur",r,1,h-.6,col,true);}else parois("plat",r,0,h-.6,col);parois("plat",gonfle(r),h-.6,h+.15,0x6f777d);surfacePlane("plat",[r],h,0x8b9093);return;}
+  if(st===2){const col=[0xbfc4c6,0xa7afb6,0xcfccc4][alea1%3];if(h>=4.5){parois("plat",r,0,1,0x6b7176);parois("mur",r,1,h-.6,col,MODERNE);}else parois("plat",r,0,h-.6,col);parois("plat",gonfle(r),h-.6,h+.15,0x6f777d);surfacePlane("plat",[r],h,0x8b9093);return;}
   if(st===1){
     const col=[0xf2e9d4,0xe6dabf,0xf6efe0,0xe2dcd0][alea1%4];
     if(h>=8){parois("mur",r,0,h-2.4,col,true);parois("plat",gonfle(r),h-2.6,h-2.3,0xcfc4aa);
@@ -51,7 +51,7 @@ MONDE.bat.forEach(([h,st,code],n)=>{
     return;
   }
   const col=[0xe0dcd2,0xcdbfa9,0xebe7dc,0xbcc5c9,0xd9c3ae][alea1%5],toit=[0x8d5a48,0x5c636b,0x74675e][alea1%3];
-  parois("mur",r,0,h,col,true);
+  parois("mur",r,0,h,col,h>=14||a>900?MODERNE:true);
   if(a<260&&h<9)comble(r,h,h+2.2,2.6,toit);else surfacePlane("plat",[r],h,toit);
 });
 /* texte peint sur un panneau */
@@ -76,7 +76,7 @@ export function poser(obj,x,y,z,yaw,parent=gameState.scene){obj.position.set(x,y
 if(gare){
   const r=gare;
   parois("plat",r,0,5.2,0x52616c);parois("verre",r,5.2,6.6,0x8fb4c8);
-  parois("plat",r,6.6,7.3,0xeef0ee);parois("mur",r,7.3,11,0xa9c4d2,true);parois("plat",r,11,12,0xe4e8ea);surfacePlane("plat",[r],11.9,0x9aa1a5);
+  parois("plat",r,6.6,7.3,0xeef0ee);parois("mur",r,7.3,11,0xa9c4d2,MODERNE);parois("plat",r,11,12,0xe4e8ea);surfacePlane("plat",[r],11.9,0x9aa1a5);
   let face=null;
   for(let i=0;i<r.length;i++){
     const a=r[i],b=r[(i+1)%r.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l;
@@ -91,7 +91,7 @@ if(gare){
 }
 /* parc-relais de Babinière : vitrage et couronnement bois */
 if(relais){
-  parois("mur",relais,0,9.5,0x9fbccb,true);parois("plat",relais,9.5,11,0xb9874f);surfacePlane("plat",[relais],10.6,0x8f9396);
+  parois("mur",relais,0,9.5,0x9fbccb,MODERNE);parois("plat",relais,9.5,11,0xb9874f);surfacePlane("plat",[relais],10.6,0x8f9396);
   for(let i=0;i<relais.length;i++){const a=relais[i],b=relais[(i+1)%relais.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
     for(let d=0;d<l;d+=2.2){const x=a[0]+(b[0]-a[0])*d/l,z=a[1]+(b[1]-a[1])*d/l;poutre([x,0,z],[x,9.5,z],.22,0xc99a62);}}
 }
