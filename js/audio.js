@@ -45,6 +45,11 @@ export const son=(()=>{
     const g=a.createGain(),t=a.currentTime;g.connect(sortie);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.02,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1);
     const f=filtre("bandpass",1500,.6,g),n=a.createBufferSource();n.buffer=bruit;n.connect(f);n.start(t);n.stop(t+1.05);
   }
+  /* choc de tôles, de 0 (léger) à 1 ; et deux-tons des pompiers */
+  function fracas(force){if(!a||coupe)return;const t=a.currentTime,l=.4+force*1.6,g=a.createGain();g.connect(sortie);g.gain.setValueAtTime(.15+force*.7,t);g.gain.exponentialRampToValueAtTime(.001,t+l);
+    const n=a.createBufferSource();n.buffer=bruit;n.connect(filtre("lowpass",300+force*1200,.8,g));n.start(t);n.stop(t+l);
+    for(let i=0;i<1+force*5;i++)note(140+Math.random()*700,i*.09,.25+force*.3,.03+force*.05,"square");}
+  function sirene(){if(!a||coupe)return;for(let i=0;i<16;i++)note(i%2?488:435,i*.55,.6,.03+.04*Math.min(1,i/10),"triangle");}
   const vers=(p,v,tc=.08)=>p.setTargetAtTime(v,a.currentTime,tc);
   function maj(pause){
     const portes=E.portes;
@@ -80,6 +85,6 @@ export const son=(()=>{
   const reveil=()=>{monter();if(a&&a.state==="suspended")a.resume();};
   for(const ev of["pointerdown","keydown","touchend"])addEventListener(ev,reveil,{passive:true});
   $("son").onclick=basculer;bouton();
-  return{maj,gong,etat:()=>({pret:!!a,etat:a&&a.state,coupe,bips}),
+  return{maj,gong,fracas,sirene,etat:()=>({pret:!!a,etat:a&&a.state,coupe,bips}),
     niveau(){if(!a)return 0;const d=new Float32Array(mesure.fftSize);mesure.getFloatTimeDomainData(d);let s=0,m=0;for(const x of d){s+=x*x;m=Math.max(m,Math.abs(x));}return[Math.sqrt(s/d.length),m];}};
 })();gameState.son=son;

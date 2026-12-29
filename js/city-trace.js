@@ -112,6 +112,21 @@ export const trXZ=(a,l)=>[CUT.x+a*TRX-l*TRZ,CUT.z+a*TRZ+l*TRX];
 export function dansTranchee(x,z,marge=0){const[a,l]=trAL(x,z);return Math.abs(a)<TR.fin+marge&&Math.abs(l-trMil(a))<TR.W+marge;}
 export const tang=s=>point(s+1.5).sub(point(s-1.5)).normalize();
 export const cap=f=>Math.atan2(-f.x,-f.z);
+/* courbes d'une voie : rayon du cercle passant par trois points espacés de 8 m, et vitesse permise [rayon (m), km/h]
+   a, b : début et fin ; r : plus petit rayon ; c : côté extérieur (1 à droite) */
+export const SEUILS=[[20,10],[25,15],[50,25],[100,40]];
+export const vitesseCourbe=r=>(SEUILS.find(q=>r<q[0])||[0,99])[1];
+export function courbes(ch){
+  if(ch.courbes)return ch.courbes;const l=ch.courbes=[],P=ch.P,H=8;
+  for(let i=H;i<P.length-H;i++){
+    const a=P[i-H],b=P[i],d=P[i+H],k=(b.x-a.x)*(d.z-b.z)-(b.z-a.z)*(d.x-b.x),r=Math.hypot(b.x-a.x,b.z-a.z)*Math.hypot(d.x-b.x,d.z-b.z)*Math.hypot(d.x-a.x,d.z-a.z)/(2*Math.abs(k)||1e-9),c=k>0?-1:1,z=l[l.length-1],s=i*PAS;
+    if(r>=100)continue;
+    if(z&&z.c===c&&s-z.b<15){z.b=s;z.r=Math.min(z.r,r);}else l.push({a:s,b:s,r,c});}
+  for(const z of l)z.vmax=vitesseCourbe(z.r);
+  return l;
+}
+/* la courbe la plus lente sous une rame dont l'avant est en s (jusqu'au passage de sa queue), avec « avance » mètres d'anticipation */
+export const courbeEn=(ch,s,avance=0)=>courbes(ch).reduce((m,z)=>s>z.a-avance&&s<z.b+LRAME&&(!m||z.vmax<m.vmax)?z:m,null);
 gameState.sStop=MONDE.st.map(a=>a[0]);gameState.cote=MONDE.st.map(a=>a[1]);
 export const marque=k=>gameState.sStop[k]+DEMI;                 // position d'arrêt de l'avant
 export const arret=n=>{const k=LIGNE.stops.findIndex(s=>s.n.startsWith(n));return k<0?0:k;};

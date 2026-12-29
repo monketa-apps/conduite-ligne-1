@@ -53,6 +53,7 @@ const {trafic}=await import("./traffic.js");
 const {amb}=await import("./city-ambiance.js");
 const {animerPortes,choisirRame,listeRames,changerCabine,Q,NORDS,OUESTS,choisirTrajet}=await import("./tram-service.js");
 const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
+await import("./accidents.js");
 
 const TACTILE=matchMedia("(pointer:coarse)").matches;gameState.TACTILE=TACTILE;
 /* profil graphique : éco (batterie), standard ou ultra ; « auto » le choisit d'après la carte graphique */
@@ -71,7 +72,7 @@ function demarrer(d){
   {let t=d&&d.tr;if(!t)try{t=localStorage.getItem("tram-trajet");}catch(e){}choisirTrajet(t||NORDS[0]+"|"+OUESTS[0]+"|1");}
   preparerMenu();if(!d||!d.s)ouvrirMenu(0);else gameState.enService=true;
   E.auto=true;partir(d&&d.k>=0&&d.k<gameState.dernier?d.k:0,d&&d.sens?d.sens:gameState.sens);
-  if(d&&d.s){Object.assign(E,d.e,{fini:false});commandes(E.auto);if(E.manoeuvre)gameState.entrerGare();}
+  if(d&&d.s){Object.assign(E,d.e,{fini:false,secours:0},d.e.deraille&&{deraille:false,v:0});commandes(E.auto);if(E.manoeuvre)gameState.entrerGare();}
   function dessinerImage(){rendu.render(scene,camera);}
   let prec=performance.now();
   (function boucle(now){
@@ -81,7 +82,7 @@ function demarrer(d){
     if(!enPause()){const n=Math.ceil(dt/.05)||1;for(let i=0;i<n*gameState.mult;i++)pas(dt/n);}
     if(gameState.tMsg>0){gameState.tMsg-=dt;if(gameState.tMsg<=0)$("msg").textContent="";}
     animerPortes(gameState.rame,gameState.cote[E.k],E.ouv);
-    placer(gameState.rame,E.s,gameState.aller);placer(gameState.croise,gameState.sCroise,gameState.retour);animerRetros(Math.min(.05,dt));
+    placer(gameState.rame,E.s,gameState.aller);placer(gameState.croise,gameState.sCroise,gameState.retour);gameState.accident.poser();animerRetros(Math.min(.05,dt));
     gameState.rame.groupe.updateMatrixWorld(true);
     son.maj(enPause());cadrer();if(gameState.enService&&!enPause())amb.horloge(dt*gameState.mult);amb.maj(Math.min(.05,dt));trierZones(camera.position.y);suivreOmbres();hud();if(!document.getElementById("chargement"))dessinerImage();if(gameState.enService&&document.body.classList.contains("cabine"))placerAvis();
     requestAnimationFrame(boucle);

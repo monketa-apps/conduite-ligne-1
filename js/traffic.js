@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {souffle,THREE,$} from "./outils.js";
 import {LIGNE,ROUTE,MONDE,FRACHON} from "./donnees.js";
-import {lire,ASPHALTE,DEMI,LRAME,VOIE,dansTalus,SOUT,profTunnel,PERIPH,relief,BR,dansPartage,RESEAU,point,TRX,TRZ,trAL,dansTranchee,tang,cap,marque,versRetour,ecartRetour} from "./city-trace.js";
+import {lire,ASPHALTE,DEMI,LRAME,VOIE,dansTalus,SOUT,profTunnel,PERIPH,relief,BR,dansPartage,RESEAU,point,TRX,TRZ,trAL,dansTranchee,tang,cap,marque,versRetour,ecartRetour,courbes} from "./city-trace.js";
 import {mat,BOITE,boite} from "./textures.js";
 import {profEau,DESSINS,fond} from "./city-sol.js";
 import {REELS,traversee,distVoie,voisins} from "./city-voies.js";
@@ -10,7 +10,7 @@ import {hauteurBati,panneau} from "./city-batiments.js";
 import {personne} from "./city-stations.js";
 import {signaux} from "./city-arbres.js";
 import {toile,FLOTTE,panneNouvelle,placer} from "./tram.js";
-import {E,entre,limite,dire,attendre} from "./tram-conduite.js";
+import {E,entre,limite,limiteVoie,dire,attendre} from "./tram-conduite.js";
 import {son} from "./audio.js";
 
 /* ---------- imprévus sur la ligne ---------- */
@@ -18,15 +18,23 @@ const FEU_PANNE=new THREE.MeshBasicMaterial({color:0xffa31a}),feuxPanne=[];
 for(const r of Object.values(FLOTTE.panne))for(const[i,s]of[[0,-1],[r.MODS.length-1,1]])for(const x of[-.86,.86])for(const y of[1.55,r.type==="citadis"?3.0:2.66])
   feuxPanne.push(boite(r.mods[i],.3,.2,.1,x,y,s*(r.MODS[i].len/2+(y>2?-(r.type==="citadis"?1.7:r.nl*.75):.05)),FEU_PANNE));
 feuxPanne.forEach(o=>o.userData.vif=true);
+const ORANGE=new THREE.MeshBasicMaterial({color:0xffa31a}),VITRE=new THREE.MeshPhongMaterial({color:0x14222c,specular:0x9ab8cc,shininess:90});
+const PHARE=new THREE.MeshBasicMaterial({color:0xfff6d8}),FEU=new THREE.MeshBasicMaterial({color:0xd8261c});
+/* côté opposé à l'autre voie */
+export function dehors(s){const p=point(s),r=gameState.retour.proche(p.x,p.z,30);if(!r)return 1;const q=gameState.retour.pt(r.s);return point(s,VOIE+3).distanceToSquared(q)>point(s,VOIE-3).distanceToSquared(q)?1:-1;}
+function carrosserie(v,c){
+  boite(v,1.78,.52,4.1,0,.72,0,c);boite(v,1.66,.52,2.1,0,1.24,.25,VITRE);boite(v,1.7,.08,1.7,0,1.53,.3,c);
+  for(const x of[-.82,.82])for(const z of[-.55,.3,1.15])boite(v,.06,.5,.09,x,1.24,z,c);
+  for(const x of[-.86,.86])for(const z of[-1.35,1.35]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.24,16),mat(0x141516));r.rotation.z=Math.PI/2;r.position.set(x,.36,z);v.add(r);
+    const j=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.26,12),mat(0xb8bec4));j.rotation.z=Math.PI/2;j.position.set(x,.36,z);v.add(j);}
+  for(const x of[-.62,.62]){boite(v,.36,.16,.06,x,.78,-2.07,PHARE);boite(v,.36,.16,.06,x,.78,2.07,FEU);}
+}
+const CHOC_FORT=20/3.6;   // à partir de 20 km/h d'écart, un choc avec une voiture ou une rame fait dérailler
 gameState.evt=(()=>{
   let actifs=true;try{actifs=localStorage.getItem("tram-imprevus")!=="0";}catch(e){}
   let liste=[],clignote=0;
   const hasard=(a,b)=>a+Math.random()*(b-a);
-  const ORANGE=new THREE.MeshBasicMaterial({color:0xffa31a}),VITRE=new THREE.MeshPhongMaterial({color:0x14222c,specular:0x9ab8cc,shininess:90});
-  const PHARE=new THREE.MeshBasicMaterial({color:0xfff6d8}),FEU=new THREE.MeshBasicMaterial({color:0xd8261c});
   const groupe=(s,lat=0)=>{const g=new THREE.Group();g.position.copy(point(s,VOIE+lat));g.rotation.y=cap(tang(s));gameState.scene.add(g);return g;};
-  /* côté opposé à l'autre voie */
-  function dehors(s){const p=point(s),r=gameState.retour.proche(p.x,p.z,30);if(!r)return 1;const q=gameState.retour.pt(r.s);return point(s,VOIE+3).distanceToSquared(q)>point(s,VOIE-3).distanceToSquared(q)?1:-1;}
   const degage=(s,lat)=>{const p=point(s,VOIE+lat);return !hauteurBati(p.x,p.z)&&!profEau(p.x,p.z);};
 
   /* --- les objets de chaque imprévu --- */
@@ -34,12 +42,8 @@ gameState.evt=(()=>{
     const g=ev.g=groupe(ev.s),v=ev.objet=new THREE.Group();v.rotation.y=Math.atan2(-ev.dir[0],-ev.dir[1])-g.rotation.y;g.add(v);
     ev.avant=[-Math.sin(v.rotation.y),-Math.cos(v.rotation.y)];ev.cote=ev.avant[0]<0?-1:1;
     const c=[0xc0392b,0x2b5fa8,0xe8e8e6,0x6d7278,0xd9a22b][Math.random()*5|0];
-    boite(v,1.78,.52,4.1,0,.72,0,c);boite(v,1.66,.52,2.1,0,1.24,.25,VITRE);boite(v,1.7,.08,1.7,0,1.53,.3,c);
-    for(const x of[-.82,.82])for(const z of[-.55,.3,1.15])boite(v,.06,.5,.09,x,1.24,z,c);
-    for(const x of[-.86,.86])for(const z of[-1.35,1.35]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.24,16),mat(0x141516));r.rotation.z=Math.PI/2;r.position.set(x,.36,z);v.add(r);
-      const j=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.26,12),mat(0xb8bec4));j.rotation.z=Math.PI/2;j.position.set(x,.36,z);v.add(j);}
+    carrosserie(v,c);
     ev.feux=[];
-    for(const x of[-.62,.62]){boite(v,.36,.16,.06,x,.78,-2.07,PHARE);boite(v,.36,.16,.06,x,.78,2.07,FEU);}
     for(const x of[-.86,.86])for(const z of[-2.02,2.02])ev.feux.push(boite(v,.13,.13,.13,x,.9,z,ORANGE));
   }
   function partirDeLaVoie(ev){
@@ -109,13 +113,22 @@ gameState.evt=(()=>{
     ev.gens.forEach((p,i)=>{
       if(ev.disperse&&ev.td>p.retard&&Math.abs(p.x-p.but)>.05)p.x+=Math.sign(p.but-p.x)*Math.min(1.3*dt,Math.abs(p.but-p.x));
       if(p.x*ev.cote<2.2)reste++;
-      const saut=Math.abs(Math.sin(ev.t*3+p.phase))*.06;
-      const mettre=(n,y,w,h,l)=>{o.position.set(p.x,y+saut,p.z);o.scale.set(w,h,l);o.updateMatrix();ev.im[n].setMatrixAt(i,o.matrix);};
+      if(p.chute)p.chute=Math.min(1,p.chute+dt/.6);   // renversée par la rame : couchée au bord de la voie
+      const saut=p.chute?0:Math.abs(Math.sin(ev.t*3+p.phase))*.06,a=(p.chute||0)*Math.PI/2,si=Math.sin(a),co=Math.cos(a),k=p.parti?0:1;
+      const mettre=(n,y,w,h,l)=>{o.position.set(p.x+ev.cote*si*y,co*y+.18*si+saut,p.z);o.rotation.z=-ev.cote*a;o.scale.set(w*k,h*k,l*k);o.updateMatrix();ev.im[n].setMatrixAt(i,o.matrix);};
       mettre(0,.33,.3,.66,.22);mettre(1,1.01,.43,.72,.28);mettre(2,1.53,.26,.28,.26);
     });
     for(const im of ev.im)im.instanceMatrix.needsUpdate=true;
     for(const b of ev.porte)if(ev.disperse&&ev.td>b.retard&&Math.abs(b.x-b.but)>.05){b.x+=Math.sign(b.but-b.x)*Math.min(1.5*dt,Math.abs(b.but-b.x));b.o.position.x=b.x;}
     return reste;
+  }
+
+  /* la rame entre dans la foule : les plus proches tombent sur le côté, tout le monde s'écarte */
+  function renverser(ev){
+    ev.disperse=true;ev.td=ev.td||0;
+    const touches=ev.gens.filter(p=>p.x*ev.cote<2.2).sort((a,b)=>b.z-a.z).slice(0,2);
+    touches.forEach((p,i)=>{p.x=p.but=2.25*ev.cote;p.z=-1-i*1.3;p.chute=.01;});
+    gameState.accident.secourir(ev.s+1.6,()=>{for(const p of touches)p.parti=true;});
   }
 
   /* --- répartition sur le parcours --- */
@@ -191,7 +204,19 @@ gameState.evt=(()=>{
   const face=ev=>ev.type==="voiture"?ev.s-1.3:ev.s;
   function obstacle(){for(const ev of liste){if(!bloque(ev))continue;const e=face(ev)-E.s;if(e>-3&&e<300)return e;}return null;}
   function limite(s){for(const ev of liste)if(ev.type==="travaux"&&ev.etat!=="fini"&&s>ev.s-6&&s<ev.s+ev.L+LRAME)return 15;return 0;}
-  function choc(ev,texte){E.score-=300;E.v=0;E.a=0;E.urg=false;E.cmd=0;$("levier").value=0;E.s=Math.min(E.s,face(ev)-.8);ev.choc=true;dire(texte,4);}
+  /* ecart : vitesse du choc, par rapport à ce qui est heurté */
+  function choc(ev,texte,ecart=E.v){
+    ev.choc=true;E.score-=300;const c=dehors(ev.s),fort=ecart>=CHOC_FORT,vit=Math.round(E.v*3.6)+" km/h";
+    if(ev.type==="pieton"){   // la rame freine d'urgence et reste sur place jusqu'à la fin de l'intervention
+      const v=ev.jet=Math.min(5,E.v*.3);ev.blesse=.01;ev.lat0=ev.lat*ev.cote;ev.bord=c;gameState.accident.secourir(ev.s+v,()=>{if(ev.g)ev.objet.visible=false;});return;}
+    if(fort&&ev.type==="voiture"){if(ev.hote){trafic.retirerInvite(ev.hote);ev.hote=null;}
+      ev.g.rotation.y+=ev.objet.rotation.y;ev.objet.rotation.y=0;ev.objet.position.set(0,0,0);gameState.accident.derailer("voiture","Collision avec une voiture à "+vit+".",{c,auto:ev.g});return;}
+    if(fort&&ev.type==="panne"){gameState.accident.derailer("panne","Collision avec la rame de devant à "+vit+".",{c,ev});return;}
+    E.v=0;E.a=0;E.urg=false;E.cmd=0;$("levier").value=0;if(face(ev)-E.s>-3)E.s=Math.min(E.s,face(ev)-.8);
+    dire(texte,4);gameState.accident.secousse(ecart);
+    if(ev.type==="voiture"){ev.t=0;ev.pousse=Math.min(1.4,.3+ecart*.2);ev.pousseCote=c;}   // poussée de côté, elle repart ensuite
+    else if(ev.type==="manif")renverser(ev);
+  }
   function fin(ev,bravo){ev.etat="fini";if(bravo&&!ev.choc){E.score+=50;dire(bravo,3);}}
 
   function maj(dt){
@@ -219,16 +244,23 @@ gameState.evt=(()=>{
       ev.t+=dt;
       if(ev.type==="pieton"){
         const c=ev.cote;
+        if(ev.blesse){
+          const u=ev.blesse=Math.min(1,ev.blesse+dt/.7),p=ev.objet;
+          p.position.set(ev.lat0+(2.6*ev.bord-ev.lat0)*u,.2*u+Math.sin(Math.PI*u)*.5,-ev.jet*u);p.rotation.z=Math.PI/2*u;
+          if(!(E.secours>0)){fin(ev,"");jeter(ev);}
+          continue;}
+        const longe=d<1&&d>-LRAME-1&&ev.lat<=-1.55;   // il attend que la rame soit passée
         if(!ev.part){
-          if(ev.lat<0)ev.lat=Math.min(0,ev.lat+2.3*dt);
+          if(ev.lat<0&&!longe)ev.lat=Math.min(0,ev.lat+2.3*dt);
           if(ev.lat>-.1&&E.v<.7)ev.attente=(ev.attente||0)+dt;
           if(ev.attente>.8||ev.gong&&(ev.gong+=dt)>1.6||ev.t>16)ev.part=true;
-          if(!ev.choc&&d<.8&&d>-LRAME&&Math.abs(ev.lat)<1.5&&E.v>.3){choc(ev,"Freinage trop tardif");ev.lat=2.1;ev.part=true;}
-        }else{ev.lat+=2.5*dt;}
+        }else if(!longe)ev.lat+=2.5*dt;
+        if(d<.8&&d>-1.5&&Math.abs(ev.lat)<1.5&&E.v>.3){choc(ev,"");continue;}
         ev.objet.position.set(ev.lat*c,Math.abs(Math.sin(ev.t*7))*(ev.part||ev.lat<0?.05:0),0);
         if(ev.lat>4.6){fin(ev,"Piéton évité");ev.lat=9;}
       }else if(ev.type==="voiture"){
         for(const f of ev.feux)f.visible=allume&&!ev.hote;
+        if(ev.pousse>0){const p=Math.min(ev.pousse,2.5*dt);ev.pousse-=p;const t=tang(ev.s);ev.g.position.addScaledVector(t,p);ev.g.rotation.y+=ev.pousseCote*p*.3;}
         if(!ev.depart){
           if(E.v<.3&&d<70&&d>-2)ev.attente=(ev.attente||0)+dt;
           if(E.auto&&ev.attente>1&&!ev.gong){son.gong();gong();}
@@ -249,23 +281,37 @@ gameState.evt=(()=>{
         const reste=bougerFoule(ev,dt);
         if(!ev.libre){
           if(!ev.disperse&&E.v<.3&&d<70&&d>-2){ev.disperse=true;ev.td=0;dire("La foule libère la voie, patientez.",4);}
-          if(ev.disperse&&reste===0){ev.libre=true;dire("La voie est libre, repartez au pas.",4);}
-          if(!ev.choc&&d<0&&d>-3&&E.v>.3){choc(ev,"Arrêt d'urgence dans la foule");ev.disperse=true;ev.td=ev.td||0;}
+          if(ev.disperse&&reste===0&&!(E.secours>0)){ev.libre=true;dire("La voie est libre, repartez au pas.",4);}
+          if(!ev.choc&&d<0&&d>-3&&E.v>.3)choc(ev,"Choc dans la foule");
         }else if(E.s>ev.s+22+LRAME)fin(ev,"Manifestation passée sans incident");
       }else{ /* rame en panne */
         if(!ev.libre){
           if(E.v<.3&&d<130&&d>-2){ev.attente+=dt;if(!ev.dit){ev.dit=true;dire("PCC : patientez, les techniciens interviennent.",5);}}
-          if(!ev.choc&&d<.3&&d>-3&&E.v>.3)choc(ev,"Choc avec la rame en panne");
+          if(!ev.choc&&d<.3&&d>-3&&E.v>.3){choc(ev,"Choc avec la rame en panne");if(E.deraille)return;}
           if(ev.attente>11){ev.libre=true;ev.v=0;dire("PCC : la panne est réparée, la rame repart.",5);}
         }else{ev.v=Math.min(11,ev.v+.8*dt);ev.s+=ev.v*dt;
-          const g=ev.s-E.s;if(g<.8&&g>-3&&E.v>ev.v){if(!ev.choc&&E.v-ev.v>1)choc(ev,"Choc avec la rame devant");E.s=Math.min(E.s,ev.s-.8);E.v=Math.min(E.v,ev.v);}   // on ne la traverse pas
+          const g=ev.s-E.s;if(g<.8&&g>-3&&E.v>ev.v){if(!ev.choc&&E.v-ev.v>1)choc(ev,"Choc avec la rame devant",E.v-ev.v);if(E.deraille)return;E.s=Math.min(E.s,ev.s-.8);E.v=Math.min(E.v,ev.v);}   // on ne la traverse pas
           if(ev.s-E.s>380||ev.s+LRAME>gameState.LONG-20){gameState.panne.groupe.visible=false;fin(ev,ev.faute?"":"Attente maîtrisée");}}
         if(ev.etat!=="fini")placer(gameState.panne,ev.s+gameState.panne.long,gameState.aller);
       }
       /* le temps perdu à cause d'un imprévu ne compte pas comme du retard */
-      if(ev.etat==="actif"&&(ev.type==="travaux"?E.s>ev.s-60&&E.s<ev.s+ev.L+LRAME:d<150&&d>-LRAME&&E.v<7))E.admis+=dt*(ev.type==="travaux"?.7:1);
+      if(ev.etat==="actif"&&!(E.secours>0)&&(ev.type==="travaux"?E.s>ev.s-60&&E.s<ev.s+ev.L+LRAME:d<150&&d>-LRAME&&E.v<7))E.admis+=dt*(ev.type==="travaux"?.7:1);
+      if(E.deraille)return;
     }
+    heurterCirculation();
     bandeau();
+  }
+  /* les voitures de la circulation, sur les voies partagées */
+  let heurtee=null;
+  function heurterCirculation(){
+    const q=E.v>.3&&!E.deraille?trafic.devantRame(gameState.aller,E.s):null;
+    if(!q||q.d>.2||E.v-q.v<.3){if(!q||q.d>3)heurtee=null;return;}
+    const ecart=E.v-q.v,fort=ecart>=CHOC_FORT;
+    if(fort){
+      const g=new THREE.Group(),p=trafic.enlever(q.a);g.position.set(p.x,p.y,p.z);g.rotation.y=Math.atan2(-p.dx,-p.dz);carrosserie(g,0x6d7278);gameState.scene.add(g);
+      E.score-=300;gameState.accident.derailer("voiture","Collision avec une voiture à "+Math.round(E.v*3.6)+" km/h.",{c:dehors(E.s),auto:g,seule:true});return;}
+    E.v=Math.max(0,q.v-.5);E.a=0;
+    if(heurtee!==q.a){heurtee=q.a;E.score-=300;dire("Voiture heurtée",4);gameState.accident.secousse(ecart);}
   }
   /* bandeau d'alerte */
   let affiche="";
@@ -280,6 +326,8 @@ gameState.evt=(()=>{
       else if(!ev.libre&&d<300)txt=d<60&&E.v<.3?"Rame en panne : patientez":"Rame en panne à "+m+" : arrêtez-vous";
       if(txt)break;
     }
+    if(E.secours>0){klaxon=false;txt="Rame immobilisée, pompiers : encore "+Math.ceil(E.secours/10)*10+" s";}
+    else if(!txt){const z=courbes(gameState.aller).find(z=>E.s<z.b+LRAME&&z.a-E.s<200);if(z)txt=(z.a>E.s?"Courbe à "+Math.round((z.a-E.s)/10)*10+" m : ":"Courbe : ")+limiteVoie(z.a+1)+" km/h";}
     const cle=txt+klaxon;if(cle===affiche)return;affiche=cle;
     $("al-txt").textContent=txt;$("al-gong").hidden=!klaxon;$("alerte").classList.toggle("voir",!!txt);
   }
@@ -295,7 +343,7 @@ gameState.evt=(()=>{
     panneEn:s=>liste.some(e=>e.type==="panne"&&e.etat!=="fini"&&s>e.s-8&&s<e.s+LRAME+8),
     urgence:()=>{const e=obstacle();return e!==null&&e<130;},
     liste:()=>liste.map(ev=>({type:ev.type,s:Math.round(ev.s),etat:ev.etat,choc:!!ev.choc})),
-    forcer(type,s){liste.forEach(jeter);liste=[creer(type,s)];}};
+    forcer(type,s,extra){liste.forEach(jeter);liste=[creer(type,s,extra)];}};
 })();
 
 await souffle(74,'Circulation…');
@@ -606,7 +654,7 @@ export const trafic=await(async()=>{
     let m=null;
     for(const a of autos.concat(invites)){if(!a.file||a.x!==undefined||!partage(a))continue;const p=position(a.file,a.d),r=ch.proche(p.x,p.z,3);if(!r||r.s<s-1||r.s-s>90)continue;
       const u=ch.pt(r.s-1),w=ch.pt(r.s+1);if(Math.hypot((u.x+w.x)/2-p.x,(u.z+w.z)/2-p.z)>2.4)continue;
-      const d=r.s-s-2.3;if(!m||d<m.d)m={d,v:(w.x-u.x)*p.dx+(w.z-u.z)*p.dz<0?0:a.v};}
+      const d=r.s-s-2.3;if(!m||d<m.d)m={d,a,v:(w.x-u.x)*p.dx+(w.z-u.z)*p.dz<0?0:a.v};}
     return m;
   }
   /* ---- qui passe en premier ---- */
@@ -664,6 +712,8 @@ export const trafic=await(async()=>{
     k=inv.file.autos.indexOf(inv);if(k>=0)inv.file.autos.splice(k,1);
     inv.fini=true;
   }
+  /* retire de la circulation une voiture accidentée et dit où elle était */
+  function enlever(a){const p=position(a.file,a.d);if(a.g){a.g.visible=false;retirerInvite(a);}else{retirer(a);dessiner(a);}return p;}
   const degageVoie=inv=>{const p=position(inv.file,inv.d);return loinDeTous(inv,p.x,p.z,9);};
   function mener(inv,dt){
     inv.t+=dt;
@@ -717,7 +767,7 @@ export const trafic=await(async()=>{
   itineraire();
   const essai=plan=>{const a=autos[0];retirer(a);a.essai=true;const l=plan[0];a.file=chemin(l,plan.slice(1));a.d=0;a.v=0;a.file.autos.push(a);prolonger(a.file,0);return true;};
   const suivi=()=>{const a=autos[0];if(!a.file)return null;const p=position(a.file,a.d);return{x:p.x,y:p.y,z:p.z,v:a.v,d:a.d,L:a.file.L,der:a.file.der,reste:a.file.plan.length,fige:a.fige||0};};
-  return{essai,suivi,devantRame,voitures:()=>autos.filter(a=>a.file).map(a=>{const p=position(a.file,a.d),v=position(a.file,a.d+2),w=position(a.file,a.d-2),dx=v.x-w.x,dz=v.z-w.z,l=Math.hypot(dx,dz)||1;return[p.x,p.y,p.z,dx/l,dz/l,a.fourgon?2.3:2.05];}),sortie,inviter,retirerInvite,itineraire,maj,groupe,mats2,demande,demandeEnFace,traversees:()=>carrefours,feux:()=>poteaux.map(q=>({x:q.x,z:q.z,ux:q.ux,uz:q.uz,etat:q.c.etat,sa:q.c.sa,sr:q.c.sr})),etat:()=>({files:files.length,km:Math.round(files.reduce((s,f)=>s+f.L,0)/100)/10,
+  return{essai,suivi,devantRame,enlever,voitures:()=>autos.filter(a=>a.file).map(a=>{const p=position(a.file,a.d),v=position(a.file,a.d+2),w=position(a.file,a.d-2),dx=v.x-w.x,dz=v.z-w.z,l=Math.hypot(dx,dz)||1;return[p.x,p.y,p.z,dx/l,dz/l,a.fourgon?2.3:2.05];}),sortie,inviter,retirerInvite,itineraire,maj,groupe,mats2,demande,demandeEnFace,traversees:()=>carrefours,feux:()=>poteaux.map(q=>({x:q.x,z:q.z,ux:q.ux,uz:q.uz,etat:q.c.etat,sa:q.c.sa,sr:q.c.sr})),etat:()=>({files:files.length,km:Math.round(files.reduce((s,f)=>s+f.L,0)/100)/10,
     croisements:carrefours.length,roulent:autos.filter(a=>a.file).length,
     arretees:autos.filter(a=>a.file&&a.v<.3).length,
     /* contrôle : voiture sur une voie en même temps que la rame */
@@ -823,7 +873,7 @@ export function creerSignaux(){
 
   /* panneaux de vitesse : rectangle jaune, chiffres noirs, à chaque changement de limite */
   {let avant=null;
-    for(let s=marque(0)+4;s<gameState.LONG-30;s+=5){const l=limite(s);if(l===avant)continue;avant=l;
+    for(let s=marque(0)+4;s<gameState.LONG-30;s+=5){const l=limiteVoie(s);if(l===avant)continue;avant=l;
       const q=poser(gameState.aller,s+3,{}),g=new THREE.Group();g.position.set(q.x,0,q.z);g.rotation.y=Math.atan2(-q.ux,-q.uz);
       boite(g,.08,2.3,.08,0,1.15,0,0x3b4046);boite(g,.46,.66,.05,0,2.55,0,0x141518);
       const face=new THREE.Mesh(PLAN,new THREE.MeshBasicMaterial({map:toile(64,96,x=>{x.fillStyle="#ffd21c";x.fillRect(0,0,64,96);x.fillStyle="#111";x.font="bold 46px sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(l),32,50);})}));

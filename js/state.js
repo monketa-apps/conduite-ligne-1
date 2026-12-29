@@ -47,6 +47,7 @@ export const gameState={
   evt:undefined,   // imprévus
   bord:undefined,
   tMsg:undefined,
+  depart:undefined,   // [station, sens] de la prise de service, pour recommencer
   /* tram-cabine.js */
   zoom:undefined,
   libre:undefined,
@@ -62,6 +63,8 @@ export const gameState={
   enPause:undefined,
   /* audio.js */
   son:undefined,
+  /* accidents.js */
+  accident:undefined,   // déraillement, chocs, pompiers
   /* traffic.js */
   trafic:undefined,   // circulation automobile
   /* tram-service.js */

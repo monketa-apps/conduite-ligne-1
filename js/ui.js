@@ -81,7 +81,7 @@ $("panneau").addEventListener("close",()=>{if(!E.fini)return;
 /* Échap dans le menu : reprend le service en cours, sinon le menu reste ouvert */
 $("flotte").addEventListener("cancel",e=>{if(!gameState.enService)e.preventDefault();});
 $("flotte").addEventListener("close",()=>{if(!gameState.enService)ouvrirDialogue("flotte");});
-export const enPause=()=>$("panneau").open||$("flotte").open;gameState.enPause=enPause;
+export const enPause=()=>$("panneau").open||$("flotte").open||$("perte").open;gameState.enPause=enPause;
 addEventListener("keydown",e=>{
   if(enPause()||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key.toLowerCase(),fleche=k==="arrowup"||k==="arrowdown";

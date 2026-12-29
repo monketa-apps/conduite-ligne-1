@@ -2,19 +2,21 @@
 import {gameState} from "./state.js";
 import {souffle,$,alea} from "./outils.js";
 import {LIGNE} from "./donnees.js";
-import {LRAME,point,marque,arret,versRetour} from "./city-trace.js";
+import {LRAME,point,marque,arret,versRetour,courbeEn} from "./city-trace.js";
 import {signaux,majSignaux} from "./city-arbres.js";
 import {rameSuivante} from "./tram.js";
 
 /* ---------- conduite ---------- */
 gameState.noms=LIGNE.stops.map(s=>s.n);gameState.dernier=gameState.noms.length-1;
 gameState.noms.slice(0,gameState.dernier).forEach((n,i)=>$("depart").add(new Option(n,i)));
-export const E={s:0,v:0,a:0,k:0,t:0,cmd:0,auto:true,urg:false,portes:false,ouv:0,quai:0,servi:false,score:0,pax:0,t0:0,exces:0,brusque:false,fini:false,monte:0,descend:0,ecart:0};gameState.E=E;
+export const E={s:0,v:0,a:0,k:0,t:0,cmd:0,auto:true,urg:false,portes:false,ouv:0,quai:0,servi:false,score:0,pax:0,t0:0,exces:0,brusque:false,fini:false,monte:0,descend:0,ecart:0,deraille:false,secours:0};gameState.E=E;
 gameState.mult=1;gameState.vue=0;gameState.evt=null;gameState.bord=null;
 export const VUES=["suivi","conducteur","voyageur","quai","ciel"];
 export function entre(s,a,b,m=0){const x=gameState.sStop[arret(a)],y=gameState.sStop[arret(b)];return s>Math.min(x,y)-m&&s<Math.max(x,y)+m;}
-export function limite(s){
-  const l=gameState.evt&&gameState.evt.limite(s);if(l)return l;
+export function limite(s){return Math.min(limiteVoie(s),gameState.evt&&gameState.evt.limite(s)||99);}
+/* limite permanente, celle des panneaux : la ligne, et 10 m avant chaque courbe serrée */
+export function limiteVoie(s){const z=courbeEn(gameState.aller,s,10);return Math.min(limiteLigne(s),z?z.vmax:99);}
+function limiteLigne(s){
   if(gameState.sens===1?s>gameState.sStop[gameState.dernier]+45:s<gameState.sStop[0]-45)return 20;          // arrière-gare de Jamet
   if(entre(s,"Manufacture","Médiathèque",40))return 30;
   if(entre(s,"Haluchère - Batignolles","Landreau"))return 70;
@@ -22,14 +24,16 @@ export function limite(s){
 }
 gameState.tMsg=0;export function dire(t,d=4){$("msg").textContent=t;gameState.tMsg=d;}
 export function partir(k,d=1){
+  gameState.depart=[k,d];
   if(d!==gameState.sens)gameState.basculer(d,0);E.manoeuvre=false;gameState.toutLeMonde();
-  Object.assign(E,{s:marque(k),v:0,a:0,k,t:LIGNE.stops[k].t,cmd:0,urg:false,portes:false,ouv:0,quai:0,servi:false,score:0,pax:12+k,exces:0,brusque:false,fini:false,ecart:0,admis:0});
+  Object.assign(E,{s:marque(k),v:0,a:0,k,t:LIGNE.stops[k].t,cmd:0,urg:false,portes:false,ouv:0,quai:0,servi:false,score:0,pax:12+k,exces:0,brusque:false,fini:false,ecart:0,admis:0,deraille:false,secours:0});if(gameState.accident)gameState.accident.reset();
   gameState.attentes.forEach(f=>f.forEach(p=>{p.visible=true;p.position.copy(p.userData.ds)}));
   $("depart").value=k;$("levier").value=0;gameState.placerCroise(versRetour(marque(k)+250));
   if(gameState.evt)gameState.evt.reset(k);if(gameState.sigTram)gameState.sigTram.reset(k);if(gameState.bord)gameState.bord.reset();
   dire(E.auto?"Pilote automatique. Touchez Conduire pour prendre la main.":"Ouvrez les portes à "+gameState.noms[k]+".",6);
 }
 export function ouvrir(){
+  if(E.deraille)return;
   if(E.manoeuvre){
     if(gameState.pretGare())gameState.changerCabine();
     else dire(E.v>.1?"Arrêtez la rame au repère.":"Avancez encore de "+Math.round(gameState.cibleGare-E.s)+" m jusqu'au repère.");
@@ -90,10 +94,13 @@ export function attendre(){   // la rame d'en face patiente à l'entrée de la v
 const VMAX=70/3.6;   // vitesse maximale des rames, en m/s
 export function pas(dt){
   if(E.fini)return;
+  if(E.deraille){dt/=gameState.mult;gameState.accident.maj(dt);gameState.trafic.maj(dt);   // l'accident se voit à vitesse réelle, même en temps accéléré
+    if(gameState.retour.pt(gameState.sCroise).distanceToSquared(point(E.s))>6400)gameState.majCroise(dt);return;}
   E.t+=dt;majSignaux(dt);
   if(E.auto){E.cmd=pilote();$("levier").value=Math.round(E.cmd*100);}
   if(E.fini)return;
-  let cmd=E.urg?-2.2:E.cmd;
+  if(E.secours>0){if(E.v>0)E.urg=true;else E.secours=Math.max(0,E.secours-dt);}
+  let cmd=E.urg?-2.2:E.cmd;if(E.secours>0)cmd=Math.min(cmd,0);
   if(E.portes||E.ouv>.02){cmd=Math.min(cmd,0);if(E.cmd>.05&&!E.auto)dire("Refermez les portes pour repartir.",2);}
   const vise=cmd>0?Math.min(cmd*1.2*Math.min(1,9/(E.v+3)),(VMAX-E.v)*1.5):cmd*1.3;   // la traction s'efface à l'approche de 70 km/h
   E.a+=Math.max(-2.5*dt,Math.min(1.8*dt,vise-E.a));if(E.urg)E.a=-2.7;
@@ -103,12 +110,14 @@ export function pas(dt){
   E.s+=E.v*dt;
   if(E.a<-1.55&&E.v>1&&!gameState.evt.urgence())E.brusque=true;
   if(E.v*3.6>limite(E.s)+3){E.exces+=dt;if(E.exces>1){E.exces=0;E.score-=5;dire("Trop vite",2);}}
+  const z=courbeEn(gameState.aller,E.s);
+  if(z&&E.v*3.6>z.vmax+3){gameState.accident.derailer("courbe","Courbe de "+Math.round(z.r)+" m de rayon prise à "+Math.round(E.v*3.6)+" km/h : elle est limitée à "+z.vmax+" km/h.",{c:z.c,exces:E.v*3.6-z.vmax});return;}
   for(const g of signaux)if(g.stop&&avant<g.s&&E.s>=g.s){E.score-=200;dire("Signal d'arrêt franchi");}
   /* portes et voyageurs */
   E.ouv+=Math.max(-dt/1.4,Math.min(dt/1.4,(E.portes?1:0)-E.ouv));
   if(E.portes)E.quai+=dt;
   else if(E.servi&&E.ouv<.02&&(E.v>.5||E.s-marque(E.k)>12))suivant();
-  gameState.bord.maj(dt);gameState.evt.maj(dt);gameState.trafic.maj(dt);
+  gameState.bord.maj(dt);gameState.evt.maj(dt);if(E.deraille)return;gameState.trafic.maj(dt);gameState.accident.maj(dt);
   if(!E.servi&&E.s-marque(E.k)>14){E.score-=150;dire("Station "+gameState.noms[E.k]+" manquée");suivant();}
   if(E.s>gameState.LONG-5){E.s=gameState.LONG-5;E.v=0;if(!E.manoeuvre&&!E.fini)terminer();}
   gameState.majCroise(dt);

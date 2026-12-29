@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {souffle,THREE,$,V} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
-import {lireCm,PAS,DEMI,chemin,RES,BR,point,versRetour} from "./city-trace.js";
+import {lireCm,PAS,DEMI,chemin,RES,BR,point,versRetour,courbeEn} from "./city-trace.js";
 import {habiller} from "./textures.js";
 import {habitant,TABLES,TOUTES_FILES,GARES} from "./city-stations.js";
 import {signaux} from "./city-arbres.js";
@@ -126,7 +126,7 @@ function majCroise(dt){
       else if(gameState.retour.pt(gameState.sCroise).distanceTo(point(E.s))>260){rameSuivante();placerCroise(versRetour(E.s+450));}
     }
   }else{
-    const m=repereContre(Q.i),d=m-gameState.sCroise,lui=trafic.devantRame(gameState.retour,gameState.sCroise),but=Math.min(11,Math.sqrt(1.6*Math.max(0,d))+.25,lui?Math.sqrt(lui.v*lui.v+1.6*Math.max(0,lui.d-8)):99);
+    const m=repereContre(Q.i),d=m-gameState.sCroise,lui=trafic.devantRame(gameState.retour,gameState.sCroise),but=Math.min(11,(courbeEn(gameState.retour,gameState.sCroise,15)||{vmax:99}).vmax/3.6,Math.sqrt(1.6*Math.max(0,d))+.25,lui?Math.sqrt(lui.v*lui.v+1.6*Math.max(0,lui.d-8)):99);
     Q.v+=Math.max(-2.5*dt,Math.min(.9*dt,but-Q.v));
     gameState.sCroise+=Math.min(Q.v*dt,Math.max(0,d));
     if(m-gameState.sCroise<.3&&Q.i<=der){gameState.sCroise=m;Q.v=0;Q.quai=true;Q.t=0;embarquer();}
