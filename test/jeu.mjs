@@ -56,10 +56,21 @@ const essais={
     assert.deepEqual([r.voiture17,r.voiture23,r.panne17,r.panne23],["choc","déraille","choc","déraille"]);
     for(const t of["manif","pieton"])assert.ok(r[t]==="secours"&&r[t+"Attente"]===120&&r[t+"Bouge"]<.2,t+" : "+JSON.stringify(r));
   },
-  async "rames sous 25 000 triangles"(){
-    const p=await ouvrir(),r=await p.evaluate(async()=>{const m=document.querySelector("script[type=importmap]"),v=JSON.parse(m.textContent).imports["./js/tram.js"];const{TOUTES}=await import(new URL(v,location));
+  async "rames sous 25 000 triangles"(){   // les rames dessinées par le code ; la TFS modelée est comptée plus bas
+    const p=await ouvrir("",null,p=>p.route("**/modeles/**",r=>r.fulfill({body:"rien"}))),r=await p.evaluate(async()=>{const m=document.querySelector("script[type=importmap]"),v=JSON.parse(m.textContent).imports["./js/tram.js"];const{TOUTES}=await import(new URL(v,location));
       return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
     assert.ok(r.length>=12);for(const[t,n]of r)assert.ok(n>2000&&n<25000,t+" : "+n+" triangles");
+  },
+  async "rames TFS modelées"(){   // chaque profil a son fichier ; toutes les TFS le reçoivent, et le précédent est libéré
+    const p=await ouvrir();
+    for(const[profil,max]of[["low",31000],["medium",65000],["low",31000]]){
+      await p.evaluate(async profil=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+        await(await mod("tram-tfs")).choisirTFS(profil);},profil);
+      const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{TOUTES,TFS_GAREES}=await import(new URL(imp["./js/tram.js"],location));
+        return[...TOUTES.filter(q=>q.type==="tfs"),...TFS_GAREES].map(q=>{let n=0;for(const v of[...q.mods,...q.soufflets])v.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh)n+=(o.geometry.index||o.geometry.attributes.position).count/3;});
+          return{n,modele:!!q.modele,portes:q.vantaux.length,marches:q.marches.length,nez:q.nez.map(z=>z.userData.dest||"Dépôt")};});});
+      assert.ok(r.length>4);for(const q of r)assert.ok(q.modele&&q.portes===28&&q.marches===16&&q.nez.length===2&&q.n>20000&&q.n<max,profil+" : "+JSON.stringify(q));
+    }
   },
   async "choix de la ligne"(){
     const bloque=()=>{Storage.prototype.getItem=Storage.prototype.setItem=Storage.prototype.removeItem=()=>{throw new Error("stockage bloqué");};};

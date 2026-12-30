@@ -18,9 +18,9 @@ gameState.bord=(()=>{
     const places=[],portes=[];
     r.MODS.forEach((m,i)=>{
       for(const z of m.trous)portes.push({i,z});
-      for(const{z,d}of m.rangs)for(const c of[-1,1])for(const x of[-.18,.18])places.push({i,x:c*.74+x,y:m.sol(z),z:z+.02*d,d,assis:true,rang:Math.random()});
-      for(let z=m.z0+.55;z<m.z1-.4;z+=.85)places.push({i,x:(Math.random()-.5)*.36,y:m.sol(z),z,d:Math.random()<.5?1:-1,assis:false,rang:.25+Math.random()});
-      for(const z of m.trous)for(const x of[-.66,.66])places.push({i,x,y:Math.max(0,m.sol(z)-.1),z:z+(Math.random()-.5)*.7,d:x<0?1:-1,assis:false,travers:true,rang:.35+Math.random()});
+      for(const{z,d,xs}of m.rangs)for(const x of xs||[-.92,-.56,.56,.92])places.push({i,x,y:m.sol(z),z:z+.02*d,d,assis:true,rang:Math.random()});
+      for(let z=m.z0+.55;z<m.z1-.4;z+=.85)places.push({i,x:(m.allee?m.allee(z):0)+(Math.random()-.5)*.36,y:m.sol(z),z,d:Math.random()<.5?1:-1,assis:false,rang:.25+Math.random()});
+      for(const z of m.trous)for(const x of[-.66,.66])places.push({i,x,y:m.sol(z),z:z+(Math.random()-.5)*.7,d:x<0?1:-1,assis:false,travers:true,rang:.35+Math.random()});
     });
     /* la place du siège « voyageur » reste dégagée */
     const libres=places.filter(p=>!(p.i===r.vue.i&&p.z>r.vue.z-1.8)).sort((a,b)=>a.rang-b.rang);

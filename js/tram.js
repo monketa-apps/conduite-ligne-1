@@ -172,9 +172,9 @@ MODS.forEach((m,i)=>{
 const T3={
 tfs:{W:13.2,top:35,gap:12,nl:24,yPlaf:2.95,toit:3.26,ordre:[["M",1],["R",1],["M",-1]],
   k:{M:{len:160,cab:1,doors:[[-50.5,9],[1,16],[55,16]],wins:[[-44,-27],[-25.5,-8.5],[11,27.5],[29,45],[65,76.5]],z:[20.6,33],
-        rows:[[-38,1],[-18,-1],[19,1],[37,-1],[70,-1]],bog:[-35,86],haut:()=>true},
+        rows:[[-39.3,1],[-14,-1],[15.9,1],[40,-1],[67.8,1],[78.7,-1]],xs:()=>[-.89,-.45,.89],allee:()=>.2,bog:[-35,86],haut:()=>true},
      R:{len:106,doors:[[-25.5,15],[25.5,15]],wins:[[-49.5,-35.5],[-16,-.9],[.9,16],[35.5,49.5]],z:[20.6,33],bas:[15.5,29],
-        rows:[[-43,1],[-7,1],[7,-1],[43,-1]],bog:[],haut:y=>Math.abs(y)>34}}},
+        rows:[[-38.2,-1],[-12.6,1],[12.5,-1],[38,1]],xs:y=>Math.abs(y)>20?[-.83,.83]:[-.89,.45,.89],allee:y=>Math.abs(y)<17?-.2:0,bog:[],haut:y=>Math.abs(y)>34}}},
 incentro:{W:13.8,top:32,gap:4.5,nl:30,yPlaf:2.68,toit:3.42,ordre:[["C",1],["S",1],["M",1],["S",-1],["C",-1]],
   k:{C:{len:96,cab:1,doors:[[-8,15]],wins:[[2,22.5],[24,45]],z:[15,29.4],rows:[[7,1],[19,-1],[31,1],[41,-1]],bog:[24],centre:[-8,13,36]},
      S:{len:80,pont:1,doors:[[23,17]],wins:[[-36,-14],[-12,12]],z:[15,29.4],rows:[[-31,1],[-20,-1],[-6,1],[5,-1]],bog:[],centre:[-25.5,0,23]},
@@ -191,8 +191,8 @@ function caissons(t){
   return d.ordre.map(([nom,sg])=>{
     const k=d.k[nom],len=k.len*U,debut=k.cab?-k.len/2+d.nl:-k.len/2,za=sg*debut*U,zb=sg*k.len/2*U;
     const m={a,b:a+len,len,k,nom,sg,bogie:!k.pont,h:Math.min(4.6,len*.33),bout:k.cab?(sg>0?"av":"ar"):null,z0:Math.min(za,zb),z1:Math.max(za,zb),debut,
-      trous:k.doors.map(([y])=>sg*y*U),rangs:k.rows.map(([y,face])=>({z:sg*y*U,d:-face*sg})),
-      sol:z=>k.haut&&k.haut(z/U*sg)?.4:0};
+      trous:k.doors.map(([y])=>sg*y*U),rangs:k.rows.map(([y,face])=>({z:sg*y*U,d:-face*sg,xs:k.xs&&k.xs(y).map(x=>x*sg)})),allee:z=>k.allee?sg*k.allee(z/U*sg):0,
+      sol:z=>k.haut&&k.haut(z/U*sg)?.38:0};
     a+=len+d.gap*U;return m;
   });
 }
@@ -357,6 +357,20 @@ export function materiauxNez(t,dest,arriere){
   const p=map=>new THREE.MeshPhongMaterial({map,specular:0x444444,shininess:45,userData:{pbr:"tramBody"},side:THREE.DoubleSide});
   return matsNez[cle]=[p(face),p(cote3(true)),p(cote3(false)),new THREE.MeshPhongMaterial({color:0xf4f5f2,userData:{pbr:"tramBody"},side:THREE.DoubleSide})];
 }
+/* girouette à diodes de la TFS modelée (tram-tfs.js) */
+const girouettes=new Map();
+export function girouetteTFS(dest){
+  let m=girouettes.get(dest);if(m)return m;
+  const t=toile(1024,276,(x,w,h)=>{
+    /* le texte est tracé en petit, une diode par point */
+    const L=128,H=34,c=document.createElement("canvas");c.width=L;c.height=H;const y=c.getContext("2d",{willReadFrequently:true});y.fillStyle="#fff";y.textBaseline="middle";
+    const txt=LIGNE_CHOISIE.n+"  "+dest;let s=33;do y.font="700 "+s+"px 'Barlow Condensed',Arial";while(y.measureText(txt).width>L-4&&--s>12);
+    y.textAlign="center";y.fillText(txt,L/2,H/2+1);const d=y.getImageData(0,0,L,H).data;
+    x.fillStyle="#05080a";x.fillRect(0,0,w,h);x.fillStyle="#f5c33b";
+    for(let j=0;j<H;j++)for(let i=0;i<L;i++)if(d[(j*L+i)*4+3]>110){x.beginPath();x.arc((i+.5)*8,(j+.5)*h/H,3.7,0,7);x.fill();}
+  });
+  t.flipY=false;t.needsUpdate=true;m=new THREE.MeshBasicMaterial({map:t});girouettes.set(dest,m);return m;
+}
 /* recul de la face avant à une hauteur donnée (en mètres), pour poser feux et couronne */
 export function reculNez(r,y){
   if(r.type==="citadis")return 0;
@@ -375,7 +389,8 @@ function retrosTFS(g,zPointe){
   });
 }
 function plier(retros,f){
-  for(const{c,bras,boitier}of retros){
+  for(const{c,bras,boitier,v:modele,plie}of retros){
+    if(modele){modele.rotation.y=plie*f;continue;}
     const x=c*(.5-.46*f),y=-.34+.2*f,z=-.3+.36*f;
     boitier.position.set(x,y,z);boitier.scale.setScalar(1-.62*f);
     const v=V(x,y,z),l=v.length();bras.scale.x=l;bras.position.copy(v).multiplyScalar(.5);bras.quaternion.setFromUnitVectors(V(1,0,0),v.normalize());
@@ -485,6 +500,7 @@ function creerModulaire(t,detail,dest){
   if(t==="tfs")for(const i of[0,1]){const b=new THREE.Group();b.userData.art=i;boite(b,1.9,.3,1,0,.27,0,0x17191b);
     for(const x of[-.75,.75]){const r=new THREE.Mesh(ROUE,mat(0x3a3d40));r.rotation.z=Math.PI/2;r.position.set(x,.33,0);b.add(r);}rame.soufflets[i].add(b);}
   rame.phares={tfs:[[5,12.3],[8.6,5.8]],incentro:[[6.6,12.8],[8.8,9.2]],caf:[[7.6,12.2],[8.8,13.6]]}[t].map(([x,z])=>({x:x/d.W*1.2,y:z*U}));
+  if(t==="tfs"){rame.pivots=[3.915,14.442,24.708,35.235];for(const g of[...rame.mods,...rame.soufflets])g.userData.dessin=g.children.slice();}   // remplacé par tram-tfs.js
   rame.long=MODS_[MODS_.length-1].b;gameState.scene.add(rame.groupe);return rame;
 }
 
@@ -495,7 +511,7 @@ function citadis(detail,dest){
   const r=creerRame(detail,dest);
   return Object.assign(r,{type:"citadis",MODS,retros:[],nl:NEZ,yPlaf:2.94,toit:3.2,long:LRAME,phares:[{x:.66,y:.93}]});
 }
-export const FLOTTE={joueur:{},face:{},panne:{}},TOUTES=[];
+export const FLOTTE={joueur:{},face:{},panne:{}},TOUTES=[],TFS_GAREES=[];
 for(const t of TYPES_PARC)for(const[role,dest]of[["joueur",LIGNE_CHOISIE.ouests[0]],["face",LIGNE_CHOISIE.nords[0]],["panne",LIGNE_CHOISIE.ouests[0]]]){
   PORTES=role==="face";
   const r=t==="citadis"?citadis(role==="joueur",dest):creerModulaire(t,role==="joueur",dest);
@@ -511,7 +527,7 @@ if(L1){ /* les rames en stationnement : de vrais modèles, figés, affichés seu
       const t=TYPES[i%TYPES.length],r=t==="citadis"?citadis(false,"Dépôt"):creerModulaire(t,false,"Dépôt"),dl=r.MODS[r.MODS.length-1].b-r.MODS[0].a;
       placer(r,(r.MODS[0].a+r.MODS[r.MODS.length-1].b)/2,{pt:s=>new THREE.Vector3(x-cx+ux*s,0,z-cz+uz*s)});
       r.groupe.position.set(0,0,0);
-      gameState.scene.remove(r.groupe);lot.add(r.groupe);
+      gameState.scene.remove(r.groupe);lot.add(r.groupe);if(t==="tfs")TFS_GAREES.push(r);
       gameState.GAREES.push([x,0,z,ux,uz,dl/2,.66]);
     });
     const fige=lot;(window.__depots||(window.__depots=[])).push(lot);
@@ -543,8 +559,18 @@ export function placer(r,s,ch){
   const M=r.MODS,bout=[];
   const mettre=(i,c,f)=>{const g=r.mods[i],m=M[i];f.normalize();g.position.copy(c);g.rotation.order="YXZ";g.rotation.y=cap(f);g.rotation.x=Math.asin(f.y);
     bout[i]=[c.clone().addScaledVector(f,m.len/2),c.clone().addScaledVector(f,-m.len/2)];};
+  if(r.pivots){                          /* TFS : ses bogies et ses deux articulations restent sur la voie, les voitures se tiennent entre eux */
+    const[A,B,C,D]=r.pivots,j1=ch.pt(s-B);let q=C,j2=ch.pt(s-C);
+    for(let k=0;k<3;k++){q+=C-B-j1.distanceTo(j2);j2=ch.pt(s-q);}      // la corde, pas l'arc : aucun jour entre les voitures dans une courbe serrée
+    const P=[ch.pt(s-A),j1,j2,ch.pt(s-q-D+C)],bras=B-(M[0].a+M[0].b)/2;r.joints=[j1,j2];
+    for(let i=0;i<3;i++){const f=P[i].clone().sub(P[i+1]).normalize();
+      mettre(i,i===1?j1.clone().add(j2).multiplyScalar(.5):P[i?2:1].clone().addScaledVector(f,i?-bras:bras),f);}
+  }else{
   M.forEach((m,i)=>{if(!m.bogie)return;const c=s-(m.a+m.b)/2,a=ch.pt(c+m.h),b=ch.pt(c-m.h),f=a.clone().sub(b);mettre(i,a.add(b).multiplyScalar(.5),f);});
-  M.forEach((m,i)=>{if(m.bogie)return;const a=bout[i-1][1],b=bout[i+1][0];mettre(i,a.clone().add(b).multiplyScalar(.5),a.clone().sub(b));});
+  M.forEach((m,i)=>{if(m.bogie)return;const a=bout[i-1][1],b=bout[i+1][0];mettre(i,a.clone().add(b).multiplyScalar(.5),a.clone().sub(b));});}
+  if(r.modele){r.soufflets.forEach((o,i)=>{const a=r.mods[i].rotation,b=r.mods[i+1].rotation,lacet=Math.atan2(Math.sin(a.y-b.y),Math.cos(a.y-b.y));
+    o.position.copy(r.joints[i]);o.rotation.order="YXZ";o.rotation.y=b.y+lacet/2;o.rotation.x=(a.x+b.x)/2;
+    o.userData.souple.morphTargetInfluences[0]=Math.max(-1,Math.min(1,lacet/.41888));});return;}
   r.soufflets.forEach((o,i)=>{const a=bout[i][1],b=bout[i+1][0],f=a.clone().sub(b);
     o.position.copy(a.clone().add(b).multiplyScalar(.5));const u=f.clone().normalize();o.rotation.order="YXZ";o.rotation.y=cap(u);o.rotation.x=Math.asin(u.y);o.scale.z=f.length()+.12;});
 }
