@@ -1,6 +1,6 @@
 # Rame TFS (modèles 3D)
 
-Trois niveaux du même modèle. Le jeu de conduite ne les charge pas encore.
+Trois niveaux du même modèle. Le jeu charge celui du profil graphique choisi (`js/tram-tfs.js`).
 
 | Fichier | Triangles | Objets maillés | Textures |
 |---|---|---|---|
