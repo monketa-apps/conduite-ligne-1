@@ -1,7 +1,7 @@
 /* imprévus, circulation, voie partagée et signaux du tram */
 import {gameState} from "./state.js";
 import {souffle,THREE,$} from "./outils.js";
-import {LIGNE_CHOISIE} from "./lignes.js";
+import {LIGNE_CHOISIE,L1} from "./lignes.js";
 import {LIGNE,ROUTE,MONDE,FRACHON} from "./donnees.js";
 import {lire,ASPHALTE,DEMI,LRAME,VOIE,dansTalus,SOUT,profTunnel,PERIPH,relief,dansPartage,RESEAU,PARTAGES,point,TRX,TRZ,trAL,dansTranchee,tang,cap,marque,versRetour,ecartRetour,courbes} from "./city-trace.js";
 import {mat,BOITE,boite} from "./textures.js";
@@ -578,8 +578,8 @@ export const trafic=await(async()=>{
     const m=gameState.repereContre(gameState.Q.i);if(m<sr-3&&m-gameState.sCroise<=gameState.Q.v*gameState.Q.v/1.6+6)return dans2(sr,gameState.sCroise,0,0,false);
     return dans2(sr,gameState.sCroise,Math.max(gameState.Q.v,4),0,true);
   }
-  function alerte(c){
-    return demande(c.sa)||demandeEnFace(c.sr)||gameState.panne.groupe.visible&&c.sa!==null&&gameState.evt.panneEn(c.sa)||c.sa!==null&&!!gameState.evt&&gameState.evt.voitureEn(c.sa);
+  function alerte(c){   // une rue en biais coupe la voie sur 40 m : on surveille aussi ses deux bouts (hors ligne 1)
+    return demande(c.sa)||demandeEnFace(c.sr)||c.bouts[0].some(demande)||c.bouts[1].some(demandeEnFace)||gameState.panne.groupe.visible&&c.sa!==null&&gameState.evt.panneEn(c.sa)||c.sa!==null&&!!gameState.evt&&gameState.evt.voitureEn(c.sa);
   }
   const DERRIERE={etat:"rouge"};   // à l'arrêt derrière une rame : l'attente est normale
   let battement=0;
@@ -761,8 +761,9 @@ export const trafic=await(async()=>{
   }
   /* abscisses des traversées sur les deux voies du trajet choisi */
   function itineraire(){
-    for(const c of carrefours){c.sa=c.sr=null;c.etat="eteint";
-      for(const[x,z]of c.pts){const[da,sa]=pres(gameState.aller,x,z),[dr,sr]=pres(gameState.retour,x,z);if(da<3.3)c.sa=sa;if(dr<3.3)c.sr=sr;}}
+    for(const c of carrefours){c.sa=c.sr=null;c.etat="eteint";c.bouts=[[],[]];
+      for(const[x,z]of c.pts){const[da,sa]=pres(gameState.aller,x,z),[dr,sr]=pres(gameState.retour,x,z);if(da<3.3){c.sa=sa;c.bouts[0].push(sa);}if(dr<3.3){c.sr=sr;c.bouts[1].push(sr);}}
+      c.bouts=L1?[[],[]]:c.bouts.map(l=>l.length?[Math.min(...l),Math.max(...l)]:l);}
     for(const q of poteaux)q.vu=null;
   }
   itineraire();
@@ -798,9 +799,9 @@ export function creerSignaux(){
     let p=ch.pt(s,lat);if(hauteurBati(p.x,p.z)){const p2=ch.pt(s,-lat);if(!hauteurBati(p2.x,p2.z))p=p2;}
     /* jamais dans une chaussée : on recule le mât avant la rue, ou on l'écarte */
     if(surRoute(p.x,p.z)){const gare=gameState.sStop.map((_,k)=>marque(k));
-      trouve:for(const ds of[0,-2,-4,-6,-8,-11,-14,-18,-22,-28,-35,-45,-60,-80,2,4,7])for(const l of[1,.82,1.35,1.7,2.3,3,3.7,4.5,5.5,6.5].flatMap(k=>[lat*k,-lat*k])){
+      trouve:for(const loin of L1?[9]:[2.3,9])for(const ds of[0,-2,-4,-6,-8,-11,-14,-18,-22,-28,-35,-45,-60,-80,2,4,7])for(const l of[1,.82,1.35,1.7,2.3,3,3.7,4.5,5.5,6.5].filter(k=>k<=loin).flatMap(k=>[lat*k,-lat*k])){   // ailleurs que sur la ligne 1 : reculer de quelques mètres plutôt que passer de l'autre côté de la rue
         const s2=s+ds;if(ch===gameState.aller&&gare.some(m=>m>s2-2&&m<s))continue;
-        const q=ch.pt(s2,l);if(surRoute(q.x,q.z)||hauteurBati(q.x,q.z)||surVoie(q.x,q.z))continue;p=q;s=s2;break trouve;}}
+        const q=ch.pt(s2,l);if(surRoute(q.x,q.z)||hauteurBati(q.x,q.z)||surVoie(q.x,q.z)||!L1&&distVoie(q.x,q.z)<2.15)continue;p=q;s=s2;break trouve;}}
     if(distVoie(p.x,p.z)<2.15){
       cote:for(const strict of[true,false])for(const ds of[0,-3,3,-6,6,-10,10,-15,15,-22])for(const l of[2.3,-2.3,2.8,-2.8,3.5,-3.5,4.4,-4.4,5.5,-5.5,7,-7]){
         const q=ch.pt(s+ds,l);if(distVoie(q.x,q.z)<2.15||hauteurBati(q.x,q.z)||(strict&&(surRoute(q.x,q.z)||BITUME(q.x,q.z))))continue;p=q;break cote;}}

@@ -106,6 +106,14 @@ const essais={
       assert.ok(vit[0][0]===0&&vit.every(([s,v],i)=>v>=10&&v<=50&&(!i||s>vit[i-1][0])),"limites : "+JSON.stringify(vit));}
     assert.deepEqual([12,18,19].map(k=>[MONDE.st[k][1],MONDE.st2[24-k][1]]),[[-1,-1],[-1,-1],[-1,-1]],"quais centraux : portes à gauche");
     assert.equal(LIEUX.partages.length,2);
+    /* le jeu range chaque morceau de chaussée dans une case de 200 m : plus grand, il deviendrait introuvable (ni rails encastrés, ni feux) */
+    const{ROUTE}=await import("../js/ligne2-donnees.js"),points=c=>{const o=[];let x=0,z=0;for(let i=0;i<c.length;i+=2)o.push([x+=c[i]/100,z+=c[i+1]/100]);return o;};
+    for(const[bord]of ROUTE.sol){const p=points(bord.map(v=>v*10));for(const k of[0,1]){const l=p.map(q=>q[k]);assert.ok(Math.max(...l)-Math.min(...l)<=200.5,"morceau de chaussée trop grand : "+(Math.max(...l)-Math.min(...l)));}}
+    assert.ok(ROUTE.files.every(f=>f[1].length),"une voiture arrivée au bout d'une rue sans suite continuerait tout droit");
+    /* deux rames se croisent sans se toucher */
+    const aller=points(MONDE.main),retour=points(MONDE.ret);let s=0;
+    aller.forEach((p,i)=>{if(i)s+=Math.hypot(p[0]-aller[i-1][0],p[1]-aller[i-1][1]);if(s<110||s>11760)return;
+      const d=Math.min(...retour.slice(1).map((b,j)=>{const a=retour[j],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dz*t);}));assert.ok(d>3,"voies trop proches à "+Math.round(s)+" m : "+d);});
   },
   async "trajet de la ligne 2"(){
     const p=await ouvrir("?ligne=2","localStorage.setItem('tram-rame','caf')"),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports;

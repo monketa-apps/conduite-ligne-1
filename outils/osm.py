@@ -2,6 +2,7 @@
      python3 outils/osm.py 2 export-ligne2.json
 
 Requête Overpass (à refaire pour mettre la carte à jour) : la relation de la ligne, puis tout ce qui l'entoure à 160 m,
+  (service en panne : l'API d'openstreetmap.org, /api/0.6/map par petites cases, donne les mêmes objets)
   [out:json][timeout:180];rel["route"="tram"]["ref"="2"]["network"="Naolib"]->.l;way(r.l)->.v;
   (.l;way(around.v:160);node(around.v:160)[~"^(railway|natural|highway)$"~"."];rel(around.v:160)["building"];rel(around.v:160)["natural"="water"];);out geom;
 Coordonnées du jeu : x vers l'est, z vers le sud, en mètres, les mêmes pour toutes les lignes. © contributeurs OpenStreetMap (ODbL)."""
@@ -83,7 +84,19 @@ gare=o.length-7
 REPERE=tuple(o.interpolate(gare).coords[0])
 ids,_=CONF["debut2"];d=bout_a_bout([G(WAYS[i]) for i in ids]);v2=joindre(d if dist(d[-1],v2[0])<dist(d[0],v2[0]) else d[::-1],v2)
 ids,q=CONF["fin2"];v2=joindre(couper(v2,q,False),bout_a_bout([couper(v2,q,False)[-2:],*[G(WAYS[i]) for i in ids]])[1:])
-L1,L2=LineString(v1),LineString(v2)
+# les deux voies de la carte sont parfois à 2,5 m l'une de l'autre : deux rames s'y toucheraient. On les écarte à 3,1 m, par moitiés
+RELEVE=[LineString(v1),LineString(v2)]
+def ecarter(l,autre,fin,mini=3.1):
+    P=[l.interpolate(s) for s in range(0,int(l.length)-1,2)]+[Point(l.coords[-1])];n=len(P);dep=[]
+    for i,p in enumerate(P):
+        q=autre.interpolate(autre.project(p));d=p.distance(q);ici=60<i*2<l.length-fin[0] if fin[1] else fin[0]<i*2<l.length-60
+        dep.append((mini-d)/2/d if ici and 2<d<mini else 0);P[i]=(p,q)
+    large=[max(dep[max(0,i-4):i+5]) for i in range(n)]                      # la poussée s'installe et s'efface en douceur
+    doux=[sum(large[max(0,min(n-1,i+k))] for k in range(-4,5))/9 for i in range(n)]
+    if not any(doux):return l
+    return LineString([(p.x+(p.x-q.x)*k,p.y+(p.y-q.y)*k) for (p,q),k in zip(P,doux)])
+L1,L2=ecarter(RELEVE[0],RELEVE[1],(110,True)),ecarter(RELEVE[1],RELEVE[0],(110,False))
+L1,L2=L1.simplify(.05),L2.simplify(.05);v1,v2=list(L1.coords),list(L2.coords)
 VOIES=unary_union([L1,L2]);shapely.prepare(VOIES)
 def cap(l,s,h=1.5):
     a,b=l.interpolate(max(0,s-h)).coords[0],l.interpolate(min(l.length,s+h)).coords[0];n=dist(a,b) or 1;return (b[0]-a[0])/n,(b[1]-a[1])/n
@@ -130,7 +143,7 @@ def vitesses(l):
         v=min(v or prec or 30,CONF["vmax"]);prec=v
         if not o or o[-1][1]!=v:o.append([s,v])
     return o
-VIT=[vitesses(L1),vitesses(L2)]
+VIT=[vitesses(l) for l in RELEVE]
 
 # ---------- eau, sol, ponts ----------
 CADRE=box(-7915,-4990,4498,4700);ZONE=VOIES.buffer(700)
@@ -217,17 +230,19 @@ def fusionner(l):
         l=[m for m in l if id(m) not in fait]+neuf
 morceaux=fusionner(morceaux)
 PLATS=[(L1,Z[0]),(L2,Z[1])]
+quai_s=unary_union([substring(l,max(0,s+a),min(l.length,s+b)).buffer(5.3 if not c else c/2) for l,S in((L1,S1),(L2,S2)) for _,(s,_c,_o,_m,a,b,c) in S])
+QUAI=quai_s.buffer(1.1);shapely.prepare(QUAI)
 def ranger(pts):
-    """une file ne roule pas sur les rails : le long de la voie, elle passe à 3,5 m ; en voie partagée, elle les suit"""
+    """une file ne roule pas sur les rails : le long de la voie, elle passe à 3,5 m, à 6,4 m devant un quai ; en voie partagée, elle les suit"""
     l=LineString(pts);n=max(2,math.ceil(l.length/3));q=[l.interpolate(k/n,normalized=True).coords[0] for k in range(n+1)];dep=[]
     for k,p in enumerate(q):
-        u=cap(l,l.length*k/n);best=None
+        u=cap(l,l.length*k/n);best=None;m=6.4 if QUAI.contains(Point(p)) else 3.5
         for v,z in PLATS:
-            r=parallele(v,p,u,3.5)
+            r=parallele(v,p,u,m)
             if r and (best is None or abs(r[1])<abs(best[1][1])):best=(v,r,z)
         if not best:dep.append((0,0));continue
         v,(s,d,k_),z=best;w=cap(v,s);part=k_>0 and abs(d)<2.9 and any(a-1<=s<=b+1 for a,b in z)
-        but=0 if part else 3.5*(1 if d>0 else -1);dep.append((-w[1]*(but-d),w[0]*(but-d)))
+        but=0 if part else m*(1 if d>0 else -1);dep.append((-w[1]*(but-d),w[0]*(but-d)))
     for _ in range(3):dep=[tuple(sum(dep[max(0,min(n,k+j))][c]*f for j,f in((-1,.25),(0,.5),(1,.25))) for c in(0,1)) for k in range(n+1)] if any(dep) else dep
     return list(LineString([(p[0]+d[0],p[1]+d[1]) for p,d in zip(q,dep)]).simplify(.08).coords)
 def decaler(l,o):
@@ -266,8 +281,17 @@ for k,ent in entrent.items():
             if not demi and u[0]*v[0]+u[1]*v[1]<-.86:continue
             i=ajouter(virage(a,b),2 if demi else 1);files[a][1].append(i);files[i][1].append(b)
 
+    for a,ma,_,_ in ent:                          # rue sans suite : demi-tour si elle est à double sens
+        if files[a][1] or morceaux[ma]["un"]:continue
+        for b,mb,_,_ in sortent[k][::-1]:
+            if ma==mb:i=ajouter(virage(a,b),2);files[a][1].append(i);files[i][1].append(b);break
+# sens unique sans issue sur la carte : pas de circulation (une voiture qui arrive au bout continuerait tout droit)
+VIVES=set(range(len(files)))
+while mortes:={i for i in VIVES if not VIVES.intersection(files[i][1])}:VIVES-=mortes
+rang={i:n for n,i in enumerate(sorted(VIVES))}
+print("files sans issue retirées",len(files)-len(rang));files=[[files[i][0],[rang[j] for j in files[i][1] if j in rang],files[i][2]] for i in rang]
+
 # ---------- chaussées, trottoirs, marquages ----------
-quai_s=unary_union([substring(l,max(0,s+a),min(l.length,s+b)).buffer(5.3 if not c else c/2) for l,S in((L1,S1),(L2,S2)) for _,(s,_c,_o,_m,a,b,c) in S])
 bandes,libres=[],[]
 for m in morceaux:
     l=LineString(ranger(m["p"]) if m["un"] and m["w"]<4 else m["p"]);bandes.append(l.buffer(m["w"]/2+.1,cap_style="round"))
@@ -291,23 +315,28 @@ for e in E:
 toits=[(p,t) for p,t in bat if t["building"] in("roof","carport")]+[(q,e["t"]) for e in W if e["t"].get("amenity")=="shelter" and "building" not in e["t"] and (p:=surface(e)) is not None for q in polys(p) if q.area>3]
 bat=[(p,t) for p,t in bat if t["building"] not in("roof","carport","construction")]
 perces=[(p,t) for p,t in bat if p.distance(VOIES)<1.6];bat=[(p,t) for p,t in bat if p.distance(VOIES)>=1.6]
+FILES=unary_union([LineString(f[0]).buffer(1.3) for f in files]);shapely.prepare(FILES)   # aucune voiture ne traverse un mur
+bat=[(q,t) for p,t in bat for q in (polys(p.difference(FILES)) if FILES.intersects(p) else [p]) if q.area>9]
 BATI=unary_union([p for p,_ in bat]);proche=VOIES.buffer(180)
 trot=unary_union(bandes).buffer(1.9).difference(unary_union(bandes+SERVICE)).difference(VOIES.buffer(2.1)).difference(BATI).difference(EAU.difference(TABLIERS)).difference(quai_s).intersection(proche).simplify(.15)
 rives,tirets=[],[];dans=route.buffer(-.15);shapely.prepare(dans);shapely.prepare(route)
-for m in morceaux:
+CH=[LineString(m["p"]).buffer(m["w"]/2-.5,cap_style="flat") for m in morceaux];ARBRE=shapely.STRtree(CH)
+for im,m in enumerate(morceaux):
     l=LineString(m["p"])
     if l.length<26 or m["t"]["highway"] in("residential","living_street","unclassified") and m["w"]<7 or l.distance(VOIES)>200:continue
     c=list(substring(l,9,l.length-9).coords)
+    autre=unary_union([CH[i] for i in ARBRE.query(l.buffer(m["w"])) if i!=im])
     for o in(-1,1):
         q=LineString(decaler(c,o*(m["w"]/2-.3)))
         q=q if dans.covers(q) else q.intersection(dans)
+        q=q.difference(autre)   # pas de ligne en travers d'une autre rue
         for r in(getattr(q,"geoms",None) or [q]):
             if r.geom_type=="LineString" and r.length>3:rives.append(list(r.simplify(.1).coords))
     if not m["un"] or m["w"]>5:
         c=LineString(c)
         for s in range(2,int(c.length)-3,10):
             a,b=c.interpolate(s),c.interpolate(s+3)
-            if route.covers(a) and VOIES.distance(a)>2.2:tirets+=[a.coords[0],b.coords[0]]
+            if route.covers(a) and VOIES.distance(a)>2.2 and not autre.intersects(LineString((a,b))):tirets+=[a.coords[0],b.coords[0]]
 
 # ---------- bâtiments ----------
 def bati(p,t,i):
@@ -336,7 +365,7 @@ def plats(test,mini=20):
 arbres=[xz(e) for e in E if e["type"]=="node" and e["t"].get("natural")=="tree"]
 for e in W:
     if e["t"].get("natural")=="tree_row":l=LineString(G(e));arbres+=[l.interpolate(s).coords[0] for s in range(3,int(l.length),8)]
-dedans=STRtree([p for p,_ in bat]);arbres=[p for p in arbres if not any(bat[i][0].contains(Point(p)) for i in dedans.query(Point(p)))]
+dedans=STRtree([p for p,_ in bat]);MOUILLE=EAU.difference(TABLIERS).buffer(1);shapely.prepare(MOUILLE);arbres=[p for p in arbres if not MOUILLE.contains(Point(p)) and not any(bat[i][0].contains(Point(p)) for i in dedans.query(Point(p)))]
 rues=[]
 for m in morceaux:rues.append([0,round(m["w"],1),0,code(LineString(m["p"]).simplify(.15).coords)])
 for e in W:
@@ -355,8 +384,11 @@ for e in E:
         p=xz(e)
         if Point(p).distance(VOIES)<4 and not any(dist(p,q)<15 for q in reels):reels.append(p)
 autres=[LineString(G(e)) for e in W if e["t"].get("railway")=="tram"]
-autres=[r for r in autres if r.difference(VOIES.buffer(.12)).length>3]
+RELEVE=unary_union(RELEVE).buffer(.12);autres=[r for r in autres if r.difference(RELEVE).length>3]
 
+def cases(p,c=200):
+    """le jeu range chaque morceau de chaussée dans la case de 200 m de son centre : aucun ne doit en déborder"""
+    x0,y0,x1,y1=p.bounds;return [r for i in range(math.floor(x0/c),math.floor(x1/c)+1) for q in polys(p.intersection(box(i*c,y0,i*c+c,y1))) for j in range(math.floor(q.bounds[1]/c),math.floor(q.bounds[3]/c)+1) for r in polys(q.intersection(box(i*c,j*c,i*c+c,j*c+c)))]
 rnd=lambda l:[[round(a,1),round(b,1)] for a,b in l]
 s1n=[n for n,_ in S1];A,B=s1n[0],s1n[-1]
 MONDE=dict(main=code(v1,100),ret=code(v2,100),st=[q for _,q in S1],st2=[q for _,q in S2],vit=VIT,
@@ -373,7 +405,7 @@ MONDE=dict(main=code(v1,100),ret=code(v2,100),st=[q for _,q in S1],st2=[q for _,
   res=dict(st={},h={A+"|"+B:[[n,m*60] for n,m in zip(s1n,CONF["minutes1"])],B+"|"+A:[[n,m*60] for n,m in zip(s1n[::-1],CONF["minutes2"])]}),
   gare=[round(v,2) for v in REPERE],partages=Z,
   **{k:[] for k in("fer","coupe","passer","fosse","creux","ponts","stade")})
-ROUTE=dict(trot=[anneaux(p) for p in polys(trot) if p.area>2],files=[[code(p),s,g] for p,s,g in files],sol=[anneaux(p) for p in polys(route) if p.area>1],rives=[code(r) for r in rives],tirets=code(tirets))
+ROUTE=dict(trot=[anneaux(p) for p in polys(trot) if p.area>2],files=[[code(p),s,g] for p,s,g in files],sol=[anneaux(q) for p in polys(route) if p.area>1 for q in cases(p) if q.area>.05],rives=[code(r) for r in rives],tirets=code(tirets))
 js=lambda o:json.dumps(o,ensure_ascii=False,separators=(",",":"))
 sortie=re.sub(r"[^/]*$","",sys.argv[0])+"../js/ligne%d-donnees.js"%N
 open(sortie,"w").write("/* ligne %d : produit par outils/osm.py, ne pas modifier à la main. © contributeurs OpenStreetMap (ODbL), horaires Naolib (GTFS) */\n"%N
