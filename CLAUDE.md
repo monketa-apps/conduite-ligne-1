@@ -48,4 +48,5 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 - **Préserver l'existant** : Ne jamais supprimer ou casser les fonctionnalités déjà en place (mode Économie batterie, commandes clavier `↑` `↓` `Espace` `A` `Z` `E` `R` `Échap`, contrôle tactile mobile, changement de cabine aux terminus, crédits Naolib/OSM).
 - **Gestion mémoire** : Toujours libérer les géométries, matériaux et textures (`dispose()`) lors du changement de profil graphique ou de service.
 - **Vérification systématique** : Après toute modification, tester via un serveur HTTP local (`python -m http.server` ou `npx serve`) et vérifier l'absence totale d'erreurs console (JS, imports ES Modules, WebGPU/WGSL).
+- **Modèles 3D des rames** : dans `modeles/` ; pour en créer ou en modifier un, suivre `.claude/skills/modele-rame-3d/SKILL.md`.
 - **Numéro de version** : dès que `js/` change, `node test/jeu.mjs` donne le nouveau `?v=` à mettre partout dans `index.html` (sinon les navigateurs mélangent anciens et nouveaux fichiers).
