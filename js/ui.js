@@ -8,7 +8,7 @@ import {hauteurBati} from "./city-batiments.js";
 import {haies,couronnes,signaux} from "./city-arbres.js";
 import {MODS} from "./tram.js";
 import {E,VUES,limite,dire,partir,ouvrir} from "./tram-conduite.js";
-import {cab,poste,lampeCab,manip,NOMS_ZOOM,format,cadrage,angle,garderAngle,placerMiroirs,majEcrans,majRetros,toucher} from "./tram-cabine.js";
+import {cab,poste,lampeCab,manip,NOMS_ZOOM,format,cadrage,angle,garderAngle,placerMiroirs,majEcrans,majRetros,toucher,saisir,montrerCabine,posteModele,OEIL} from "./tram-cabine.js";
 
 Object.assign(gameState,{cadrer});   // appelées aussi par les modules chargés avant celui-ci
 
@@ -16,21 +16,22 @@ Object.assign(gameState,{cadrer});   // appelées aussi par les modules chargés
 /* ---------- caméra ---------- */
 let lacet=.3,tang2=.3,recul=34,pince=0;
 export const doigts=new Map(),cv=$("v");
-cv.addEventListener("pointerdown",e=>{depart=[e.clientX,e.clientY];doigts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointerdown",e=>{prise=doigts.size===0&&VUES[gameState.vue]==="conducteur"&&saisir(e.clientX,e.clientY)?{id:e.pointerId,y:e.clientY,cmd:E.cmd}:prise;depart=[e.clientX,e.clientY];doigts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId)});
 cv.addEventListener("pointermove",e=>{
   const a=doigts.get(e.pointerId);if(!a)return;
+  if(prise?.id===e.pointerId){if(E.auto)commandes(false);E.urg=false;E.cmd=Math.max(-1,Math.min(1,prise.cmd+(prise.y-e.clientY)/(innerHeight*.2)));$("levier").value=Math.round(E.cmd*100);return;}
   if(doigts.size===1&&VUES[gameState.vue]==="conducteur"){tete=Math.max(-2.7,Math.min(2.7,tete+(e.clientX-a[0])*.005));incl=Math.max(-1.1,Math.min(.6,incl+(e.clientY-a[1])*.004));}
   else if(doigts.size===1){lacet-=(e.clientX-a[0])*.006;tang2=Math.max(.02,Math.min(1.3,tang2+(e.clientY-a[1])*.004));}
   doigts.set(e.pointerId,[e.clientX,e.clientY]);
   if(doigts.size===2){const [p,q]=[...doigts.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pince)recul=Math.max(10,Math.min(120,recul*pince/d));pince=d;}
 });
-for(const t of["pointerup","pointercancel"])cv.addEventListener(t,e=>{doigts.delete(e.pointerId);pince=0});
+for(const t of["pointerup","pointercancel"])cv.addEventListener(t,e=>{doigts.delete(e.pointerId);pince=0;if(prise?.id===e.pointerId)prise=null;});
 cv.addEventListener("pointerup",e=>{if(VUES[gameState.vue]==="conducteur"&&depart&&Math.hypot(e.clientX-depart[0],e.clientY-depart[1])<7)toucher(e.clientX,e.clientY);depart=null;});
 cv.addEventListener("wheel",e=>{if(VUES[gameState.vue]==="conducteur"){if(e.ctrlKey)return;const d=Math.max(-3,Math.min(3,e.deltaY*(e.deltaMode===1?.66:.02)));gameState.libre[format()]=Math.max(45,Math.min(125,angle()+d));garderAngle();ecrireZoom();return;}recul=Math.max(10,Math.min(120,recul*(1+Math.sign(e.deltaY)*.1)))},{passive:true});
-let elev=.3;gameState.sQuai=0;let tete=0;let incl=-.3;gameState.image=0;let depart=null;
+let prise=null;let elev=.3;gameState.sQuai=0;let tete=0;let incl=-.3;gameState.image=0;let depart=null;
 export function cadrer(){
   const v=VUES[gameState.vue];
-  const enCab=v==="conducteur";gameState.rame.mods[0].visible=!enCab;cab.visible=enCab;lampeCab.intensity=enCab?(gameState.cabine==="citadis"?.22:.24)*Math.PI*.65:0;cab.updateWorldMatrix(true,true);poste.getWorldPosition(lampeCab.position);
+  const enCab=v==="conducteur";montrerCabine(enCab);lampeCab.intensity=enCab?(gameState.cabine==="citadis"?.22:.24)*Math.PI*.65:0;cab.updateWorldMatrix(true,true);poste.getWorldPosition(lampeCab.position);
   gameState.camera.fov=enCab?angle():v==="voyageur"?70:55;gameState.camera.near=enCab?.1:.3;gameState.camera.updateProjectionMatrix();
   if(v==="suivi"){
     const c=point(E.s-14,VOIE,2),k=Math.min(1,Math.max(0,-point(E.s-23).y/2.5)),a=cap(tang(E.s-14))+lacet*(1-k),d=recul*(gameState.camera.aspect<1?1.25:1);
@@ -44,7 +45,7 @@ export function cadrer(){
     gameState.camera.position.set(c.x+Math.sin(a)*Math.cos(elev)*d,c.y+Math.sin(elev)*d,c.z+Math.cos(a)*Math.cos(elev)*d);gameState.camera.lookAt(c);
   }else if(enCab){
     const g=gameState.rame.mods[0];cab.position.copy(g.position);cab.rotation.copy(g.rotation);cab.position.add(V(0,0,-(gameState.rame.MODS[0].len-MODS[0].len)/2).applyEuler(g.rotation));cab.updateMatrixWorld(true);
-    poste.getWorldPosition(gameState.camera.position);gameState.camera.rotation.order="YXZ";gameState.camera.rotation.set(incl+g.rotation.x*Math.cos(tete),g.rotation.y+tete,0);{const R=cadrage()[1];gameState.camera.position.x+=Math.sin(g.rotation.y)*R;gameState.camera.position.z+=Math.cos(g.rotation.y)*R;gameState.camera.position.y+=cadrage()[4]||0;}
+    if(posteModele())g.updateWorldMatrix(true,false),gameState.camera.position.copy(OEIL).applyMatrix4(g.matrixWorld);else poste.getWorldPosition(gameState.camera.position);gameState.camera.rotation.order="YXZ";gameState.camera.rotation.set(incl+g.rotation.x*Math.cos(tete),g.rotation.y+tete,0);{const R=cadrage()[1];gameState.camera.position.x+=Math.sin(g.rotation.y)*R;gameState.camera.position.z+=Math.cos(g.rotation.y)*R;gameState.camera.position.y+=cadrage()[4]||0;}
     manip.rotation.x=-Math.max(-1,Math.min(1,E.urg?-1:E.cmd))*.45;
     if(gameState.image%5===0)majEcrans();if(!gameState.enChauffe)majRetros();gameState.image++;
   }else if(v==="voyageur"){
@@ -64,8 +65,8 @@ export function cadrer(){
 $("levier").addEventListener("input",e=>{if(E.auto)commandes(false);E.cmd=e.target.value/100;E.urg=false;});
 export function commandes(auto){E.auto=auto;$("auto").textContent=auto?"Conduire":"Pilote auto";$("auto").classList.toggle("on",auto);
   if(!auto){E.cmd=Math.min(0,E.cmd<0?E.cmd:-.3);$("levier").value=Math.round(E.cmd*100);}}
-export function majVue(){const enCab=VUES[gameState.vue]==="conducteur";document.body.classList.toggle("cabine",enCab);$("cam").textContent="Vue : "+VUES[gameState.vue];tete=0;incl=cadrage()[2];gameState.image=0;placerMiroirs(innerWidth<innerHeight);taille();
-  if(enCab)dire("Glissez pour tourner la tête. Le coup-de-poing rouge et les boutons de porte fonctionnent.",5);}
+export function majVue(){const enCab=VUES[gameState.vue]==="conducteur";document.body.classList.toggle("cabine",enCab);$("cam").textContent="Vue : "+VUES[gameState.vue];tete=0;incl=cadrage()[2]-(posteModele()?.16:0);gameState.image=0;placerMiroirs(innerWidth<innerHeight);taille();
+  if(enCab)dire("Glissez pour tourner la tête. "+(posteModele()?"La manette et les touches du pupitre fonctionnent.":"Le coup-de-poing rouge et les boutons de porte fonctionnent."),5);}
 function changerVue(){gameState.vue=(gameState.vue+1)%VUES.length;majVue();}
 $("auto").onclick=()=>{commandes(!E.auto);dire(E.auto?"Pilote automatique.":"À vous : poussez vers Traction.");};
 $("portes").onclick=()=>ouvrir();
@@ -99,7 +100,11 @@ addEventListener("keyup",e=>{if(e.key===" "&&!enPause())e.preventDefault();});
 const avisV=new THREE.Vector3();
 export function placerAvis(){
   let y=$("bas").getBoundingClientRect().top,dx=0,vu=true;
-  if(innerWidth>=1000&&document.body.classList.contains("cabine")&&cab.visible){
+  const accroche=posteModele();
+  if(innerWidth>=1000&&document.body.classList.contains("cabine")&&accroche){
+    gameState.camera.updateMatrixWorld();avisV.set(0,1.77,-6.45).applyMatrix4(gameState.rame.mods[0].matrixWorld).applyMatrix4(gameState.camera.matrixWorldInverse);
+    if(avisV.z>-.1)vu=false;else{avisV.applyMatrix4(gameState.camera.projectionMatrix);y=Math.min(y,(1-avisV.y)/2*innerHeight);dx=avisV.x*innerWidth/2;}
+  }else if(innerWidth>=1000&&document.body.classList.contains("cabine")&&cab.visible){
     /* ordinateur : accrochées au milieu du bord supérieur du tableau de bord, elles restent avec lui quand on tourne la tête */
     gameState.camera.updateMatrixWorld();cab.updateMatrixWorld(true);
     let haut=Infinity;

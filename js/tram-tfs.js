@@ -3,13 +3,14 @@
 import {gameState} from "./state.js";
 import {THREE,T} from "./outils.js";
 import {ANISO,KDED,AMIS,BOITE,Standard,Verni,refleter} from "./textures.js";
-import {TOUTES,TFS_GAREES,girouetteTFS} from "./tram.js";
+import {TOUTES,TFS_GAREES,FLOTTE,girouetteTFS} from "./tram.js";
 import {animerPortes} from "./tram-service.js";
+import {creerPoste} from "./tram-tfs-cabine.js";
 
 const NIVEAU={low:"eco",medium:"standard",high:"ultra"};
 /* ce que la lumière du salon éclaire la nuit ; les lampes : plafonnier (la nuit seulement), phares et feux (toujours) */
 const SALON=/^(Salon|Salon_inox|Salon_plafond|Salon_nez_marche|Habillage_creme|Sol|Portes_interieur)$/,LAMPE={Eclairage_plafond:.75,Phares:1,Feux_arriere:1};
-const VITRE=/^(Vitres|Nez_vitrage)$/,GRANDE=/^(Salon|Nez_blanc|Nez_vert|Nez_gris|Tableau_de_bord)$/,PEINT=/^Nez_(blanc|vert)$/,MOBILE=/_(Porte|Marchepied)_\d+$/;
+const VITRE=/^(Vitres|Nez_vitrage)$/,GRANDE=/^(Salon|Nez_blanc|Nez_vert|Nez_gris|Tableau_de_bord)$/,PEINT=/^Nez_(blanc|vert)$/,MOBILE=/_(Porte|Marchepied)_\d+$|^Av_Manette$/;
 
 /* ---------- lecture du .glb (glTF 2.0 sans compression) ---------- */
 function ouvrir(brut){
@@ -59,11 +60,13 @@ function vitrage(niveau){
 }
 
 /* ---------- géométrie : les maillages d'une voiture réunis par matière, portes et marchepieds à part ---------- */
+/* l'essuie-glace du pare-brise, seul joint noir aussi en avant */
+const ESSUIE=(x,y,z)=>z<-6.77&&y>1.2;
 function reunir(G,morceaux,etage){
   let ns=0,ni=0;for(const{p}of morceaux){ns+=G.accessors[p.attributes.POSITION].count;ni+=G.accessors[p.indices].count;}
   const P=new Float32Array(ns*3),N=new Float32Array(ns*3),U=new Float32Array(ns*2),C=new Uint8Array(ns*4),E=new Uint8Array(ns*4),I=new(ns>65535?Uint32Array:Uint16Array)(ni);
   const souple=morceaux.some(q=>q.p.targets),dP=souple&&new Float32Array(ns*3),dN=souple&&new Float32Array(ns*3);let s=0,k=0;
-  for(const{p,o}of morceaux){
+  for(const{p,o,tri}of morceaux){
     const a=p.attributes,pos=G.lire(a.POSITION),n=pos.length/3,vc=a.COLOR_0!==undefined&&G.lire(a.COLOR_0),M=G.materials[p.material],r=M.pbrMetallicRoughness,f=r.baseColorFactor||[1,1,1,1];
     for(let i=0;i<n;i++){for(let j=0;j<3;j++){P[(s+i)*3+j]=pos[i*3+j]+o[j];C[(s+i)*4+j]=texel(ecran(f[j]*(vc?vc[i*4+j]:1)));}}
     N.set(G.lire(a.NORMAL),s*3);if(a.TEXCOORD_0!==undefined)U.set(G.lire(a.TEXCOORD_0),s*2);
@@ -71,11 +74,11 @@ function reunir(G,morceaux,etage){
     /* sous la caisse et dans le salon, le ciel ne se reflète presque pas */
     const lum=texel(LAMPE[M.name]||(SALON.test(M.name)?.5:0)),e=[etage(M),texel(r.roughnessFactor??1),texel((r.metallicFactor??1)*(/^(Salon|Dessous)/.test(M.name)?.3:1)),PEINT.test(M.name)&&r.metallicRoughnessTexture?255:0];
     for(let i=s;i<s+n;i++){C[i*4+3]=lum;E.set(e,i*4);}
-    const x=G.lire(p.indices);for(let i=0;i<x.length;i++)I[k++]=x[i]+s;
+    const x=G.lire(p.indices);for(let i=0;i<x.length;i+=3)if(!tri||tri(P,s+x[i]))for(let j=0;j<3;j++)I[k++]=x[i+j]+s;
     s+=n;
   }
   const g=new THREE.BufferGeometry(),at=(t,n,norme)=>new THREE.BufferAttribute(t,n,norme);
-  g.setAttribute("position",at(P,3));g.setAttribute("normal",at(N,3));g.setAttribute("uv",at(U,2));g.setAttribute("teinte",at(C,4,true));g.setAttribute("etat",at(E,4,true));g.setIndex(at(I,1));
+  g.setAttribute("position",at(P,3));g.setAttribute("normal",at(N,3));g.setAttribute("uv",at(U,2));g.setAttribute("teinte",at(C,4,true));g.setAttribute("etat",at(E,4,true));g.setIndex(at(I.slice(0,k),1));
   if(souple){g.morphAttributes.position=[at(dP,3)];g.morphAttributes.normal=[at(dN,3)];g.morphTargetsRelative=true;}
   g.computeBoundingSphere();return g;
 }
@@ -94,7 +97,10 @@ async function charger(niveau){
   const pieces=[];
   for(const v of G.nodes.find(n=>n.name==="TFS").children){
     const voiture=G.nodes[v],fixes=new Map(),mobiles=[];
-    const ranger=(l,p,o)=>{const c=classe(G.materials[p.material]);if(!l.has(c))l.set(c,[]);l.get(c).push({p,o});};
+    const avant=voiture.name==="Voiture_avant",mettre=(l,c,q)=>{if(!l.has(c))l.set(c,[]);l.get(c).push(q);};
+    const ranger=(l,p,o)=>{const M=G.materials[p.material],c=classe(M);
+      if(avant&&M.name==="Nez_joint"){const e=(P,i)=>ESSUIE(P[i*3],P[i*3+1],P[i*3+2]);mettre(l,"essuie",{p,o,tri:e});mettre(l,c,{p,o,tri:(P,i)=>!e(P,i)});}
+      else mettre(l,avant&&M.name==="Nez_vitrage"?"pare":c,{p,o});};
     const voir=(i,l,o)=>{const n=G.nodes[i],t=n.translation||[0,0,0],m=MOBILE.test(n.name);let q=o.map((x,j)=>x+t[j]);
       if(m){l=new Map();mobiles.push({nom:n.name,l,pos:q});q=[0,0,0];}
       if(n.mesh!==undefined)for(const p of G.meshes[n.mesh].primitives)ranger(l,p,q);
@@ -106,10 +112,11 @@ async function charger(niveau){
   }
   const blanc=G.materials.find(m=>m.name==="Nez_blanc"),mr=blanc.pbrMetallicRoughness.metallicRoughnessTexture,nt=blanc.normalTexture,low=niveau==="low";
   const tex={petites:await etages(G,petites,256),grandes:await etages(G,grandes,low?512:1024),mr:!low&&mr?await simple(G,mr.index):null,relief:!low&&nt?await simple(G,nt.index):null};
-  const mats={petite:matiere(niveau,tex.petites),grande:matiere(niveau,tex.grandes,tex.mr,tex.relief),vitre:vitrage(niveau)};mats.retro=mats.petite;
+  const mats={petite:matiere(niveau,tex.petites),grande:matiere(niveau,tex.grandes,tex.mr,tex.relief),vitre:vitrage(niveau)};mats.retro=mats.essuie=mats.petite;mats.pare=mats.vitre;
   const par=n=>pieces.find(p=>p.nom===n);
   for(const p of pieces)if(p.fixes.retro){p.retros=cotes(p.fixes.retro);p.fixes.retro.dispose();delete p.fixes.retro;}
-  return{niveau,tex,mats,voitures:["Voiture_avant","Voiture_centrale","Voiture_arriere"].map(par),soufflets:["Soufflet_1","Soufflet_2"].map(par)};
+  const tdb=G.materials.find(m=>m.name==="Tableau_de_bord").pbrMetallicRoughness.baseColorTexture,b=await G.image(tdb.index),tableau=toileDe(b);b.close();
+  return{niveau,tex,mats,tableau,voitures:["Voiture_avant","Voiture_centrale","Voiture_arriere"].map(par),soufflets:["Soufflet_1","Soufflet_2"].map(par)};
 }
 function jeter(M){
   for(const p of[...M.voitures,...M.soufflets])for(const l of[p.fixes,...p.mobiles.map(m=>m.geos),(p.retros||[]).map(r=>r.g)])for(const g of Object.values(l))g.dispose();
@@ -134,6 +141,7 @@ function habillerRame(r,M,garee){
     if(p.fixes.girouette){const o=new THREE.Mesh(p.fixes.girouette,girouetteTFS(dest||"Dépôt"));o.userData={dest,girouette:true};g.add(o);nez.push(o);r.nouvelles.push(o);}
     for(const q of p.mobiles){
       const v=new THREE.Group();v.position.set(...q.pos);for(const[c,geo]of Object.entries(q.geos))piece(v,geo,M.mats[c]);g.add(v);r.nouvelles.push(v);
+      if(q.nom==="Av_Manette"){r.manette=v;continue;}
       const[x,,z]=q.pos,c=Math.sign(x);
       if(/March/.test(q.nom)){r.marches.push({v,c});continue;}
       const t=m.trous.reduce((a,b)=>Math.abs(b-z)<Math.abs(a-z)?b:a),seule=Math.abs(z-t)<.05,b=q.geos.grande;b.computeBoundingBox();const l=b.boundingBox.max.z-b.boundingBox.min.z;
@@ -146,8 +154,9 @@ function habillerRame(r,M,garee){
   r.nez=nez;
   if(garee){r.groupe.updateMatrixWorld(true);return;}
   animerPortes(r,1,0);
-  const fixes=new Set(r.nouvelles.filter(o=>o.isMesh));
+  const fixes=new Set(r.nouvelles.filter(o=>o.isMesh)),mien=r===FLOTTE.joueur.tfs;r.poste?.groupe.traverse(o=>fixes.add(o));if(mien)r.manette.children.forEach(o=>fixes.add(o));
   for(const g of[...r.mods,...r.soufflets])gameState.lotir(g,[g],{proche:true,unBloc:true,exclus:fixes});
+  if(mien){r.pare=r.nouvelles.find(o=>o.geometry===M.voitures[0].fixes.pare);r.essuie=r.nouvelles.find(o=>o.geometry===M.voitures[0].fixes.essuie);(r.poste||=creerPoste(r,M.tableau)).brancher();}
 }
 let enPlace=null,tour=0;
 /* appelé à chaque changement de profil graphique (low, medium, high) */

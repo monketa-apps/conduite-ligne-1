@@ -62,7 +62,7 @@ const essais={
     assert.ok(r.length>=12);for(const[t,n]of r)assert.ok(n>2000&&n<25000,t+" : "+n+" triangles");
   },
   async "rames TFS modelées"(){   // chaque profil a son fichier ; toutes les TFS le reçoivent, et le précédent est libéré
-    const p=await ouvrir();
+    const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.tfs.modele,null,{timeout:60000});   // le jeu a fini son propre choix
     for(const[profil,max]of[["low",31000],["medium",65000],["low",31000]]){
       await p.evaluate(async profil=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
         await(await mod("tram-tfs")).choisirTFS(profil);},profil);
@@ -71,6 +71,19 @@ const essais={
           return{n,modele:!!q.modele,portes:q.vantaux.length,marches:q.marches.length,nez:q.nez.map(z=>z.userData.dest||"Dépôt")};});});
       assert.ok(r.length>4);for(const q of r)assert.ok(q.modele&&q.portes===28&&q.marches===16&&q.nez.length===2&&q.n>20000&&q.n<max,profil+" : "+JSON.stringify(q));
     }
+  },
+  async "cabine de la TFS modelée"(){   // chaque touche du pupitre agit, la manette se prend, et la cabine suit la rame choisie
+    const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.tfs.poste,null,{timeout:60000});
+    const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{gameState}=await mod("state"),C=await mod("tram-cabine"),{E}=__jeu,o={},$=i=>document.getElementById(i);let gong=0;gameState.evt.gong=()=>{gong++;};
+      const voir=()=>{gameState.vue=0;$("cam").click();gameState.cadrer();},vue=()=>[C.cab.visible,gameState.rame.mods[0].visible,!!C.posteModele()];
+      __jeu.choisirRame("tfs");__jeu.partir(3,1);voir();o.tfs=vue();
+      const etat=()=>[E.auto,E.urg,E.portes,$("tps").textContent,gameState.vue,$("panneau").open,JSON.stringify(gameState.libre),gong].join(),l=[];C.posteModele().groupe.traverse(z=>{if(z.userData.eclat)l.push(z);});
+      o.muettes=l.filter(z=>{E.auto=false;E.urg=false;E.portes=false;E.v=0;const a=etat();z.userData.action();const b=etat();if($("panneau").open)$("fermer").click();voir();return a===b;}).length;o.touches=l.length;
+      E.auto=false;E.urg=false;const place=c=>{E.cmd=c;gameState.majCabine(.05,0);return gameState.rame.manette.position.z;};o.manette=[place(1)<place(0),place(0)<place(-1)];
+      const w=C.posteModele().prise.getWorldPosition(gameState.camera.position.clone());gameState.camera.lookAt(w);gameState.camera.clearViewOffset();gameState.camera.updateProjectionMatrix();gameState.camera.updateMatrixWorld();o.prise=C.saisir(innerWidth/2,innerHeight/2);
+      __jeu.choisirRame("caf");voir();o.caf=vue();__jeu.choisirRame("tfs");voir();o.retour=vue();return o;});
+    assert.deepEqual(r,{tfs:[false,true,true],muettes:2,touches:18,manette:[true,true],prise:true,caf:[true,false,false],retour:[false,true,true]});   // les deux rangées du clavier ne changent que l'afficheur
   },
   async "choix de la ligne"(){
     const bloque=()=>{Storage.prototype.getItem=Storage.prototype.setItem=Storage.prototype.removeItem=()=>{throw new Error("stockage bloqué");};};
@@ -180,7 +193,7 @@ async function reprise(k,quand,suite="",preparer){
 const lancer=noms=>Promise.allSettled(noms.map(async n=>{const t=Date.now();try{await essais[n]();console.log("ok     "+n+" ("+Math.round((Date.now()-t)/1000)+" s)");}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
 const noms=Object.keys(essais).filter(n=>n.includes(process.argv[2]||"")),bilan=[];
 /* en lots, pour ne pas surcharger la machine ; « appareil lent » passe seul : il mesure une durée */
-for(const lot of[noms.filter(n=>/trajet|reprise|courbes/.test(n)),noms.filter(n=>/choix|rames|fichier/.test(n)),noms.filter(n=>!/trajet|reprise|courbes|choix|rames|fichier|lent/.test(n)),noms.filter(n=>/lent/.test(n))]){
+for(const lot of[noms.filter(n=>/trajet|reprise|courbes/.test(n)),noms.filter(n=>/choix|fichier/.test(n)),noms.filter(n=>/rames|cabine/.test(n)),noms.filter(n=>!/trajet|reprise|courbes|choix|rames|fichier|cabine|lent/.test(n)),noms.filter(n=>/lent/.test(n))]){
   bilan.push(...await lancer(lot));for(const c of nav.contexts())await c.close();}
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");

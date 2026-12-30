@@ -13,7 +13,7 @@ import {LOIRE} from "./city-decor.js";
 import {couronnes,PORTEE} from "./city-arbres.js";
 import {reculNez,TOUTES} from "./tram.js";
 import {VUES,dire} from "./tram-conduite.js";
-import {cab,poste,noir,montants} from "./tram-cabine.js";
+import {cab,poste,noir,montants,pluieVitre,enCabine,posteModele} from "./tram-cabine.js";
 import {cv} from "./ui.js";
 import {trafic} from "./traffic.js";
 
@@ -271,7 +271,7 @@ export const amb=(()=>{
   gVitre.setAttribute("position",new THREE.Float32BufferAttribute([-1.04,-.36,-1.56, 1.04,-.36,-1.56, .84,.92,-1.0, -1.04,-.36,-1.56, .84,.92,-1.0, -.84,.92,-1.0],3));
   gVitre.setAttribute("uv",new THREE.Float32BufferAttribute([0,0, 1,0, .9,1, 0,0, .9,1, .1,1],2));
   const parebrise=new THREE.Mesh(gVitre,new THREE.MeshBasicMaterial({map:tVitre,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false}));
-  parebrise.renderOrder=5;poste.add(parebrise);parebrise.visible=false;
+  parebrise.renderOrder=5;pluieVitre.add(parebrise);parebrise.visible=false;
   let phase=0,compte=0,attente=0;
   /* grand essuie-glace : une longue lame presque aussi haute que la vitre, qui va d'un montant à l'autre */
   const zv=y=>-1.545+(y+.36)/1.28*.56;   // profondeur du pare-brise à la hauteur y
@@ -298,12 +298,12 @@ export const amb=(()=>{
     const avant=phase,pas=dt*(choix.m==="pluie"?3:1.9);
     if(actif)phase+=pas;
     else if(phase){const suite=phase+pas;phase=Math.floor(suite/6.28319)>Math.floor(phase/6.28319)?0:suite;}  // finit sa course puis se range
-    poserEssuie(balayage(phase));
-    parebrise.visible=actif&&cab.visible;if(!parebrise.visible)return;
+    const p=posteModele(),k=p?-.53:1;if(p)p.essuyer(balayage(phase)*k);else poserEssuie(balayage(phase));
+    parebrise.visible=actif&&enCabine;if(!parebrise.visible)return;
     attente+=dt*(choix.m==="pluie"?170:22);
     for(;attente>=1;attente--)goutte(Math.random()*512,Math.random()*320,choix.m==="pluie"?.9+Math.random()**3*2.6:.8+Math.random()*1.5);
     /* la lame nettoie toute la bande qu'elle vient de traverser */
-    const u0=Math.min(balayage(avant),balayage(phase)),u1=Math.max(balayage(avant),balayage(phase));
+    const u0=Math.min(balayage(avant)*k,balayage(phase)*k),u1=Math.max(balayage(avant)*k,balayage(phase)*k);
     const X=x=>256+x*245,Y=y=>(1-(y+.36)/1.28)*320;
     vx.globalCompositeOperation="destination-out";vx.fillStyle="#000";vx.beginPath();
     vx.moveTo(X(u0*XB-.04),Y(-.36));vx.lineTo(X(u1*XB+.04),Y(-.36));vx.lineTo(X(u1*XT+.04),Y(.89));vx.lineTo(X(u0*XT-.04),Y(.89));vx.closePath();vx.fill();

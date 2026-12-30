@@ -42,6 +42,7 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 - `js/city.js` : Données OpenStreetMap, bâtiments nantais avec mapping UV réaliste (1 étage ≈ 3,2 m), voirie, voies ferrées, aiguillages, poteaux LAC/caténaires, stations GTFS Naolib, éclairage et effets météo.
 - `js/tram.js` : Modèles 3D des rames (Citadis, Incentro, CAF, TFS), cabine conducteur intérieure, changement de cabine aux terminus (Jamet / François Mitterrand / Babinière / Beaujoire / Ranzay), physique traction/freinage/urgence et portes.
 - `js/tram-tfs.js` : rame TFS modelée dans Blender (`modeles/tfs/tfs-eco|standard|ultra.glb`, un fichier par profil graphique), lue une fois le menu affiché. Elle remplace la TFS dessinée par `js/tram.js`, qui reste en secours si le fichier manque.
+- `js/tram-tfs-cabine.js` : vue conducteur dans la cabine de la TFS modelée (aiguille, afficheur, touches, manette, rétroviseurs, essuie-glace). Les autres rames gardent les cabines de `js/tram-cabine.js`.
 - `js/traffic.js` : Signalisation tramway (R17 barre horizontale/verticale, losange orange, « ! » bleu clignotant), voie unique, imprévus (piétons, voitures, travaux, rame en panne, manifestation).
 - `js/accidents.js` : Déraillement (courbe prise trop vite, choc à 20 km/h ou plus), secousses, intervention des pompiers et fenêtre « Game over ». Les rayons et vitesses des courbes sont dans `js/city-trace.js` (`SEUILS`, `courbes`).
 - `js/ui.js` : Contrôles HUD (manipulateur traction/frein tactile et clavier, boutons portes/gong/vue/aide, menus de prise de service, bandeau d'alerte).
