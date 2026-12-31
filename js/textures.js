@@ -402,7 +402,7 @@ function*pavesPBR(N){
   const A=new Uint8Array(P*4),B=new Uint8Array(P*4);let m=0;
   for(let k=0;k<P;k++){m+=C[k*3+1];}m=.49/(m/P);          // la teinte moyenne ne dépend pas du tirage
   for(let k=0;k<P;k++){for(let c=0;c<3;c++)A[k*4+c]=Math.max(0,Math.min(255,C[k*3+c]*m*255));A[k*4+3]=B[k*4+3]=255;B[k*4+2]=Math.max(0,Math.min(255,R[k]*255));}
-  yield;sobel(H,N,4,B,0);return[A,B];
+  yield;sobel(H,N,4,B,0);return[A,B,hauteur(H,-10,6)];
 }
 /* ballast et gazon, 2,40 m de côté, sans raccord visible : [écarts de teinte du ballast, ceux du gazon, pentes des deux (ballast en rouge et vert, gazon en bleu et alpha)].
    La teinte se multiplie à la couleur du sol (128 : inchangée), pour servir au ballast gris comme au brun-rouge, et suivre les saisons */
@@ -431,7 +431,7 @@ function*ballastHerbe(N){
     for(let x=0;x<N;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[mod(y)*N+x];for(let y=0;y<N;y++){o[y*N+x]=s/L;s+=t[mod(y+r+1)*N+x]-t[mod(y-r)*N+x];}}
     return o;};
   const ombrer=(r,p,mini)=>{const m=flou(H,Math.max(1,Math.round(r/mm)));for(let k=0;k<P;k++){const a=Math.max(mini,Math.min(1.12,1+(H[k]-m[k])*p));C[k*3]*=a;C[k*3+1]*=a;C[k*3+2]*=a;}};
-  ombrer(16,.03,.3);yield;sobel(H,N,2.4,S,0);const ballast=sortir();yield;
+  ombrer(16,.03,.3);yield;sobel(H,N,2.4,S,0);const ballast=sortir(),hb=hauteur(H,-20,32);yield;
   /* gazon : brins courts couchés dans tous les sens, quelques-uns secs, sur un fond de terre et d'ombre */
   H.fill(-14);for(let k=0;k<P;k++){const s=.42+h()*.12;C[k*3]=s*.9;C[k*3+1]=s;C[k*3+2]=s*.8;}
   const touffes=Array.from({length:400},()=>[h(),h(),h()]);
@@ -445,11 +445,14 @@ function*ballastHerbe(N){
   ombrer(9,.024,.6);yield;
   /* sans grandes taches : vues de loin, elles dessineraient des rayures régulières */
   for(let c=0;c<3;c++){const V=new Float32Array(P);for(let k=0;k<P;k++)V[k]=C[k*3+c];const M=flou(flou(V,Math.round(45/mm)),Math.round(45/mm));for(let k=0;k<P;k++)C[k*3+c]/=M[k];}yield;sobel(H,N,.9,S,2);
-  return[ballast,sortir(),S];
+  return[ballast,sortir(),S,hb,hauteur(H,-10,16)];
 }
+/* hauteurs d'un relief ramenées entre 0 (fond) et 255 (sommet) */
+function hauteur(H,bas,haut){return Uint8Array.from(H,h=>Math.max(0,Math.min(255,(h-bas)/(haut-bas)*255)));}
 /* toutes les images d'un profil, l'une après l'autre : rien ici ne dépend du reste du jeu, pour pouvoir tourner dans un autre fil */
 function*peindre(N,haut){
-  const s=yield*reliefs(N,true),o={sol:s.d};[o.paveC,o.paveE]=yield*pavesPBR(N);let p;[o.ballast,o.herbe,p]=yield*ballastHerbe(N);if(haut)o.pentes=p;
+  const s=yield*reliefs(N,true),o={sol:s.d};let p,a,b,c;[o.paveC,o.paveE,a]=yield*pavesPBR(N);[o.ballast,o.herbe,p,b,c]=yield*ballastHerbe(N);
+  if(haut){o.pentes=p;const d=o.hauteurs=new Uint8Array(N*N*4);for(let k=0;k<N*N;k++){d[k*4]=a[k];d[k*4+1]=b[k];d[k*4+2]=c[k];}yield;}
   if(haut){o.n1=new Uint8Array(N*N*4);o.n2=new Uint8Array(N*N*4);for(const[k,c,f]of[[0,0,14],[1,2,20],[2,0,14],[3,2,20]]){sobel(s.ch[k],N,f,k<2?o.n1:o.n2,c);yield;}}
   /* les couches de façades l'une derrière l'autre : f, couleur et rugosité ; e, pentes et lumières, ou les lumières seules (un octet au lieu de quatre) quand il n'y a pas de relief.
      1024 points dans tous les profils : à 2048, elles prendraient à elles seules 256 Mo de mémoire graphique */
@@ -463,7 +466,7 @@ let ouvrier=null;
 async function fabriquer(nom,tour){
   const N=TAILLES[nom],haut=nom==="high";ouvrier?.terminate();ouvrier=null;
   try{
-    const url=URL.createObjectURL(new Blob([[reliefs,sobel,facadePBR,pavesPBR,ballastHerbe,peindre].join("\n")+";const g=peindre("+N+","+haut+");let e;do e=g.next();while(!e.done);postMessage(e.value,Object.values(e.value).map(a=>a.buffer));"],{type:"text/javascript"}));
+    const url=URL.createObjectURL(new Blob([[reliefs,sobel,facadePBR,pavesPBR,ballastHerbe,hauteur,peindre].join("\n")+";const g=peindre("+N+","+haut+");let e;do e=g.next();while(!e.done);postMessage(e.value,Object.values(e.value).map(a=>a.buffer));"],{type:"text/javascript"}));
     const w=ouvrier=new Worker(url),o=await new Promise((oui,non)=>{w.onmessage=e=>oui(e.data);w.onerror=e=>{e.preventDefault();non(e);};});
     w.terminate();URL.revokeObjectURL(url);return o;
   }catch(e){
@@ -486,8 +489,32 @@ export function disposeTextures(){
   CIEL.rt?.dispose();CIEL.gen?.dispose();CIEL.rt=CIEL.gen=null;jeu=null;AMIS.forEach(refleter);
 }
 /* la version réaliste d'une matière : mêmes couleurs, image et réglages (partagés, ils continuent de suivre l'heure) */
-/* une image de 2,40 m lue à deux endroits et mélangée par grandes taches : la répétition ne se voit plus */
-export function sansRepetition(t){const q=T.positionWorld.xz.div(2.4),k=T.smoothstep(.4,.6,T.texture(SOLTEX,T.positionWorld.xz.div(31)).level(5).b);return T.mix(T.texture(t,q),T.texture(t,q.add(T.vec2(.37,.61))),k);}
+/* une image de 2,40 m lue à deux endroits selon de grandes taches : la répétition ne se voit plus. creux : voir creuser() */
+const tache=()=>T.texture(SOLTEX,T.positionWorld.xz.div(31)).level(5).b,AILLEURS=[.37,.61];
+export function sansRepetition(t,creux){const q=T.positionWorld.xz.div(2.4),d=T.vec2(...AILLEURS);
+  if(creux)return T.texture(t,q.add(creux.xy)).grad(T.dFdx(q),T.dFdy(q));
+  return T.mix(T.texture(t,q),T.texture(t,q.add(d)),T.smoothstep(.4,.6,tache()));}
+/* Ultra : vrai creux dans le sol. Le regard descend dans le relief jusqu'à toucher la matière, puis repart vers le soleil pour savoir si elle est à l'ombre.
+   Rend le décalage à ajouter aux coordonnées de l'image (x, y) et la part de lumière (z) */
+const SOLEIL=reglage(new THREE.Vector4(0,1,0,1),"vec4").onRenderUpdate((_,n)=>{const s=gameState.soleil;if(s)n.value.copy(s.position).normalize().setW(Math.min(1,s.intensity/1.8));});
+function creuser(X,voie,est,pl){return T.Fn(()=>{
+  const{float,vec2,vec3,vec4,select,texture,If,Loop,Break,positionWorld:M}=T,pave=voie?voie.greaterThan(.5):T.bool(false),q=M.xz.div(2.4).toVar(),
+    uv=(voie?select(pave,T.uv().div(2.4),q):q).toVar(),gx=T.dFdx(uv).toVar(),gy=T.dFdy(uv).toVar(),px=T.cameraWorldMatrix.mul(vec4(T.dFdx(T.positionView),0)).xz.toVar(),py=T.cameraWorldMatrix.mul(vec4(T.dFdy(T.positionView),0)).xz.toVar();
+  const loin=T.positionView.length(),fond=select(pave,float(.026),select(est(5),float(.055),select(est(4),float(.034),select(est(6),float(.026),float(0))))).mul(pl).mul(T.smoothstep(16,34,loin).oneMinus()).mul(NEIGE.mul(.8).oneMinus()).toVar();
+  const masque=select(pave,vec3(1,0,0),select(est(5),vec3(0,1,0),vec3(0,0,1))).toVar(),o=vec3(select(pave,vec2(0),vec2(...AILLEURS).mul(T.step(.5,tache()))),1).toVar();
+  /* du sol à l'image : les pavés suivent les rails, le reste les points cardinaux */
+  const det=px.x.mul(py.y).sub(py.x.mul(px.y)).toVar(),versImage=d=>select(pave,gx.mul(d.x.mul(py.y).sub(d.y.mul(py.x))).add(gy.mul(px.x.mul(d.y).sub(px.y.mul(d.x)))).div(select(det.abs().lessThan(1e-12),float(1),det)),d.div(2.4));
+  const lire=p=>texture(X.hauteurs,p).grad(gx,gy).rgb.dot(masque);
+  If(fond.greaterThan(.001),()=>{
+    const V=T.cameraPosition.sub(M),d=V.xz.div(V.y.max(.02)).negate().toVar();d.mulAssign(T.min(1,float(5).div(d.length().max(.001))));
+    const pas=versImage(d).mul(fond).div(20).toVar(),p=uv.add(o.xy).toVar(),z=float(1).toVar(),h=lire(p).toVar(),ha=h.toVar();
+    Loop(20,()=>{If(h.greaterThanEqual(z),()=>{Break();});ha.assign(h);p.addAssign(pas);z.subAssign(.05);h.assign(lire(p));});
+    const a=h.sub(z).max(0),b=z.add(.05).sub(ha).max(0),t=a.div(a.add(b).max(.0001)).toVar();p.subAssign(pas.mul(t));z.addAssign(t.mul(.05));
+    const S=SOLEIL.xyz,l=versImage(S.xz.div(S.y.max(.3))).mul(fond).toVar(),cache=float(0).toVar(),k=float(.06).toVar();
+    Loop(8,()=>{cache.assign(cache.max(lire(p.add(l.mul(k))).sub(z.add(k)).mul(5)));k.mulAssign(1.42);});
+    o.assign(vec3(p.sub(uv),float(1).sub(cache.min(1).mul(SOLEIL.w).mul(MOUILLE.mul(.7).oneMinus()).mul(.55))));
+  });
+  return o;})().toVar();}
 function realiste(m){
   let v=jeu.faites.get(m);if(v)return v;
   const haut=jeu.nom==="high",f=m.userData.pbr,X=jeu.tex,verni=haut&&(f==="tramBody"||f==="tramGlass");
@@ -496,16 +523,16 @@ function realiste(m){
   if(m.solPart!==undefined)v.solPart=m.solPart;if(CIEL.rt)v.envMap=CIEL.rt.texture;
   const{float,vec3,mix,step,smoothstep,texture,positionWorld:M,normalWorldGeometry:ng}=T,plat=T.abs(ng.y);
   if(f==="sol"){
-    v.solTex=X.sol;const paves=m===MAT.lit,vert=paves||m===MAT.parc||m.userData.herbe;if(vert)v.sols={pave:paves&&X.paveC,ballast:paves&&X.ballast,herbe:X.herbe};
+    v.solTex=X.sol;const paves=m===MAT.lit,vert=paves||m===MAT.parc||m.userData.herbe;const creux=haut&&vert&&creuser(X,paves&&step(50,T.uv().x),k=>T.floor(T.attribute("genre","float").add(.5)).equal(k),smoothstep(.3,.75,plat));if(vert)v.sols={creux,pave:paves&&X.paveC,ballast:paves&&X.ballast,herbe:X.herbe};
     const g0=T.floor(T.attribute("genre","float").add(.5)),g=T.select(g0.equal(9),float(2),g0),est=k=>T.step(T.abs(g.sub(k)),.4),pl=smoothstep(.3,.75,plat);
     const ech=float(3).add(est(2).mul(-.6)).add(est(3).mul(1.5)).add(est(4)).sub(est(5)).add(est(6).mul(5)).sub(est(7).mul(2.1)).add(est(8).mul(4)),q=M.xz.div(ech);
     /* sec : mat ; sous la pluie : pellicule d'eau, et flaques presque lisses là où la couleur les pose déjà (gameState.SOL) */
     const herbe=est(4).add(est(6)).min(1),flaque=smoothstep(.52,.6,texture(SOLTEX,M.xz.div(29)).level(4).b).mul(step(.5,g));
     v.roughnessNode=mix(float(.93).sub(est(2).add(est(7)).mul(.12)),mix(float(.42),float(.06),flaque),MOUILLE.mul(pl).mul(herbe.oneMinus())).add(NEIGE.mul(.05)).min(1);v.metalness=0;
-    const uvP=paves&&T.uv(),voie=paves&&step(50,uvP.x).mul(pl),relief=paves&&texture(X.paveE,uvP.div(2.4));   // pentes, rugosité
+    const uvP=paves&&T.uv(),voie=paves&&step(50,uvP.x).mul(pl),relief=paves&&(creux?texture(X.paveE,uvP.div(2.4).add(creux.xy)).grad(T.dFdx(uvP.div(2.4)),T.dFdy(uvP.div(2.4))):texture(X.paveE,uvP.div(2.4)));   // pentes, rugosité
     if(paves)v.roughnessNode=mix(v.roughnessNode,mix(relief.b,mix(float(.42),float(.06),flaque),MOUILLE).add(NEIGE.mul(.05)).min(1),voie);
     if(haut){
-      const n1=texture(X.n1,q),n2=texture(X.n2,q),p2=vert&&sansRepetition(X.pentes),pente=n1.rg.mul(est(1).add(est(3)).mul(.6)).add(n1.ba.mul(est(2))).add((vert?p2.ba:n2.rg).mul(est(4).add(est(6).mul(.6)))).add((paves?p2.rg:n2.ba).mul(est(5))).add(n2.ba.mul(est(7)));
+      const n1=texture(X.n1,q),n2=texture(X.n2,q),p2=vert&&sansRepetition(X.pentes,creux),pente=n1.rg.mul(est(1).add(est(3)).mul(.6)).add(n1.ba.mul(est(2))).add((vert?p2.ba:n2.rg).mul(est(4).add(est(6).mul(.6)))).add((paves?p2.rg:n2.ba).mul(est(5))).add(n2.ba.mul(est(7)));
       const poids=est(1).add(est(3)).mul(.6).add(est(2)).add(est(4)).add(est(6).mul(vert?.6:0)).add(est(5)).add(est(7)),d=pente.sub(poids.mul(.50196)).mul(2).mul(MOUILLE.mul(flaque).mul(.92).oneMinus()).mul(NEIGE.mul(.7).oneMinus()).mul(smoothstep(12,70,T.positionView.length()).oneMinus());   // au loin le relief scintillerait
       v.normalNode=T.select(plat.greaterThan(.7),T.cameraViewMatrix.transformDirection(vec3(d.x,1,d.y).normalize()),T.normalViewGeometry.mul(T.faceDirection));
       if(paves)v.normalNode=mix(v.normalNode,T.normalMap(vec3(relief.rg,1)),voie.mul(smoothstep(12,70,T.positionView.length()).oneMinus()).mul(NEIGE.mul(.7).oneMinus())).normalize();

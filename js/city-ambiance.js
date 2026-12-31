@@ -91,10 +91,11 @@ export const amb=(()=>{
     const paves=uv&&sols&&sols.pave,uvP=paves&&T.uv(),voie=(paves?step(50,uvP.x).mul(pl):float(0)).toVar();
     const matiere=(sols?select(sols.ballast?est(4).or(est(5)):est(4),pl,float(0)):float(0)).toVar(),dessin=float(1).sub(voie.max(matiere));   // pavés des voies, ballast et gazon : leur propre image remplace le motif commun
     c.mulAssign(float(1).add(motif.mul(amp).mul(pl).mul(dessin)));
-    if(paves)c.assign(mix(c,texture(paves,uvP.div(2.4)).rgb.mul(.92).mul(MOUILLE.mul(.2).oneMinus()),voie));
-    if(sols){let t=sansRepetition(sols.herbe).rgb.mul(mix(vec3(1.1,1.03,.84),vec3(.9,.98,1.04),smoothstep(.34,.66,texture(SOLTEX,M.xz.div(43)).level(5).b)));   // le gazon n'a pas la même teinte partout
-      if(sols.ballast)t=select(est(5),sansRepetition(sols.ballast).rgb,t);c.mulAssign(mix(vec3(1),t.mul(2),matiere));
+    if(paves)c.assign(mix(c,(sols.creux?texture(paves,uvP.div(2.4).add(sols.creux.xy)).grad(T.dFdx(uvP.div(2.4)),T.dFdy(uvP.div(2.4))):texture(paves,uvP.div(2.4))).rgb.mul(.92).mul(MOUILLE.mul(.2).oneMinus()),voie));
+    if(sols){let t=sansRepetition(sols.herbe,sols.creux).rgb.mul(mix(vec3(1.1,1.03,.84),vec3(.9,.98,1.04),smoothstep(.34,.66,texture(SOLTEX,M.xz.div(43)).level(5).b)));   // le gazon n'a pas la même teinte partout
+      if(sols.ballast)t=mix(t,sansRepetition(sols.ballast,sols.creux).rgb,select(est(5),float(1),float(0)));c.mulAssign(mix(vec3(1),t.mul(2),matiere));
       c.mulAssign(mix(vec3(1),t.mul(2).mul(vec3(.84,.97,.66)),select(est(6),pl.mul(smoothstep(.36,.6,texture(SOLTEX,M.xz.div(61)).level(5).b).mul(.4).add(.6)),float(0))));}   // terrain de fond : la même herbe, plus terne et moins verte par endroits
+    if(sols&&sols.creux)c.mulAssign(sols.creux.z);
     if(fin&&!L1){   // grandes dalles de granit : rangs de 60 cm, joints alternés, dans l'axe de Commerce à Place du Cirque
       const d=T.vec2(M.x.mul(.96).add(M.z.mul(-.28)),M.x.mul(.28).add(M.z.mul(.96))),j=floor(d.x.div(.6)),u=d.y.div(1.1).add(j.mul(.5)),i=floor(u),a=T.fract(d.x.div(.6)),b=T.fract(u);
       const joint=smoothstep(.0,.035,T.min(a,a.oneMinus())).mul(smoothstep(.0,.02,T.min(b,b.oneMinus()))),ton=T.fract(T.sin(i.mul(12.9898).add(j.mul(78.233))).mul(43758.5453)).mul(.16).add(.92);
