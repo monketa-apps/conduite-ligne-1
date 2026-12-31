@@ -230,6 +230,7 @@ gameState.evt=(()=>{
         continue;
       }
       if(ev.etat==="prevu"){
+        if(d>40&&d<330&&gameState.circ&&!gameState.circ.libre(ev.s))continue;
         if(ev.type==="pieton"){
           if(d<Math.max(40,E.v*2.2+E.v*E.v/2.4+8)&&d>5){ev.etat="actif";ev.lat=-4.6;pieton(ev);gameState.lotir(ev.g,[ev.g]);dire("Attention, un piéton traverse !",3);}
         }else if(d<330&&d>40){
@@ -579,7 +580,7 @@ export const trafic=await(async()=>{
     return dans2(sr,gameState.sCroise,Math.max(gameState.Q.v,4),0,true);
   }
   function alerte(c){   // une rue en biais coupe la voie sur 40 m : on surveille aussi ses deux bouts (hors ligne 1)
-    return demande(c.sa)||demandeEnFace(c.sr)||c.bouts[0].some(demande)||c.bouts[1].some(demandeEnFace)||gameState.panne.groupe.visible&&c.sa!==null&&gameState.evt.panneEn(c.sa)||c.sa!==null&&!!gameState.evt&&gameState.evt.voitureEn(c.sa);
+    return demande(c.sa)||demandeEnFace(c.sr)||c.bouts[0].some(demande)||c.bouts[1].some(demandeEnFace)||gameState.panne.groupe.visible&&c.sa!==null&&gameState.evt.panneEn(c.sa)||c.sa!==null&&!!gameState.evt&&gameState.evt.voitureEn(c.sa)||!!gameState.circ&&(c.x!==undefined?gameState.circ.alerte(c.x,c.z):gameState.circ.alerte(...c.pts[0]));
   }
   const DERRIERE={etat:"rouge"};   // à l'arrêt derrière une rame : l'attente est normale
   let battement=0;
@@ -619,7 +620,7 @@ export const trafic=await(async()=>{
         for(const c of f.croisements){const ligne=c.d0-6;if(a.d>ligne+1.5||surVoies(f,ligne))continue;
           /* au rouge clignotant on s'arrête, sauf si l'on est trop près pour le faire ; et on ne s'arrête jamais sur les voies */
           if(c.o.etat==="rouge"&&ligne-a.d>=a.v*a.v/12-1.5||devant&&devant.v<2&&devant.d<c.d1+9)libre=Math.min(libre,ligne-a.d);}
-        libre=Math.min(libre,priorite(a,dt));libre=Math.min(libre,suivre(a,lesRames));
+        libre=Math.min(libre,priorite(a,dt));libre=Math.min(libre,suivre(a,lesRames));if(gameState.circ)libre=Math.min(libre,gameState.circ.auto(a,position));
         const cible=Math.max(0,Math.min(Math.max(a.v0,a.presse),libre>0?Math.sqrt(2*3.2*libre):0));
         const rouge=f.croisements.find(c=>c.o.etat==="rouge"&&Math.abs(c.d0-6-a.d)<3);
         a.feu=a.v<1&&(rouge&&rouge.o||devant&&devant.feu&&devant.feu.etat==="rouge"&&devant.feu||a.bloqueFeu||a.suit&&DERRIERE);
@@ -821,6 +822,9 @@ export function creerSignaux(){
     notres.push(poser(gameState.aller,sA,{unique:true}));notres.sort((a,b)=>a.s-b.s);
     enFace.push(poser(gameState.retour,versRetour(sB),{unique:true}));
   }
+  /* croisées de la ligne 2 : le signal d'une rue toute proche sert aussi pour la croisée */
+  for(const[ch,l]of[[gameState.aller,notres],[gameState.retour,enFace]]){for(const p of gameState.circ?.passages(ch)||[]){
+    const g=l.find(g=>g.c&&Math.abs(g.s-p.sg)<16&&g.s<p.a-2);if(g){g.croisee=p;p.sg=g.s;}else l.push(poser(ch,p.sg,{croisee:p}));}l.sort((a,b)=>a.s-b.s);}
   signaux.push(...notres);
   const tous=notres.concat(enFace),nb=tous.length;
 
@@ -890,26 +894,32 @@ export function creerSignaux(){
       if(g.unique){
         g.occupe=!passe&&occupeeParCroise();g.stop=passe||g.occupe;g.demande=!passe&&g.s-E.s<250;g.losange=g.occupe&&g.demande;g.bloque=g.occupe?1:0;
         g.bientot=g.losange&&occupeeParCroise(gameState.unique.a+45)===false;continue;}
+      const ferme=!!g.croisee&&!passe&&gameState.circ.ferme(g.croisee,"joueur");
+      if(ferme&&!g.ferme&&!E.auto&&g.s-E.s<150&&E.s>g.s-150)dire("Croisée occupée : attendez au signal.");g.ferme=ferme;
+      if(!g.c){g.stop=passe||ferme;g.demande=!passe&&g.s-E.s<250;g.losange=ferme&&g.demande;continue;}
       g.demande=!passe&&trafic.demande(g.c.a);
       if(g.demande||g.t>0&&!passe&&g.s-E.s<250)g.t+=dt;else g.t=0;
       const delai=g.bloque||2.5,ouvert=g.t>delai,avant=g.occupe;
       g.stop=!ouvert;g.losange=g.t>0&&!ouvert;g.bientot=g.losange&&g.t>delai-3;g.occupe=!!g.bloque&&g.losange&&!g.bientot;
       g.r25=trafic.demande(g.c.a);
+      if(ferme){g.stop=true;g.losange=g.demande;g.bientot=false;}
       if(g.occupe&&!avant&&!E.auto)dire("Carrefour occupé : arrêtez-vous au signal.");
     }
     for(const g of enFace){
       const passe=gameState.sCroise>g.s+1;
       if(g.unique){g.stop=attendre()||E.s>gameState.unique.a-6&&E.s-LRAME<gameState.unique.b+6;g.losange=g.stop&&gameState.sCroise<g.s&&g.s-gameState.sCroise<250;g.bientot=false;continue;}
+      const ferme=!!g.croisee&&!passe&&gameState.circ.ferme(g.croisee,"croise");
+      if(!g.c){g.stop=passe||ferme;g.losange=ferme&&g.s-gameState.sCroise<250;continue;}
       const d=!passe&&trafic.demandeEnFace(g.sr);
       if(d||g.t>0&&!passe)g.t+=dt;else g.t=0;
-      g.stop=!(g.t>2.5);g.losange=g.t>0&&g.stop;g.bientot=g.losange;g.r25=trafic.demandeEnFace(g.sr);
+      g.stop=!(g.t>2.5);g.losange=g.t>0&&g.stop;g.bientot=g.losange;g.r25=trafic.demandeEnFace(g.sr);if(ferme)g.stop=g.losange=true;
     }
     montrer();
   }
   /* à chaque départ, trois carrefours restent occupés quelques secondes de plus : il faut s'arrêter */
   function reset(k){
     for(const g of tous){g.t=0;g.bloque=0;g.stop=true;g.occupe=false;g.losange=false;g.demande=false;g.bientot=false;g.r25=false;}
-    const libres=notres.filter(g=>!g.unique&&g.s>marque(k)+400&&gameState.sStop.every((x,i)=>Math.abs(marque(i)-g.s)>90));
+    const libres=notres.filter(g=>!g.unique&&!g.croisee&&g.s>marque(k)+400&&gameState.sStop.every((x,i)=>Math.abs(marque(i)-g.s)>90));
     for(let n=0;n<3&&libres.length;n++)libres.splice(Math.random()*libres.length|0,1)[0].bloque=16;
     montrer();
   }

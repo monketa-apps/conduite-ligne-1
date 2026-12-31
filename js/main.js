@@ -55,6 +55,7 @@ await import("./tram-voyageurs.js");
 const {trafic}=await import("./traffic.js");
 const {amb}=await import("./city-ambiance.js");
 const {animerPortes,choisirRame,listeRames,changerCabine,Q,choisirTrajet}=await import("./tram-service.js");
+if(LIGNE_CHOISIE.n===2)await import("./circulation.js");
 const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
 await import("./accidents.js");
 const {choisirTFS}=await import("./tram-tfs.js"),{choisirCitadis}=await import("./tram-citadis.js");
@@ -87,7 +88,7 @@ function demarrer(d){
     if(!enPause()){const n=Math.ceil(dt/.05)||1;for(let i=0;i<n*gameState.mult;i++)pas(dt/n);}
     if(gameState.tMsg>0){gameState.tMsg-=dt;if(gameState.tMsg<=0)$("msg").textContent="";}
     animerPortes(gameState.rame,gameState.cote[E.k],E.ouv);
-    placer(gameState.rame,E.s,gameState.aller);placer(gameState.croise,gameState.sCroise,gameState.retour);gameState.accident.poser();animerRetros(Math.min(.05,dt));
+    placer(gameState.rame,E.s,gameState.aller);placer(gameState.croise,gameState.sCroise,gameState.retour);gameState.circ?.poser();gameState.accident.poser();animerRetros(Math.min(.05,dt));
     gameState.rame.groupe.updateMatrixWorld(true);
     son.maj(enPause());cadrer();if(gameState.enService&&!enPause())amb.horloge(dt*gameState.mult);amb.maj(Math.min(.05,dt));trierZones(camera.position.y);suivreOmbres();hud();if(!document.getElementById("chargement"))dessinerImage();if(gameState.enService&&document.body.classList.contains("cabine"))placerAvis();
     requestAnimationFrame(boucle);

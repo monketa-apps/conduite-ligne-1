@@ -46,6 +46,9 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 - `js/tram-citadis.js` : rame Citadis modelée (`modeles/citadis/`, un fichier par profil graphique). En Ultra, seule la rame conduite a les images 4K (`modeles/citadis/4k/`, environ 1 Go de mémoire graphique) ; jamais sur écran tactile ni sous 8 Go de mémoire.
 - `js/tram-citadis-cabine.js` : pupitre de la Citadis modelée (terminal tactile, cadrans, caméras latérales, manette, essuie-glace) et écrans du salon, redessinés à chaque arrêt.
 - `js/traffic.js` : Signalisation tramway (R17 barre horizontale/verticale, losange orange, « ! » bleu clignotant), voie unique, imprévus (piétons, voitures, travaux, rame en panne, manifestation).
+- `js/city-abris.js` : stations des lignes autres que la 1, d'après les abris relevés sur la carte (abri à lames, abri de verre, longue couverture, halle de Pirmil), barrières et panneaux.
+- `js/city-ligne2.js` : lieux propres à la ligne 2 (abords, Pirmil, croisée et quais de la ligne 1 à Commerce, Tour Bretagne, monuments, ponts). Ses réglages au mètre (sols, mâts, quais) sont dans `js/ligne2-lieux.js`.
+- `js/circulation.js` : ligne 2 seulement. Trams des lignes 1 et 3 au centre, croisées de Commerce et de la rue de Feltre (premier arrivé, premier servi), quais de deux rames. Les autres modules l'appellent par `gameState.circ?.`, absent sur la ligne 1.
 - `js/accidents.js` : Déraillement (courbe prise trop vite, choc à 20 km/h ou plus), secousses, intervention des pompiers et fenêtre « Game over ». Les rayons et vitesses des courbes sont dans `js/city-trace.js` (`SEUILS`, `courbes`).
 - `js/ui.js` : Contrôles HUD (manipulateur traction/frein tactile et clavier, boutons portes/gong/vue/aide, menus de prise de service, bandeau d'alerte).
 - `js/main.js` : Initialisation asynchrone de `WebGPURenderer`, détection du profil matériel, gestion du redimensionnement et boucle `setAnimationLoop`.

@@ -1,5 +1,6 @@
 /* matières, textures peintes et géométrie groupée par secteurs */
 import {gameState} from "./state.js";
+import {L1} from "./lignes.js";
 import {souffle,THREE,T,reglage,V} from "./outils.js";
 import {ASPHALTE} from "./city-trace.js";
 
@@ -39,6 +40,8 @@ export function trottoir(pts,w,teinte0){
 }
 const GENRES=new Map();
 function genreSol(m,col){let t=GENRES.get(m);if(!t)GENRES.set(m,t=new Map());let g=t.get(col);if(g===undefined)t.set(col,g=genreDe(m,col));return g;}
+/* revêtements relevés hors de la ligne 1 : 1 enrobé, 2 petits pavés, 3 béton, 8 grandes dalles (unies en éco) */
+const SOLS_LUS={0x5c5c5e:1,0x8b8883:2,0x83786c:2,0xa89d8a:2,0x6e6d6b:2,0xa39a8a:2,0x96938b:3,0x857a6c:3,0x8a8a86:1,0x77766f:1,0x8e8d8a:8,0xb3aa98:8,0x99958b:3,0xa7a194:3,0xb9b4a6:3,0x6f6f70:1,0x6d7a44:4};
 function genreDe(m,col){
   if(m==="plat"||m==="mur"||m==="verre"||m==="rail"||m==="eau")return 0;
   const c=teinte.set(col),h=c.getHex(),l=.3*c.r+.59*c.g+.11*c.b,vert=c.g>c.r*1.08&&c.g>c.b*1.1&&h!==0x6f8069;
@@ -47,6 +50,7 @@ function genreDe(m,col){
   if(h===0xb3a48a)return 7;
   if(vert)return 4;
   if(h===0xb7ab91||h===0xb3a68c)return 9;       /* esplanade de Feydeau : pavés en standard et en ultra, unie en éco */
+  const lu=SOLS_LUS[h];if(lu)return lu;
   if(m==="parc")return 0;
   if(m==="lit")return h===0xb29d78||h===0x9e988c?2:l>.3?5:0;
   if(l<.42||h===0x6f8069)return 1;
@@ -302,7 +306,7 @@ function realiste(m){
   if(f==="sol"){
     v.solTex=X.sol;
     const g0=T.floor(T.attribute("genre","float").add(.5)),g=T.select(g0.equal(9),float(2),g0),est=k=>T.step(T.abs(g.sub(k)),.4),pl=smoothstep(.3,.75,plat);
-    const ech=float(3).add(est(2).mul(-.6)).add(est(3).mul(1.5)).add(est(4)).sub(est(5)).add(est(6).mul(5)).sub(est(7).mul(2.1)),q=M.xz.div(ech);
+    const ech=float(3).add(est(2).mul(-.6)).add(est(3).mul(1.5)).add(est(4)).sub(est(5)).add(est(6).mul(5)).sub(est(7).mul(2.1)).add(est(8).mul(4)),q=M.xz.div(ech);
     /* sec : mat ; sous la pluie : pellicule d'eau, et flaques presque lisses là où la couleur les pose déjà (gameState.SOL) */
     const herbe=est(4).add(est(6)).min(1),flaque=smoothstep(.52,.6,texture(SOLTEX,M.xz.div(29)).level(4).b).mul(step(.5,g));
     v.roughnessNode=mix(float(.93).sub(est(2).add(est(7)).mul(.12)),mix(float(.42),float(.06),flaque),MOUILLE.mul(pl).mul(herbe.oneMinus())).add(NEIGE.mul(.05)).min(1);v.metalness=0;
@@ -322,7 +326,7 @@ function realiste(m){
     /* dessus poli par les roues, flancs rouillés ; les vieilles voies de garage, brunes, restent rouillées */
     const c=T.vertexColor(),neuf=step(c.r,c.b.add(.02)).mul(step(.7,plat));
     v.vertexColors=false;v.colorNode=T.vec4(mix(mix(c.rgb,vec3(.36,.2,.12),step(plat,.7)),vec3(.76,.73,.68),neuf),1);v.envMapIntensity=.45;v.metalnessNode=neuf.mul(.85);v.roughnessNode=mix(float(.92),float(.25),neuf);
-  }else if(f==="eau"){v.roughness=.14;v.metalness=.25;}
+  }else if(f==="eau"){v.roughness=L1?.14:.3;v.metalness=L1?.25:0;if(!L1)v.envMapIntensity=.45;}   // Loire et Erdre : brun-vert, opaque
   else if(f==="vitrage"){v.roughness=.08;v.metalness=.3;}
   else if(f==="tramBody"){v.metalness=0;v.roughness=haut?.5:.38;if(verni){v.clearcoat=.6;v.clearcoatRoughness=.08;}}
   else if(f==="tramGlass"){v.metalness=0;v.roughness=haut?.05:.12;if(verni)v.reflectivity=.9;

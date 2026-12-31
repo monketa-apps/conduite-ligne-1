@@ -55,6 +55,7 @@ gameState.bord=(()=>{
     /* quelques voyageurs dans la rame croisée */
     const f=FLOTTE.face[t];garnir(f,placesDe(f).places.filter(()=>Math.random()<.22));
   }
+  for(const r of Object.values(FLOTTE.autres))garnir(r,placesDe(r).places.filter(()=>Math.random()<.22));
   let montre=-1;
   function montrer(n){
     const{libres,chez}=par[gameState.rame.type];

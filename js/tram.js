@@ -14,6 +14,7 @@ export function toile(w,h,f){const c=document.createElement("canvas");c.width=w;
 function hexa(x,cx,cy,r){x.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i;x.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}x.closePath();x.fill();}
 const texNez=new Map();
 const uneFois=(cle,f)=>{let t=texNez.get(cle);if(!t)texNez.set(cle,t=f());return t;};
+const afficher=dest=>/^\d  /.test(dest)?dest:LIGNE_CHOISIE.n+"  "+dest;   // « 3  Neustrie » porte déjà son numéro
 export function texFace(arriere,dest){return uneFois(['face',arriere,dest].join('|'),()=>texFaceNeuve(arriere,dest));}
 function texFaceNeuve(arriere,dest){return toile(512,620,(x,w,h)=>{
   const Y=m=>h-(m-.25)/3.05*h;
@@ -23,7 +24,7 @@ function texFaceNeuve(arriere,dest){return toile(512,620,(x,w,h)=>{
   const gr=x.createLinearGradient(60,Y(3),420,Y(1.6));gr.addColorStop(0,"#34505f");gr.addColorStop(.5,"#17232b");gr.addColorStop(1,"#22343f");
   x.fillStyle=gr;x.beginPath();x.moveTo(62,Y(1.65));x.lineTo(92,Y(2.62));x.quadraticCurveTo(256,Y(2.8),420,Y(2.62));x.lineTo(450,Y(1.65));x.closePath();x.fill();
   x.strokeStyle="#4fe39a";x.lineWidth=13;x.beginPath();x.moveTo(72,Y(2.92));x.quadraticCurveTo(256,Y(3.22),440,Y(2.92));x.stroke();
-  x.fillStyle="#ffc14d";x.font="700 40px 'Barlow Condensed',Arial";x.textAlign="center";x.fillText(LIGNE_CHOISIE.n+"  "+dest,256,Y(2.72)+14,330);
+  x.fillStyle="#ffc14d";x.font="700 40px 'Barlow Condensed',Arial";x.textAlign="center";x.fillText(afficher(dest),256,Y(2.72)+14,330);
   x.strokeStyle="#000";x.lineWidth=7;x.beginPath();x.moveTo(300,Y(1.62));x.lineTo(205,Y(2.35));x.stroke();
   x.fillStyle="#0c1013";x.fillRect(16,Y(1.4),480,Y(.85)-Y(1.4));
   x.fillStyle="#f1dfe0";
@@ -346,7 +347,7 @@ export function materiauxNez(t,dest,arriere){
   const face=toile(Math.round(2*d.W*k),40*k,(x,w,h)=>{
     x.setTransform(-k,0,0,-k,d.W*k,h);const[a,b,z0,z1,col]=faceAvant(x,t,arriere);
     aplat(x,"#0a0b0d",a-.3,b+.3,z0-.2,z1+.2,.4);x.setTransform(1,0,0,1,0,0);
-    x.fillStyle=col;x.textAlign="center";x.textBaseline="middle";let taille=(z1-z0)*k*1.05;const txt=LIGNE_CHOISIE.n+"  "+dest;
+    x.fillStyle=col;x.textAlign="center";x.textBaseline="middle";let taille=(z1-z0)*k*1.05;const txt=afficher(dest);
     do{x.font="700 "+taille+"px 'Barlow Condensed',Arial";taille-=1;}while(x.measureText(txt).width>(b-a)*k*.94&&taille>8);
     x.fillText(txt,w/2,h-(z0+z1)/2*k);
   });
@@ -364,7 +365,7 @@ export function girouetteTFS(dest,large){
   const t=toile(L*8,276,(x,w,h)=>{
     /* le texte est tracé en petit, une diode par point */
     const H=34,c=document.createElement("canvas");c.width=L;c.height=H;const y=c.getContext("2d",{willReadFrequently:true});y.fillStyle="#fff";y.textBaseline="middle";
-    const txt=LIGNE_CHOISIE.n+"  "+dest;let s=33;do y.font="700 "+s+"px 'Barlow Condensed',Arial";while(y.measureText(txt).width>L-4&&--s>12);
+    const txt=afficher(dest);let s=33;do y.font="700 "+s+"px 'Barlow Condensed',Arial";while(y.measureText(txt).width>L-4&&--s>12);
     y.textAlign="center";y.fillText(txt,L/2,H/2+1);const d=y.getImageData(0,0,L,H).data;
     x.fillStyle="#05080a";x.fillRect(0,0,w,h);x.fillStyle="#f5c33b";
     for(let j=0;j<H;j++)for(let i=0;i<L;i++)if(d[(j*L+i)*4+3]>110){x.beginPath();x.arc((i+.5)*8,(j+.5)*h/H,3.7,0,7);x.fill();}
@@ -513,12 +514,17 @@ function citadis(detail,dest){
   const r=creerRame(detail,dest);
   return Object.assign(r,{type:"citadis",MODS,retros:[],nl:NEZ,yPlaf:2.94,toit:3.2,long:LRAME,phares:[{x:.66,y:.93}]});
 }
-export const FLOTTE={joueur:{},face:{},panne:{}},TOUTES=[],TFS_GAREES=[],CITADIS_GAREES=[];
+export const FLOTTE={joueur:{},face:{},panne:{},autres:{}},TOUTES=[],TFS_GAREES=[],CITADIS_GAREES=[];
 for(const t of TYPES_PARC)for(const[role,dest]of[["joueur",LIGNE_CHOISIE.ouests[0]],["face",LIGNE_CHOISIE.nords[0]],["panne",LIGNE_CHOISIE.ouests[0]]]){
   PORTES=role==="face";
   const r=t==="citadis"?citadis(role==="joueur",dest):creerModulaire(t,role==="joueur",dest);
   r.role=role;r.vue={citadis:{i:3,x:.02,y:1.95,z:3.2},tfs:{i:1,x:.02,y:2.5,z:3.4},incentro:{i:3,x:.36,y:2.35,z:3},caf:{i:3,x:.36,y:2.35,z:3.3}}[t];
   FLOTTE[role][t]=r;TOUTES.push(r);gameState.scene.remove(r.groupe);
+}
+/* ligne 2 : les rames des lignes 3 et 1 que l'on croise au centre ; dests : destination affichée quand nous roulons dans un sens, puis dans l'autre */
+if(LIGNE_CHOISIE.n===2)for(const[nom,t,dests]of[["l3f","tfs",["3  Neustrie","3  Marcel Paul"]],["l3d","incentro",["3  Marcel Paul","3  Neustrie"]],["l1o","citadis",["1  François Mitterrand","1  François Mitterrand"]],["l1e","caf",["1  Beaujoire","1  Beaujoire"]]]){
+  PORTES=true;const r=t==="citadis"?citadis(false,dests[0]):creerModulaire(t,false,dests[0]);PORTES=false;
+  r.role="autre";r.dests=dests;r.vue={i:0,x:9,z:9};FLOTTE.autres[nom]=r;TOUTES.push(r);gameState.scene.remove(r.groupe);
 }
 const DEPOTS={"dalby":[[2124.38,823.24,-0.9404,0.34],[2096.6,826.36,-0.9426,0.334],[2084.04,827.26,-0.9396,0.3422],[2075.56,837.34,-0.9416,0.3368],[2171.04,791.42,-0.9289,0.3703],[2207.46,766.2,0.9246,-0.381],[2215.73,769.92,-0.9254,0.3791]],"babi":[[609.76,-3300.57,0.9923,0.1238],[611.63,-3303.91,-0.9924,-0.1233],[608.53,-3296.88,0.9922,0.1246],[610.23,-3307.69,0.9924,0.1229],[609.9,-3293.2,-0.9922,-0.1247],[609.8,-3311.34,-0.9922,-0.1243],[608.44,-3289.54,-0.9921,-0.1251]]};
 if(L1){ /* les rames en stationnement : de vrais modèles, figés, affichés seulement quand on est à portée */

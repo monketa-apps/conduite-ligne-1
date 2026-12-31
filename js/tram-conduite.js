@@ -32,9 +32,11 @@ export function partir(k,d=1){
   Object.assign(E,{s:marque(k),v:0,a:0,k,t:LIGNE.stops[k].t,cmd:0,urg:false,portes:false,ouv:0,quai:0,servi:false,score:0,pax:12+k,exces:0,brusque:false,fini:false,ecart:0,admis:0,deraille:false,secours:0});if(gameState.accident)gameState.accident.reset();
   gameState.attentes.forEach(f=>f.forEach(p=>{p.visible=true;p.position.copy(p.userData.ds)}));
   $("depart").value=k;$("levier").value=0;gameState.placerCroise(versRetour(marque(k)+250));
-  if(gameState.evt)gameState.evt.reset(k);if(gameState.sigTram)gameState.sigTram.reset(k);if(gameState.bord)gameState.bord.reset();
+  if(gameState.evt)gameState.evt.reset(k);if(gameState.sigTram)gameState.sigTram.reset(k);if(gameState.bord)gameState.bord.reset();gameState.circ?.reset(k);
   dire(E.auto?"Pilote automatique. Touchez Conduire pour prendre la main.":"Ouvrez les portes à "+gameState.noms[k]+".",6);
 }
+/* où s'arrêter : au repère, ou derrière la rame qui occupe la tête d'un quai de deux rames (ligne 2) */
+const repere=()=>gameState.circ?gameState.circ.cible():marque(E.k);
 export function ouvrir(){
   if(E.deraille)return;
   if(E.manoeuvre){
@@ -44,7 +46,7 @@ export function ouvrir(){
   }
   if(E.portes){if(E.quai<4||gameState.bord.occupes()&&E.quai<12){dire("Les voyageurs montent encore.");return}E.portes=false;return}
   if(E.v>.1){dire("Arrêtez la rame avant d'ouvrir.");return}
-  const d=marque(E.k)-E.s;
+  const d=repere()-E.s;
   if(Math.abs(d)>8){dire(d>0?"Avancez encore de "+Math.round(d)+" m.":"Vous avez dépassé le repère.");return}
   E.portes=true;E.quai=0;
   if(!E.servi){
@@ -71,19 +73,21 @@ function terminer(){
 }
 function pilote(){
   if(E.manoeuvre&&E.v<.1&&gameState.cibleGare-E.s<8){if(!E.tp)E.tp=E.t;else if(E.t-E.tp>3){gameState.changerCabine();return 0}return -.6}
-  if(E.portes){if(E.quai>9&&(E.t>=LIGNE.stops[E.k].t+10||E.quai>40))ouvrir();return 0}
-  if(!E.servi&&Math.abs(marque(E.k)-E.s)<=8&&E.v<.1){ouvrir();return -1}
+  if(E.portes){if(E.quai>(gameState.circ&&marque(E.k)-E.s>30?19:9)&&(E.t>=LIGNE.stops[E.k].t+10||E.quai>40))ouvrir();return 0}
+  if(!E.servi&&Math.abs(repere()-E.s)<=8&&E.v<.1){ouvrir();return -1}
   let but=limite(E.s)/3.6-.5;
   const avance=MONDE.vit?8:0;   // limites au mètre : la baisse peut commencer jusqu'à 8 m avant le point sondé
   for(let d=8;d<=200;d+=8){const l=limite(E.s+d)/3.6-.5;if(l<but)but=Math.min(but,Math.sqrt(l*l+2*.6*(d-avance)));}
-  const d=marque(E.k)-E.s;
+  const d=repere()-E.s;
   if(!E.servi)but=Math.min(but,d>.3?Math.sqrt(2*.65*d)+.15:0);
   if(E.manoeuvre){const r=gameState.cibleGare-E.s;but=Math.min(but,r>.3?Math.sqrt(r)+.15:0);}
   for(const g of signaux){if(!g.stop)continue;const e=g.s-E.s-4;if(e<-3.5||e>200||e<=E.v*E.v/4-6)continue;
     /* un signal dont la demande est prise va s'ouvrir : on ne freine que s'il reste fermé tout près, ou si le carrefour est occupé */
-    if(g.bloque||e<(g.demande?8:E.v*E.v/2+8))but=Math.min(but,Math.sqrt(2*.55*Math.max(0,e)));}
+    if(g.bloque||g.ferme||e<(g.demande?8:E.v*E.v/2+8))but=Math.min(but,Math.sqrt(2*.55*Math.max(0,e)));}
   let frein=0;const obs=gameState.evt.obstacle();
   if(obs!==null){const e=obs-5;but=Math.min(but,e>0?Math.sqrt(2*.55*e):0);const besoin=E.v*E.v/(2*Math.max(e,1));if(besoin>.5&&E.v>.5)frein=-Math.min(1,besoin*1.35/1.3);}
+  const autre=gameState.circ?.devant();
+  if(autre){const libre=autre.d-3,vs=Math.sqrt(autre.v*autre.v+1.1*Math.max(0,libre));if(autre.d<200)but=Math.min(but,libre>0?vs:0);const besoin=(E.v*E.v-autre.v*autre.v)/(2*Math.max(libre,1));if(besoin>.6&&E.v>.3)frein=Math.min(frein,-Math.min(1,besoin));}
   const dv=[gameState.evt.devant(),gameState.trafic.devantRame(gameState.aller,E.s)].reduce((a,b)=>!a||b&&b.d<a.d?b:a);if(dv){const vs=Math.sqrt(dv.v*dv.v+Math.max(0,dv.d-14));but=Math.min(but,vs);if(E.v>vs+.6)frein=Math.min(frein,-.6);}
   if(but<.05&&E.v<.3)return -.6;
   if(frein)return frein;
@@ -121,11 +125,11 @@ export function pas(dt){
   E.ouv+=Math.max(-dt/1.4,Math.min(dt/1.4,(E.portes?1:0)-E.ouv));
   if(E.portes)E.quai+=dt;
   else if(E.servi&&E.ouv<.02&&(E.v>.5||E.s-marque(E.k)>12))suivant();
-  gameState.bord.maj(dt);gameState.evt.maj(dt);if(E.deraille)return;gameState.trafic.maj(dt);gameState.accident.maj(dt);
+  gameState.bord.maj(dt);gameState.evt.maj(dt);if(E.deraille)return;gameState.trafic.maj(dt);gameState.circ?.maj(dt);if(E.deraille)return;gameState.accident.maj(dt);
   if(!E.servi&&E.s-marque(E.k)>14){E.score-=150;dire("Station "+gameState.noms[E.k]+" manquée");suivant();}
   if(E.s>gameState.LONG-5){E.s=gameState.LONG-5;E.v=0;if(!E.manoeuvre&&!E.fini)terminer();}
   gameState.majCroise(dt);
-  if(gameState.sCroise>gameState.retour.L-5||gameState.retour.pt(gameState.sCroise).distanceToSquared(point(E.s))>810000){rameSuivante();gameState.placerCroise(versRetour(E.s+450));}
+  if(gameState.sCroise>gameState.retour.L-5||gameState.retour.pt(gameState.sCroise).distanceToSquared(point(E.s))>810000){rameSuivante();gameState.placerCroise(gameState.circ?gameState.circ.tour(versRetour(E.s+450)):versRetour(E.s+450));}
 }
 
 await souffle(68,'Cabines…');
