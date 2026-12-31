@@ -101,7 +101,7 @@ function creerRame(detail,dest){
       boite(g,.1,.24,L,c*1.16,2.86,dz,0x0c1013);
       boite(g,.08,.18,L,c*1.17,3.06,dz,0xeef0ee);
       /* travées : portes ou baies */
-      const trous=m.portes?[z0+L*.27,z0+L*.73]:[];
+      const trous=m.trous;
       let z=z0;
       const paroi=(a,b)=>{if(b-a<.05)return;const c0=(a+b)/2,l=b-a;
         boite(g,.09,.95,l,c*1.17,.8,c0,laque);
@@ -122,9 +122,7 @@ function creerRame(detail,dest){
     }
     if(detail){
       boite(g,.62,.02,L-.2,0,.54,dz,0xc7a577);
-      for(let z=z0+.9;z<z1-.7;z+=1.55){
-        if(m.portes&&[.27,.73].some(f=>Math.abs(z-(z0+L*f))<1.05))continue;
-        const d=Math.round((z-z0-.9)/1.55)%2?-1:1;
+      for(const{z,d}of m.rangs){
         for(const c of[-1,1]){
           boite(g,.74,.42,.5,c*.74,.74,z,0x343a40);
           boite(g,.76,.09,.52,c*.74,.99,z,0xd9bb8c);boite(g,.68,.04,.42,c*.74,1.05,z,0x1c2437);
@@ -148,6 +146,7 @@ function creerRame(detail,dest){
     boite(s,2.08,.1,1,0,.5,0,0x2b2f33);boite(s,2.1,.12,1,0,3.05,0,0x1c1f22);
     for(const c of[-1,1])for(let k=0;k<4;k++)boite(s,k%2?.12:.22,2.55,.25,c*(k%2?1.08:1.04),1.77,-.375+k*.25,0x1c1f22);
     rame.soufflets.push(s);rame.groupe.add(s);}
+  for(const g of[...rame.mods,...rame.soufflets])g.userData.dessin=g.children.slice();   // remplacé par tram-citadis.js
   gameState.scene.add(rame.groupe);return rame;
 }
 /* ---------- la flotte : Citadis, TFS, Incentro, CAF (dimensions reprises des maquettes au 1/87) ---------- */
@@ -163,9 +162,10 @@ export const TYPES_PARC=Object.keys(INFOS).filter(t=>PARC.includes(t));
 /* ---- Citadis : on complète la description des caissons existants ---- */
 MODS.forEach((m,i)=>{
   let L=m.len,dz=0;if(i===0){L-=NEZ;dz=NEZ/2}if(i===6){L-=NEZ;dz=-NEZ/2}
-  const z0=dz-L/2,z1=dz+L/2,trous=m.portes?[z0+L*.27,z0+L*.73]:[],rangs=[];
-  for(let z=z0+.9;z<z1-.7;z+=1.55){if(trous.some(t=>Math.abs(z-t)<1.05))continue;rangs.push({z,d:Math.round((z-z0-.9)/1.55)%2?-1:1});}
-  Object.assign(m,{z0,z1,trous,rangs,h:Math.min(2.5,m.len*.35),bout:i===0?"av":i===6?"ar":null,sol:()=>0});
+  /* portes et banquettes du modèle (modeles/citadis) ; la moitié arrière est l'avant retourné */
+  const z0=dz-L/2,z1=dz+L/2,sg=i>3?-1:1,k=i>3?6-i:i,xs=[-.82,-.47,.47,.82];
+  const trous=[[.0155,2.8355],[],[-1.932,1.932],[]][k].map(z=>z*sg),rangs=[[[1.11,1],[1.74,-1]],[[-1.16,1],[-.54,-1],[.54,1],[1.16,-1]],[],[[-1.16,1],[-.54,-1],[.54,1],[1.16,-1]]][k].map(([z,d])=>({z:z*sg,d:d*sg,xs,h:.14}));
+  Object.assign(m,{z0,z1,trous,rangs,h:Math.min(2.5,m.len*.35),bout:i===0?"av":i===6?"ar":null,sol:()=>-.2,large:.1});
 });
 
 /* ---- les trois autres, en millimètres de maquette ---- */
@@ -357,23 +357,25 @@ export function materiauxNez(t,dest,arriere){
   const p=map=>new THREE.MeshPhongMaterial({map,specular:0x444444,shininess:45,userData:{pbr:"tramBody"},side:THREE.DoubleSide});
   return matsNez[cle]=[p(face),p(cote3(true)),p(cote3(false)),new THREE.MeshPhongMaterial({color:0xf4f5f2,userData:{pbr:"tramBody"},side:THREE.DoubleSide})];
 }
-/* girouette à diodes de la TFS modelée (tram-tfs.js) */
+/* girouette à diodes des rames modelées ; celle de la Citadis est plus large */
 const girouettes=new Map();
-export function girouetteTFS(dest){
-  let m=girouettes.get(dest);if(m)return m;
-  const t=toile(1024,276,(x,w,h)=>{
+export function girouetteTFS(dest,large){
+  const L=large?300:128,cle=dest+L;let m=girouettes.get(cle);if(m)return m;
+  const t=toile(L*8,276,(x,w,h)=>{
     /* le texte est tracé en petit, une diode par point */
-    const L=128,H=34,c=document.createElement("canvas");c.width=L;c.height=H;const y=c.getContext("2d",{willReadFrequently:true});y.fillStyle="#fff";y.textBaseline="middle";
+    const H=34,c=document.createElement("canvas");c.width=L;c.height=H;const y=c.getContext("2d",{willReadFrequently:true});y.fillStyle="#fff";y.textBaseline="middle";
     const txt=LIGNE_CHOISIE.n+"  "+dest;let s=33;do y.font="700 "+s+"px 'Barlow Condensed',Arial";while(y.measureText(txt).width>L-4&&--s>12);
     y.textAlign="center";y.fillText(txt,L/2,H/2+1);const d=y.getImageData(0,0,L,H).data;
     x.fillStyle="#05080a";x.fillRect(0,0,w,h);x.fillStyle="#f5c33b";
     for(let j=0;j<H;j++)for(let i=0;i<L;i++)if(d[(j*L+i)*4+3]>110){x.beginPath();x.arc((i+.5)*8,(j+.5)*h/H,3.7,0,7);x.fill();}
   });
-  t.flipY=false;t.needsUpdate=true;m=new THREE.MeshBasicMaterial({map:t});girouettes.set(dest,m);return m;
+  t.flipY=false;t.needsUpdate=true;m=new THREE.MeshBasicMaterial({map:t});girouettes.set(cle,m);return m;
 }
+/* pare-brise de la Citadis modelée : profondeur, dans la voiture avant, au point (x, y) ; ajusté sur le modèle au millimètre près */
+export const nezCitadis=(x,y)=>{const a=x*x;return-3.87503+.29623*a+.3235*y+.01054*y*y+.00131*a*y+.0452*a*a-.00011*a*y*y-.00185*y*y*y-.0008*a*a*y;};
 /* recul de la face avant à une hauteur donnée (en mètres), pour poser feux et couronne */
 export function reculNez(r,y){
-  if(r.type==="citadis")return 0;
+  if(r.type==="citadis")return y>1.2?3.7845+nezCitadis(0,y):0;
   const niv=niveaux(r.type),z=y/U;let i=0;while(i<niv.length-2&&niv[i+1].z<z)i++;
   const m=l=>Math.min(...l.pts.map(p=>p[1])),a=niv[i],b=niv[i+1],u=serrer((z-a.z)/(b.z-a.z||1));
   return(m(a)+(m(b)-m(a))*u)*U;
@@ -511,11 +513,11 @@ function citadis(detail,dest){
   const r=creerRame(detail,dest);
   return Object.assign(r,{type:"citadis",MODS,retros:[],nl:NEZ,yPlaf:2.94,toit:3.2,long:LRAME,phares:[{x:.66,y:.93}]});
 }
-export const FLOTTE={joueur:{},face:{},panne:{}},TOUTES=[],TFS_GAREES=[];
+export const FLOTTE={joueur:{},face:{},panne:{}},TOUTES=[],TFS_GAREES=[],CITADIS_GAREES=[];
 for(const t of TYPES_PARC)for(const[role,dest]of[["joueur",LIGNE_CHOISIE.ouests[0]],["face",LIGNE_CHOISIE.nords[0]],["panne",LIGNE_CHOISIE.ouests[0]]]){
   PORTES=role==="face";
   const r=t==="citadis"?citadis(role==="joueur",dest):creerModulaire(t,role==="joueur",dest);
-  r.role=role;r.vue={citadis:{i:3,x:.02,y:2.4,z:3.2},tfs:{i:1,x:.02,y:2.5,z:3.4},incentro:{i:3,x:.36,y:2.35,z:3},caf:{i:3,x:.36,y:2.35,z:3.3}}[t];
+  r.role=role;r.vue={citadis:{i:3,x:.02,y:1.95,z:3.2},tfs:{i:1,x:.02,y:2.5,z:3.4},incentro:{i:3,x:.36,y:2.35,z:3},caf:{i:3,x:.36,y:2.35,z:3.3}}[t];
   FLOTTE[role][t]=r;TOUTES.push(r);gameState.scene.remove(r.groupe);
 }
 const DEPOTS={"dalby":[[2124.38,823.24,-0.9404,0.34],[2096.6,826.36,-0.9426,0.334],[2084.04,827.26,-0.9396,0.3422],[2075.56,837.34,-0.9416,0.3368],[2171.04,791.42,-0.9289,0.3703],[2207.46,766.2,0.9246,-0.381],[2215.73,769.92,-0.9254,0.3791]],"babi":[[609.76,-3300.57,0.9923,0.1238],[611.63,-3303.91,-0.9924,-0.1233],[608.53,-3296.88,0.9922,0.1246],[610.23,-3307.69,0.9924,0.1229],[609.9,-3293.2,-0.9922,-0.1247],[609.8,-3311.34,-0.9922,-0.1243],[608.44,-3289.54,-0.9921,-0.1251]]};
@@ -527,7 +529,7 @@ if(L1){ /* les rames en stationnement : de vrais modèles, figés, affichés seu
       const t=TYPES[i%TYPES.length],r=t==="citadis"?citadis(false,"Dépôt"):creerModulaire(t,false,"Dépôt"),dl=r.MODS[r.MODS.length-1].b-r.MODS[0].a;
       placer(r,(r.MODS[0].a+r.MODS[r.MODS.length-1].b)/2,{pt:s=>new THREE.Vector3(x-cx+ux*s,0,z-cz+uz*s)});
       r.groupe.position.set(0,0,0);
-      gameState.scene.remove(r.groupe);lot.add(r.groupe);if(t==="tfs")TFS_GAREES.push(r);
+      gameState.scene.remove(r.groupe);lot.add(r.groupe);({tfs:TFS_GAREES,citadis:CITADIS_GAREES})[t]?.push(r);
       gameState.GAREES.push([x,0,z,ux,uz,dl/2,.66]);
     });
     const fige=lot;(window.__depots||(window.__depots=[])).push(lot);
@@ -567,10 +569,11 @@ export function placer(r,s,ch){
       mettre(i,i===1?j1.clone().add(j2).multiplyScalar(.5):P[i?2:1].clone().addScaledVector(f,i?-bras:bras),f);}
   }else{
   M.forEach((m,i)=>{if(!m.bogie)return;const c=s-(m.a+m.b)/2,a=ch.pt(c+m.h),b=ch.pt(c-m.h),f=a.clone().sub(b);mettre(i,a.add(b).multiplyScalar(.5),f);});
-  M.forEach((m,i)=>{if(m.bogie)return;const a=bout[i-1][1],b=bout[i+1][0];mettre(i,a.clone().add(b).multiplyScalar(.5),a.clone().sub(b));});}
+  M.forEach((m,i)=>{if(m.bogie)return;const a=bout[i-1][1],b=bout[i+1][0];mettre(i,a.clone().add(b).multiplyScalar(.5),a.clone().sub(b));});
+  r.joints=r.soufflets.map((o,i)=>bout[i][1].clone().add(bout[i+1][0]).multiplyScalar(.5));}
   if(r.modele){r.soufflets.forEach((o,i)=>{const a=r.mods[i].rotation,b=r.mods[i+1].rotation,lacet=Math.atan2(Math.sin(a.y-b.y),Math.cos(a.y-b.y));
     o.position.copy(r.joints[i]);o.rotation.order="YXZ";o.rotation.y=b.y+lacet/2;o.rotation.x=(a.x+b.x)/2;
-    o.userData.souple.morphTargetInfluences[0]=Math.max(-1,Math.min(1,lacet/.41888));});return;}
+    for(const p of o.userData.souples)p.morphTargetInfluences[0]=Math.max(-1,Math.min(1,lacet/.41888));});return;}
   r.soufflets.forEach((o,i)=>{const a=bout[i][1],b=bout[i+1][0],f=a.clone().sub(b);
     o.position.copy(a.clone().add(b).multiplyScalar(.5));const u=f.clone().normalize();o.rotation.order="YXZ";o.rotation.y=cap(u);o.rotation.x=Math.asin(u.y);o.scale.z=f.length()+.12;});
 }

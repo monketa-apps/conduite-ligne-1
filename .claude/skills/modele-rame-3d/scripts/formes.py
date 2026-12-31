@@ -35,9 +35,9 @@ def lisse(l,n):
     l=[tuple(2*a-b for a,b in zip(l[0],l[1]))]+list(l)+[tuple(2*a-b for a,b in zip(l[-1],l[-2]))];r=[]
     for a,b,c,e in zip(l,l[1:],l[2:],l[3:]):r+=[tuple(.5*(2*y+(z-x)*t+(2*x-5*y+4*z-w)*t*t+(3*y-x-3*z+w)*t**3) for x,y,z,w in zip(a,b,c,e)) for t in[i/n for i in range(n)]]
     return r+[l[-2]]
-def panneau(couches,fond,contour,pos,trous=None,bord=.05,tableau=None):
+def panneau(couches,fond,contour,pos,trous=None,bord=.05,tableau=None,coupes=()):
     """Tôle découpée d'un seul tenant : couches = [(nom, matière, forme, relief en m)] du dessus vers le dessous ; fond = (nom, matière, None, relief).
-    pos(u, v, relief) -> point ; trous = baies de porte ; bord = profondeur des tranches ; tableau = (nom, matière) des tranches des trous.
+    pos(u, v, relief) -> point ; trous = baies de porte ; bord = profondeur des tranches ; tableau = (nom, matière) des tranches des trous ; coupes = lignes où recouper la tôle quand pos() la courbe (nez, siège).
     Vitres, joints, bandes et livrée sortent du même découpage : ils ne se chevauchent pas, donc aucun scintillement."""
     pts=[];ar=[]
     polys=lambda f:[g for g in getattr(f,"geoms",[f]) if g.geom_type=="Polygon" and g.area>1e-7]
@@ -45,6 +45,7 @@ def panneau(couches,fond,contour,pos,trous=None,bord=.05,tableau=None):
     for f in [contour]+([trous.intersection(contour)] if trous else [])+[c[2] for c in couches]:
         for g in polys(f):
             for r in [g.exterior,*g.interiors]:l=list(r.coords)[:-1];n=len(pts);k=len(l);pts+=[V(p) for p in l];ar+=[(n+i,n+(i+1)%k) for i in range(k)]
+    for l in coupes:n=len(pts);pts+=[V(p) for p in l];ar+=[(n+i,n+i+1) for i in range(len(l)-1)]
     vs,_,fs,*_=delaunay_2d_cdt(pts,ar,[],0,1e-5);par={};cotes={};inf=lambda k:fond if k<0 else couches[k]
     for f in fs:
         a,b,c=(vs[i] for i in f);q=Point((a+b+c)/3)

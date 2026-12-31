@@ -9,11 +9,11 @@ repos=None
 for lac,pe in cas:
     plier(c,lac,[pe]*n);T,nom=arbre();txt=[]
     for a in A:
-        w=bpy.data.objects[a["soufflet"]].matrix_world;R=w.to_3x3();P0=w@bpy.data.objects[a["soufflet"]].matrix_world.inverted()@w.translation;s=hauteur_sol(c,a["z"]);k=collections.Counter();tot=0;ou=[]
+        w=bpy.data.objects[a["soufflet"]].matrix_world;R=w.to_3x3();z0=bpy.data.objects[a["soufflet"]]["repos"][11];P0=w@bpy.data.objects[a["soufflet"]].matrix_world.inverted()@w.translation;s=hauteur_sol(c,a["z"]);k=collections.Counter();tot=0;ou=[]
         for x in(-.66*W,0,.66*W):
             for h in(s+.3,s+1,s+1.65):
                 for d in dirs:
-                    r=T.ray_cast(P0+R@Vector((x,0,h-w.translation.z)),R@d,40);tot+=1
+                    r=T.ray_cast(P0+R@Vector((x,0,h-z0)),R@d,40);tot+=1
                     if r[0] is None or sous.search(nom[r[2]][0]):
                         q=min(((W-.05)*(1 if d.x>0 else -1)-x)/d.x if abs(d.x)>1e-6 else 9e9,((haut if d.z>0 else s)-h)/d.z if abs(d.z)>1e-6 else 9e9)
                         if abs(q*d.y)<.9:k["plafond" if h+q*d.z>haut-.05 else "plancher" if h+q*d.z<s+.02 else "droite" if d.x>0 else "gauche"]+=1;ou.append(tuple(round(v,2) for v in(x+q*d.x,h+q*d.z,-q*d.y)))

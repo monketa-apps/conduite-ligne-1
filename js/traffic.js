@@ -18,7 +18,7 @@ import {son} from "./audio.js";
 const FEU_PANNE=new THREE.MeshBasicMaterial({color:0xffa31a}),feuxPanne=[];
 for(const r of Object.values(FLOTTE.panne))for(const[i,s]of[[0,-1],[r.MODS.length-1,1]])for(const x of[-.86,.86])for(const y of[1.55,r.type==="citadis"?3.0:2.66])
   feuxPanne.push(boite(r.mods[i],.3,.2,.1,x,y,s*(r.MODS[i].len/2+(y>2?-(r.type==="citadis"?1.7:r.nl*.75):.05)),FEU_PANNE));
-feuxPanne.forEach(o=>o.userData.vif=true);
+feuxPanne.forEach(o=>o.userData.vif=o.userData.panne=true);
 const ORANGE=new THREE.MeshBasicMaterial({color:0xffa31a}),VITRE=new THREE.MeshPhongMaterial({color:0x14222c,specular:0x9ab8cc,shininess:90});
 const PHARE=new THREE.MeshBasicMaterial({color:0xfff6d8}),FEU=new THREE.MeshBasicMaterial({color:0xd8261c});
 /* côté opposé à l'autre voie */

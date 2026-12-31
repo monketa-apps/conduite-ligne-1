@@ -14,13 +14,13 @@ export const cab=new THREE.Group(),poste=new THREE.Group();poste.position.set(0,
 export const touches=[];
 /* gouttes du pare-brise (city-ambiance.js) : dans la cabine affichée */
 export const pluieVitre=new THREE.Group();poste.add(pluieVitre);
-/* la TFS modelée a sa propre cabine (tram-tfs-cabine.js), dans la voiture même ; les autres remplacent la voiture par « cab » */
+/* la TFS et la Citadis modelées ont leur propre cabine (tram-tfs-cabine.js, tram-citadis-cabine.js), dans la voiture même ; les autres remplacent la voiture par « cab » */
 export let enCabine=false;
-export const OEIL=V(0,2.25,-5.3);   // les yeux du conducteur dans la voiture modelée
+export const OEIL=V(0,2.25,-5.3);   // les yeux du conducteur dans la TFS modelée
 export const posteModele=()=>gameState.rame.modele&&gameState.rame.poste;
 export function montrerCabine(oui){
   const p=posteModele(),hote=p?p.groupe:poste;enCabine=oui;cab.visible=oui&&!p;gameState.rame.mods[0].visible=!cab.visible;if(p)p.montrer(oui);
-  if(pluieVitre.parent!==hote){hote.add(pluieVitre);pluieVitre.position.set(0,p?-.39:0,p?-1.23:0);pluieVitre.scale.z=p?.25:1;}
+  if(pluieVitre.parent!==hote){hote.add(pluieVitre);pluieVitre.position.set(0,p?p.pluie[0]:0,p?p.pluie[1]:0);pluieVitre.scale.z=p?p.pluie[2]:1;}
 }
 export const gris=0x5d6b7a,sombre=0x1d232b,noir=0x0c0f13,pale=0xc3ccd4,tissu=0x2b3344;
 const basic=o=>new THREE.MeshBasicMaterial(o);
@@ -421,7 +421,7 @@ choisirCabine(gameState.rame.type);
 export const rayon=new THREE.Raycaster();
 const vise=(cx,cy,l)=>{rayon.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},gameState.camera);
   return rayon.intersectObjects(l).find(o=>{for(let q=o.object;q;q=q.parent)if(!q.visible)return false;return true;});};
-/* la manette de la TFS modelée se prend au doigt ou à la souris */
+/* la manette des rames modelées se prend au doigt ou à la souris */
 export const saisir=(cx,cy)=>!!posteModele()&&!!vise(cx,cy,[posteModele().prise]);
 export function toucher(cx,cy){
   const h=vise(cx,cy,touches);if(!h)return;

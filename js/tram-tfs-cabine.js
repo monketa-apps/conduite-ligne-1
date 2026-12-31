@@ -8,14 +8,14 @@ import {E,limite,ouvrir,dire} from "./tram-conduite.js";
 import {OEIL,touches,ecran,ajuste,texte,retro,glace,placerRetrosTFS,format,angle,garderAngle} from "./tram-cabine.js";
 
 const L=1320,H=430,LARG=.648,HAUT=.2147;                                  // image du tableau de bord (points), plaque (mètres)
-const CACHE=new THREE.MeshBasicMaterial({visible:false}),ECLAT=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4});
+export const CACHE=new THREE.MeshBasicMaterial({visible:false}),ECLAT=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4});
 /* zone sensible, qui s'éclaire quand on la touche */
-function zone(g,x,y,z,w,h,action){
+export function zone(g,x,y,z,w,h,action){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),CACHE);m.position.set(x,y,z);g.add(m);touches.push(m);
   m.userData={action,eclat(){m.material=ECLAT;setTimeout(()=>{m.material=CACHE;},180);}};return m;
 }
-const clic=id=>()=>$(id).click(),gong=()=>{gameState.son.gong();gameState.evt.gong();};
-const cadrer=d=>()=>{gameState.libre[format()]=Math.max(45,Math.min(125,angle()+d));garderAngle();dire(d<0?"Vue rapprochée.":"Vue élargie.",2);};
+export const clic=id=>()=>$(id).click(),gong=()=>{gameState.son.gong();gameState.evt.gong();};
+export const cadrer=d=>()=>{gameState.libre[format()]=Math.max(45,Math.min(125,angle()+d));garderAngle();dire(d<0?"Vue rapprochée.":"Vue élargie.",2);};
 
 /* le tableau peint, sans son aiguille fixe : la vraie est posée dessus */
 function tableau(image){
@@ -60,7 +60,7 @@ export function creerPoste(r,image){
   const prise=new THREE.Mesh(new THREE.BoxGeometry(.15,.12,.15),CACHE);let repos=null,lame=null;
   /* essuie-glace : le balai suit le bout des bras, qui tournent autour de leur pied */
   const PIED=[0,1.27],BOUT=[.51,1.78],R=Math.hypot(BOUT[0]-PIED[0],BOUT[1]-PIED[1]);let u0=null;
-  return{groupe,prise,
+  return{groupe,prise,oeil:OEIL,accroche:new THREE.Vector3(0,1.77,-6.45),pluie:[-.39,-1.23,.25],
     brancher(){prise.removeFromParent();r.manette.add(prise);new THREE.Box3().setFromBufferAttribute(r.manette.children[0].geometry.attributes.position).getCenter(prise.position);repos=r.manette.position.clone();
       lame?.dispose();lame=r.essuie.geometry.clone();lame.userData.base=lame.attributes.position.array.slice();r.essuie.geometry=lame;r.essuie.frustumCulled=false;u0=null;},
     montrer(oui){groupe.visible=oui;r.pare.visible=!oui;},                    // vue de la cabine, la vitre teintée assombrirait la voie

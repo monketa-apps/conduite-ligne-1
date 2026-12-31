@@ -56,7 +56,7 @@ const essais={
     assert.deepEqual([r.voiture17,r.voiture23,r.panne17,r.panne23],["choc","déraille","choc","déraille"]);
     for(const t of["manif","pieton"])assert.ok(r[t]==="secours"&&r[t+"Attente"]===120&&r[t+"Bouge"]<.2,t+" : "+JSON.stringify(r));
   },
-  async "rames sous 25 000 triangles"(){   // les rames dessinées par le code ; la TFS modelée est comptée plus bas
+  async "rames sous 25 000 triangles"(){   // les rames dessinées par le code ; les rames modelées sont comptées plus bas
     const p=await ouvrir("",null,p=>p.route("**/modeles/**",r=>r.fulfill({body:"rien"}))),r=await p.evaluate(async()=>{const m=document.querySelector("script[type=importmap]"),v=JSON.parse(m.textContent).imports["./js/tram.js"];const{TOUTES}=await import(new URL(v,location));
       return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
     assert.ok(r.length>=12);for(const[t,n]of r)assert.ok(n>2000&&n<25000,t+" : "+n+" triangles");
@@ -84,6 +84,37 @@ const essais={
       const w=C.posteModele().prise.getWorldPosition(gameState.camera.position.clone());gameState.camera.lookAt(w);gameState.camera.clearViewOffset();gameState.camera.updateProjectionMatrix();gameState.camera.updateMatrixWorld();o.prise=C.saisir(innerWidth/2,innerHeight/2);
       __jeu.choisirRame("caf");voir();o.caf=vue();__jeu.choisirRame("tfs");voir();o.retour=vue();return o;});
     assert.deepEqual(r,{tfs:[false,true,true],muettes:2,touches:18,manette:[true,true],prise:true,caf:[true,false,false],retour:[false,true,true]});   // les deux rangées du clavier ne changent que l'afficheur
+  },
+  async "rames Citadis modelées"(){   // toutes les Citadis reçoivent le modèle de leur profil ; en Éco, celles du dépôt gardent le dessin simple
+    const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.tfs.fichier||__jeu.FLOTTE.joueur.tfs.modele,null,{timeout:60000});
+    for(const[profil,fichier,max]of[["low","eco",34000],["medium","standard",86000],["low","eco",34000]]){
+      const r=await p.evaluate(async profil=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+        await(await mod("tram-citadis")).choisirCitadis(profil);const{TOUTES}=await mod("tram");
+        return TOUTES.filter(q=>q.type==="citadis").map(q=>{let n=0;for(const v of[...q.mods,...q.soufflets])v.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh)n+=(o.geometry.index||o.geometry.attributes.position).count/3;});return{n,f:q.fichier,portes:q.vantaux.length,marches:q.marches.length,places:q.vantaux.every(o=>Math.abs(o.f)===1&&isFinite(o.v.position.z)&&o.g>.5)};});},profil);
+      assert.ok(r.length>1);for(const q of r)assert.ok(q.places&&q.f===fichier&&q.portes===32&&q.marches===16&&q.n>20000&&q.n<max,profil+" : "+JSON.stringify(q));
+    }
+  },
+  async "cabine de la Citadis modelée"(){
+    const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.citadis.poste,null,{timeout:60000});
+    const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{gameState}=await mod("state"),C=await mod("tram-cabine"),{E}=__jeu,o={},$=i=>document.getElementById(i);let gong=0;gameState.evt.gong=()=>{gong++;};
+      const voir=()=>{gameState.vue=0;$("cam").click();gameState.cadrer();};__jeu.choisirRame("citadis");__jeu.partir(3,1);voir();o.vue=[C.cab.visible,gameState.rame.mods[0].visible,!!C.posteModele()];
+      const etat=()=>[E.auto,E.urg,E.portes,$("tps").textContent,gameState.vue,$("panneau").open,JSON.stringify(gameState.libre),gong].join(),l=[];C.posteModele().groupe.traverse(z=>{if(z.userData.eclat)l.push(z);});
+      o.muettes=l.filter(z=>{E.auto=false;E.urg=false;E.portes=false;E.v=0;const a=etat();z.userData.action();const b=etat();if($("panneau").open)$("fermer").click();voir();return a===b;}).length;o.touches=l.length;
+      E.auto=false;E.urg=false;const place=c=>{E.cmd=c;gameState.majCabine(.05,0);return gameState.rame.manette.rotation.x;};o.manette=[place(1)<place(0),place(0)<place(-1)];
+      const w=C.posteModele().prise.getWorldPosition(gameState.camera.position.clone());gameState.camera.lookAt(w);gameState.camera.clearViewOffset();gameState.camera.updateProjectionMatrix();gameState.camera.updateMatrixWorld();o.prise=C.saisir(innerWidth/2,innerHeight/2);
+      __jeu.choisirRame("tfs");voir();o.tfs=gameState.rame.type;__jeu.choisirRame("citadis");voir();o.retour=!!C.posteModele();return o;});
+    assert.deepEqual(r,{vue:[false,true,true],muettes:0,touches:11,manette:[true,true],prise:true,tfs:"tfs",retour:true});
+  },
+  async "rames : graphismes changés pendant un chargement"(){   // Standard puis Éco avant que la rame Standard n'arrive : tout reste en Éco
+    let lacher;const attente=new Promise(r=>lacher=r);
+    const p=await ouvrir("",()=>localStorage.setItem("tram-graph","eco"),p=>p.route("**/citadis-standard.glb",async r=>{await attente;await r.fulfill({body:"rien"});}));
+    const J=f=>p.waitForFunction(f,null,{timeout:60000});await J(()=>__jeu.FLOTTE.joueur.citadis.fichier==="eco"&&__jeu.FLOTTE.joueur.tfs.modele);
+    const demande=p.waitForRequest("**/citadis-standard.glb",{timeout:60000}),tfs=[];p.on("request",q=>{if(/tfs-standard/.test(q.url()))tfs.push(q.url());});
+    await p.evaluate(()=>document.getElementById("graph").click());await demande;
+    await p.evaluate(()=>{const b=document.getElementById("graph");while(!b.textContent.includes("Éco (batterie)"))b.click();});
+    const fini=p.waitForResponse("**/citadis-standard.glb");lacher();await fini;await p.waitForTimeout(4000);
+    assert.equal(await p.evaluate(()=>__jeu.FLOTTE.joueur.citadis.fichier),"eco");assert.deepEqual(tfs,[],"l'ancien choix ne continue pas");
   },
   async "choix de la ligne"(){
     const bloque=()=>{Storage.prototype.getItem=Storage.prototype.setItem=Storage.prototype.removeItem=()=>{throw new Error("stockage bloqué");};};

@@ -22,7 +22,7 @@ function titreAide(){const i=INFOS[gameState.rame.type];$("ctitre").textContent=
 export function choisirRame(t){
   if(t!==gameState.rame.type){
     gameState.scene.remove(gameState.rame.groupe);gameState.rame=FLOTTE.joueur[t];gameState.scene.add(gameState.rame.groupe);composerFile();rameSuivante();placerCroise(gameState.sCroise);
-    choisirCabine(t);gameState.bord.changer();gameState.image=0;if(!document.getElementById("chargement"))chaufferCabine();
+    choisirCabine(t);gameState.bord.changer();gameState.surRame?.();gameState.image=0;if(!document.getElementById("chargement"))chaufferCabine();
   }
   try{localStorage.setItem(cleLigne("tram-rame"),t);}catch(e){}
   titreAide();
@@ -45,9 +45,9 @@ function afficherDestinations(){
   for(const r of TOUTES){const dest=r.role==="face"?eux:nous;
     for(const nez of r.nez){
       nez.userData.dest=dest;
-      if(r.type==="citadis"){const ar=nez.rotation.y!==0,cle=dest+ar;
+      if(nez.userData.girouette)nez.material=girouetteTFS(dest,r.type==="citadis");
+      else if(r.type==="citadis"){const ar=nez.rotation.y!==0,cle=dest+ar;
         if(!faces.has(cle))faces.set(cle,texFace(ar,dest));const m=nez.children[0].material;m.map=faces.get(cle);m.needsUpdate=true;}
-      else if(nez.userData.girouette)nez.material=girouetteTFS(dest);
       else nez.material=materiauxNez(r.type,dest,nez.rotation.y!==0);
     }
   }
@@ -86,7 +86,7 @@ const repereContre=i=>{const s=enFaceT().sStop;return i<s.length?s[i]+DEMI:1e9;}
 export const descendus=new THREE.Group();gameState.scene.add(descendus);
 const pietons=Array.from({length:8},()=>{const p=habitant();p.visible=false;descendus.add(p);return{p,route:[],attente:0};});
 export function animerPortes(r,cd,ouv){
-  for(const o of r.marches||[])o.v.rotation.z=o.c===cd?-o.c*Math.PI/2*Math.min(1,ouv*3):0;   // marchepieds de la TFS, dépliés avant les portes
+  for(const o of r.marches||[]){const k=o.c===cd?Math.min(1,ouv*3):0;if(o.glisse)o.v.position.x=o.c*(1.19+.12*k);else o.v.rotation.z=-o.c*Math.PI/2*k;}   // marchepieds sortis avant les portes : ceux de la Citadis glissent, ceux de la TFS se déplient
   for(const o of r.vantaux){const x=o.c===cd?ouv:0;o.v.position.z=o.z+o.f*(o.g||.62)*x;o.v.position.x=o.c*(1.19+Math.min(1,x*5)*.08);}
 }
 function placerCroise(s){

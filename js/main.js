@@ -57,7 +57,7 @@ const {amb}=await import("./city-ambiance.js");
 const {animerPortes,choisirRame,listeRames,changerCabine,Q,choisirTrajet}=await import("./tram-service.js");
 const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
 await import("./accidents.js");
-const {choisirTFS}=await import("./tram-tfs.js");
+const {choisirTFS}=await import("./tram-tfs.js"),{choisirCitadis}=await import("./tram-citadis.js");
 
 const TACTILE=matchMedia("(pointer:coarse)").matches;gameState.TACTILE=TACTILE;
 /* profil graphique : éco (batterie), standard ou ultra ; « auto » le choisit d'après la carte graphique */
@@ -101,7 +101,8 @@ const NIVEAUX=[{r:2,v:1,fps:60},{r:1.5,v:1,fps:60},{r:1.2,v:1,fps:60},{r:1,v:.8,
 const ECOS=[{r:1.25,v:1,fps:30},{r:1,v:.8,fps:30},{r:.85,v:.65,fps:30}];
 const qualite=()=>gameState.eco?ECOS[niveauEco]:NIVEAUX[gameState.niveau];
 let leger=false,decorPret=false,matVoulue=null;
-function matieres(nom){matVoulue=nom;if(decorPret)choisirMatieres(nom,[scene,...TOUTES.map(r=>r.groupe)],amb.miroir).then(()=>choisirTFS(nom)).then(()=>{mesure.attente=3000;});}
+function matieres(nom){matVoulue=nom;if(decorPret)choisirMatieres(nom,[scene,...TOUTES.map(r=>r.groupe)],amb.miroir).then(()=>nom===matVoulue&&choisirCitadis(nom)).then(()=>nom===matVoulue&&choisirTFS(nom)).then(()=>{mesure.attente=3000;});}   // un choix dépassé par un autre s'arrête là
+gameState.surRame=()=>{if(decorPret&&matVoulue)choisirCitadis(matVoulue);};
 function appliquerQualite(){
   const q=qualite();PORTEE.q=q.v;rendu.setPixelRatio(Math.min(devicePixelRatio,q.r)*(gameState.eco&&devicePixelRatio<1.5?.75:1));taille();   // écran de densité 1 : les plafonds ne changent rien, l'éco réduit donc l'image
   /* en auto, les ombres sont la première chose retirée quand l'appareil peine vraiment */

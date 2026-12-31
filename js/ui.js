@@ -8,7 +8,7 @@ import {hauteurBati} from "./city-batiments.js";
 import {haies,couronnes,signaux} from "./city-arbres.js";
 import {MODS} from "./tram.js";
 import {E,VUES,limite,dire,partir,ouvrir} from "./tram-conduite.js";
-import {cab,poste,lampeCab,manip,NOMS_ZOOM,format,cadrage,angle,garderAngle,placerMiroirs,majEcrans,majRetros,toucher,saisir,montrerCabine,posteModele,OEIL} from "./tram-cabine.js";
+import {cab,poste,lampeCab,manip,NOMS_ZOOM,format,cadrage,angle,garderAngle,placerMiroirs,majEcrans,majRetros,toucher,saisir,montrerCabine,posteModele} from "./tram-cabine.js";
 
 Object.assign(gameState,{cadrer});   // appelées aussi par les modules chargés avant celui-ci
 
@@ -45,7 +45,7 @@ export function cadrer(){
     gameState.camera.position.set(c.x+Math.sin(a)*Math.cos(elev)*d,c.y+Math.sin(elev)*d,c.z+Math.cos(a)*Math.cos(elev)*d);gameState.camera.lookAt(c);
   }else if(enCab){
     const g=gameState.rame.mods[0];cab.position.copy(g.position);cab.rotation.copy(g.rotation);cab.position.add(V(0,0,-(gameState.rame.MODS[0].len-MODS[0].len)/2).applyEuler(g.rotation));cab.updateMatrixWorld(true);
-    if(posteModele())g.updateWorldMatrix(true,false),gameState.camera.position.copy(OEIL).applyMatrix4(g.matrixWorld);else poste.getWorldPosition(gameState.camera.position);gameState.camera.rotation.order="YXZ";gameState.camera.rotation.set(incl+g.rotation.x*Math.cos(tete),g.rotation.y+tete,0);{const R=cadrage()[1];gameState.camera.position.x+=Math.sin(g.rotation.y)*R;gameState.camera.position.z+=Math.cos(g.rotation.y)*R;gameState.camera.position.y+=cadrage()[4]||0;}
+    if(posteModele())g.updateWorldMatrix(true,false),gameState.camera.position.copy(posteModele().oeil).applyMatrix4(g.matrixWorld);else poste.getWorldPosition(gameState.camera.position);gameState.camera.rotation.order="YXZ";gameState.camera.rotation.set(incl+g.rotation.x*Math.cos(tete),g.rotation.y+tete,0);{const R=cadrage()[1];gameState.camera.position.x+=Math.sin(g.rotation.y)*R;gameState.camera.position.z+=Math.cos(g.rotation.y)*R;gameState.camera.position.y+=cadrage()[4]||0;}
     manip.rotation.x=-Math.max(-1,Math.min(1,E.urg?-1:E.cmd))*.45;
     if(gameState.image%5===0)majEcrans();if(!gameState.enChauffe)majRetros();gameState.image++;
   }else if(v==="voyageur"){
@@ -102,7 +102,7 @@ export function placerAvis(){
   let y=$("bas").getBoundingClientRect().top,dx=0,vu=true;
   const accroche=posteModele();
   if(innerWidth>=1000&&document.body.classList.contains("cabine")&&accroche){
-    gameState.camera.updateMatrixWorld();avisV.set(0,1.77,-6.45).applyMatrix4(gameState.rame.mods[0].matrixWorld).applyMatrix4(gameState.camera.matrixWorldInverse);
+    gameState.camera.updateMatrixWorld();avisV.copy(accroche.accroche).applyMatrix4(gameState.rame.mods[0].matrixWorld).applyMatrix4(gameState.camera.matrixWorldInverse);
     if(avisV.z>-.1)vu=false;else{avisV.applyMatrix4(gameState.camera.projectionMatrix);y=Math.min(y,(1-avisV.y)/2*innerHeight);dx=avisV.x*innerWidth/2;}
   }else if(innerWidth>=1000&&document.body.classList.contains("cabine")&&cab.visible){
     /* ordinateur : accrochées au milieu du bord supérieur du tableau de bord, elles restent avec lui quand on tourne la tête */
