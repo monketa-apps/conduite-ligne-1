@@ -65,7 +65,7 @@ export const amb=(()=>{
     return T.vec4(c,1);
   });
   const matCiel=new THREE.MeshBasicNodeMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
-  matCiel.colorNode=couleurCiel();
+  matCiel.colorNode=couleurCiel();matCiel.userData.plat=true;
   const ciel=new THREE.Mesh(new THREE.SphereGeometry(1100,32,20),matCiel);
   ciel.frustumCulled=false;ciel.renderOrder=-100;gameState.scene.add(ciel);
   const hemi=gameState.scene.children.find(o=>o.isHemisphereLight);

@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {L1} from "./lignes.js";
 import {souffle,THREE,V} from "./outils.js";
-import {ROUTE,MONDE} from "./donnees.js";
+import {ROUTE,MONDE,LIEUX} from "./donnees.js";
 import {couvert,lire,lireCm,ASPHALTE,VOIE,talus,PERIPH,relief,RESEAU,procheReseau,point,tang,cap,arret,iH,iCN,ecartRetour} from "./city-trace.js";
 import {BOITE,trottoir,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire} from "./textures.js";
 import {yEau,eaux,profEau,surTremie,PASSAGES} from "./city-sol.js";
@@ -52,7 +52,7 @@ import {garerVoiture} from "./voitures.js";
   /* traces de roulement : deux bandes assombries par file de voitures (pas au-dessus du tunnel de Gare Nord) */
   for(const[code,,genre]of ROUTE.files){if(genre)continue;const p=lire(code);
     for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;const ux=dx/L,uz=dz/L,nb=Math.ceil(L/4);
-      for(const o of[-.78,.78])continu(a[0]-uz*o,a[1]+ux*o,ux,uz,L/nb,nb,.46,.05,(x,z)=>libre(x,z)&&!(Math.abs(dx)>Math.abs(dz)&&couvert(x,z)),-.0065,0x393b3e,"aire");}}
+      for(const o of[-.78,.78])continu(a[0]-uz*o,a[1]+ux*o,ux,uz,L/nb,nb,.46,.05,(x,z)=>libre(x,z)&&!(Math.abs(dx)>Math.abs(dz)&&couvert(x,z)),-.0065,LIEUX.sols2D?0x474a4e:0x393b3e,"aire");}}
   gameState.CALQUE=null;
   /* cheminements et trottoirs : seuls restent les tronçons qui ne coupent ni une rue ni les voies */
   const coupe=(x,z,ux,uz)=>{const r=rue(x,z,.5,null,null,null);
@@ -86,7 +86,7 @@ import {garerVoiture} from "./voitures.js";
 { /* parkings : bitume, places marquées et voitures en rang */
   let g=4021;const h=()=>(g=(g*48271)%2147483647)/2147483647;let total=0;
   for(const codes of MONDE.parkings){
-    const rings=codes.map(lire),r=rings[0];surfacePlane("aire",rings,-.026,0x55585c);
+    const rings=codes.map(lire),r=rings[0];if(!LIEUX.sols2D)surfacePlane("aire",rings,-.026,0x55585c);
     let ux=1,uz=0,lm=0;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>lm){lm=l;ux=(b[0]-a[0])/l;uz=(b[1]-a[1])/l;}}
     const us=r.map(p=>p[0]*ux+p[1]*uz),vs=r.map(p=>-p[0]*uz+p[1]*ux),u0=Math.min(...us),u1=Math.max(...us),v0=Math.min(...vs),v1=Math.max(...vs);
     const dedans=(x,z)=>dans(r,x,z)&&!rings.slice(1).some(t=>dans(t,x,z));
@@ -95,15 +95,15 @@ import {garerVoiture} from "./voitures.js";
       for(let u=u0+1.6;u<u1-1.4;u+=2.6){
         const x=u*ux-v*uz,z=u*uz+v*ux;
         if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([a,b])=>dedans(x+a,z+b))||procheReseau(x,z,4)||hauteurBati(x,z))continue;
-        trait([[x-ux*1.3+uz*2.3,z-uz*1.3-ux*2.3],[x-ux*1.3-uz*2.3,z-uz*1.3+ux*2.3]],.1,-.02,0xd9d9d4,"aire");
+        trait([[x-ux*1.3+uz*2.3,z-uz*1.3-ux*2.3],[x-ux*1.3-uz*2.3,z-uz*1.3+ux*2.3]],.1,LIEUX.sols2D?-.008:-.02,0xd9d9d4,"aire");
         if(h()>.55||total>2600)continue;total++;
         const k=h()*8|0;garerVoiture(x,-.02,z,Math.atan2(-uz,ux)+(k&1)*Math.PI,k);   // une sur deux garée en marche arrière
       }
     }
   }
 }
-for(const codes of MONDE.terrains){const rings=codes.map(lire),r=rings[0];surfacePlane("parc",rings,-.031,0x4f8a3c);
-  trait(r.concat([r[0]]),.14,-.02,0xe8eee4,"aire");}
+for(const codes of MONDE.terrains){const rings=codes.map(lire),r=rings[0];if(!LIEUX.sols2D)surfacePlane("parc",rings,-.031,0x4f8a3c);
+  trait(r.concat([r[0]]),.14,LIEUX.sols2D?-.01:-.02,0xe8eee4,"aire");}
 for(const codes of MONDE.stade){ /* stade de la Beaujoire : gradins, toiture ondulée, pylônes */
   const r0=codes.map(lire)[0],c=centre(r0),r=[];
   for(let i=0;i<r0.length;i++){const a=r0[i],b=r0[(i+1)%r0.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/9));for(let k=0;k<n;k++)r.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}

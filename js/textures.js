@@ -3,6 +3,7 @@ import {gameState} from "./state.js";
 import {L1} from "./lignes.js";
 import {souffle,THREE,T,reglage,V} from "./outils.js";
 import {ASPHALTE} from "./city-trace.js";
+import {RELIEF,SOCLE,altitude,decouper} from "./relief.js";
 
 Object.assign(gameState,{cadreDe});   // appelées aussi par les modules chargés avant celui-ci
 
@@ -125,11 +126,18 @@ export function tri(m,a,b,c,col,ua=UV0,ub=UV0,uc=UV0){
   const k=(gameState.CALQUE||"")+m+":"+Math.floor(a[0]/250)+","+Math.floor(a[2]/250);
   const large_=Math.max(Math.hypot(b[0]-a[0],b[2]-a[2]),Math.hypot(c[0]-a[0],c[2]-a[2]),Math.hypot(c[0]-b[0],c[2]-b[2]));
   let L=lots.get(k);if(!L)lots.set(k,L={m,p:[],c:[],u:[],g:[],cal:gameState.CALQUE});
-  {const e=Math.max(a[1],b[1],c[1])-Math.min(a[1],b[1],c[1]),q=e<Math.max(.5,.25*large_)?genreSol(m,col):0;L.g.push(q,q,q);}
+  const e=Math.max(a[1],b[1],c[1])-Math.min(a[1],b[1],c[1]),q=e<Math.max(.5,.25*large_)?genreSol(m,col):0;
   teinte.set(col);
-  L.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
-  for(let i=0;i<3;i++)L.c.push(teinte.r,teinte.g,teinte.b);
-  L.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);
+  const pose=(a,b,c,ua,ub,uc)=>{L.g.push(q,q,q);
+    L.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
+    for(let i=0;i<3;i++)L.c.push(teinte.r,teinte.g,teinte.b);
+    L.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);};
+  if(!RELIEF)return pose(a,b,c,ua,ub,uc);
+  if(SOCLE.h!==null){ // étages de niveau ; le pied du mur suit le terrain, enterré de 1,2 m
+    const n=(p,u)=>{const d=SOCLE.h-altitude(p[0],p[2]);return p[1]>.02?[[p[0],p[1]+d,p[2]],u]:[[p[0],-1.2,p[2]],u===UV0?u:[u[0],(-1.2-d)/3.2]];},A=n(a,ua),B=n(b,ub),C=n(c,uc);
+    return pose(A[0],B[0],C[0],A[1],B[1],C[1]);}
+  if(Math.max(a[1],b[1],c[1])<1.2)decouper([[...a,...ua],[...b,...ub],[...c,...uc]],(a,b,c)=>pose(a,b,c,a.slice(3),b.slice(3),c.slice(3)));
+  else pose(a,b,c,ua,ub,uc);
 }
 export function quad(m,a,b,c,d,col,u){if(u){tri(m,a,b,c,col,u[0],u[1],u[2]);tri(m,a,c,d,col,u[0],u[2],u[3]);}else{tri(m,a,b,c,col);tri(m,a,c,d,col);}}
 const v2=p=>new THREE.Vector2(p[0],p[1]);

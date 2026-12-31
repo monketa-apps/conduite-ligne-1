@@ -5,16 +5,18 @@ import {souffle,THREE} from "./outils.js";
 import {MONDE,LIEUX} from "./donnees.js";
 import {lire,point,iC,iH,iN} from "./city-trace.js";
 import {MODERNE,quad,surfacePlane,parois,bloc3,poutre,tour,dans,centre,aire} from "./textures.js";
-import {yEau} from "./city-sol.js";
+import {yEau,profEau} from "./city-sol.js";
+import {peniche} from "./city-peniches.js";
+import {RELIEF,SOCLE,altitude} from "./relief.js";
 
 /* ---------- bâtiments ---------- */
 const casesBati=new Map();
 export function declarer(r,h){
-  const xs=r.map(p=>p[0]),zs=r.map(p=>p[1]),o={r,h};
+  const xs=r.map(p=>p[0]),zs=r.map(p=>p[1]),o={r,h,pied:RELIEF?r.reduce((s,p)=>s+altitude(p[0],p[1]),0)/r.length:0};
   for(let i=Math.floor(Math.min(...xs)/40);i<=Math.floor(Math.max(...xs)/40);i++)
     for(let j=Math.floor(Math.min(...zs)/40);j<=Math.floor(Math.max(...zs)/40);j++){const k=i+","+j;(casesBati.get(k)||casesBati.set(k,[]).get(k)).push(o);}
 }
-export function hauteurBati(x,z){for(const o of casesBati.get(Math.floor(x/40)+","+Math.floor(z/40))||[])if(dans(o.r,x,z))return o.h;return 0;}
+export function hauteurBati(x,z){for(const o of casesBati.get(Math.floor(x/40)+","+Math.floor(z/40))||[])if(dans(o.r,x,z))return RELIEF?Math.max(.1,o.h+o.pied-altitude(x,z)):o.h;return 0;}
 /* toit à pans : contour resserré vers le centre */
 function comble(r,y0,y1,retrait,col){
   const c=centre(r),int=r.map(p=>{const dx=c[0]-p[0],dz=c[1]-p[1],l=Math.hypot(dx,dz)||1,k=Math.min(retrait,l*.6)/l;return[p[0]+dx*k,p[1]+dz*k];});
@@ -24,12 +26,14 @@ function comble(r,y0,y1,retrait,col){
 const gonfle=(r,e=.06)=>{const c=centre(r);return r.map(p=>{const dx=p[0]-c[0],dz=p[1]-c[1],l=Math.hypot(dx,dz)||1;return[p[0]+dx/l*e,p[1]+dz/l*e];});};
 const gareN=L1&&point(gameState.sStop[iN]);
 let gare=null,relais=null,flecheMax=null;
-MONDE.bat.forEach(([h,st,code],n)=>{
+MONDE.bat.forEach(([h,st,code],n)=>{SOCLE.h=null;
   const r=lire(code),c=centre(r),a=aire(r),alea1=(n*7919)%97;
   if(L1){const kx=Math.cos(47.228*Math.PI/180)*111320,X0=(-1.573381+1.555)*kx,Z0=(47.228-47.207066)*110540,X1=(-1.561086+1.555)*kx,Z1=(47.228-47.211098)*110540,l=Math.hypot(X1-X0,Z1-Z0),ux=(X1-X0)/l,uz=(Z1-Z0)/l,u=(c[0]-X0)*ux+(c[1]-Z0)*uz,v=-(c[0]-X0)*uz+(c[1]-Z0)*ux;if(u>750&&u<800&&v>25&&v<60)return;}
   if(L1&&!gare&&st===2&&a>2500&&Math.hypot(c[0]-gareN.x,c[1]-gareN.z)<110){gare=r;declarer(r,12);return;}
   if(L1&&!relais&&a>1500&&Math.hypot(c[0]-662,c[1]+3505)<45){relais=r;declarer(r,11);return;}
   declarer(r,h);
+  if(!L1&&profEau(c[0],c[1])===5){peniche(r,n);return;}                         // sur l'Erdre, les « bâtiments » de la carte sont des péniches
+  if(RELIEF)SOCLE.h=r.reduce((s,p)=>s+altitude(p[0],p[1]),0)/r.length;   // étages de niveau
   if((LIEUX.modeles||[]).some(([x,z,d])=>Math.hypot(c[0]-x,c[1]-z)<d))return;   // modelé à la main
   if(L1){const q=MONDE.res.spec[n],ro=MONDE.res.st["Romanet"][0];
     if(q==="verre"){parois("mur",r,0,h,0x9fc4d2,MODERNE);for(let y=3.2;y<h;y+=3.2)parois("plat",gonfle(r),y,y+.35,0xe9ecee);surfacePlane("plat",[r],h,0x8b9093);
@@ -55,7 +59,7 @@ MONDE.bat.forEach(([h,st,code],n)=>{
   const col=[0xe0dcd2,0xcdbfa9,0xebe7dc,0xbcc5c9,0xd9c3ae][alea1%5],toit=[0x8d5a48,0x5c636b,0x74675e][alea1%3];
   parois("mur",r,0,h,col,h>=14||a>900?MODERNE:true);
   if(a<260&&h<9)comble(r,h,h+2.2,2.6,toit);else surfacePlane("plat",[r],h,toit);
-});
+});SOCLE.h=null;
 /* texte peint sur un panneau */
 const DOS_PANNEAU=new THREE.MeshBasicMaterial({color:0x6b7176});
 const texPanneaux=new Map();

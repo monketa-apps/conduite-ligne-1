@@ -4,6 +4,7 @@ import {L1} from "./lignes.js";
 import {souffle,THREE} from "./outils.js";
 import {ROUTE,MONDE,FRACHON,LIEUX} from "./donnees.js";
 import {lire,lireCm,dansAsphalte,ASPHALTE,TALUS,axeT,hTalus,piedT,dansTalus,largT,talus,SOUT,profS,profTunnel,PERIPH,PARVIS,relief,procheReseau,TR,trAL,trMil,trXZ} from "./city-trace.js";
+import {RELIEF,altitude,decouper} from "./relief.js";
 import {mat,tri,quad,triangles,surfacePlane,parois,poutre,bloc3,trait,cadreDe,dans} from "./textures.js";
 
 /* ---------- sol, eau, parcs, rues ---------- */
@@ -14,13 +15,19 @@ import {mat,tri,quad,triangles,surfacePlane,parois,poutre,bloc3,trait,cadreDe,da
   const pose=([a,b,c],n)=>{const l=[Math.hypot(a.x-b.x,a.y-b.y),Math.hypot(b.x-c.x,b.y-c.y),Math.hypot(c.x-a.x,c.y-a.y)],k=l.indexOf(Math.max(...l)),t=k===0?[a,b,c]:k===1?[b,c,a]:[c,a,b];
     if(n<24&&long(t[0],t[1])){const m=mi(t[0],t[1]);pose([t[0],m,t[2]],n+1);pose([m,t[1],t[2]],n+1);return;}
     for(const p of[a,b,c])v.push(p.x,-.05,p.y);};
-  for(const rings of MONDE.sol)for(const t of triangles(rings.map(lire)))pose(t,0);
-  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(v.length/3).fill(6),1));g.computeVertexNormals();
-  const me=new THREE.Mesh(g,mat(0x85877a,{side:THREE.DoubleSide}).clone());me.material.userData.pbr="sol";me.frustumCulled=false;gameState.scene.add(me);
-  {const f=new THREE.PlaneGeometry(14000,11000);f.rotateX(-Math.PI/2);f.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(f.attributes.position.count).fill(6),1));
-    const m=new THREE.Mesh(f,me.material);m.position.set(-1600,-6.6,-500);m.frustumCulled=false;gameState.scene.add(m);}
+  /* avec du relief, le sol compte beaucoup plus de triangles : un morceau par carré de 500 m, pour ne dessiner que ceux qu'on voit */
+  const carres=new Map(),pli=t=>decouper(t.map(p=>[p.x,-.05,p.y,0,0]),(...t)=>{const k=Math.floor((t[0][0]+t[1][0]+t[2][0])/1500)+","+Math.floor((t[0][2]+t[1][2]+t[2][2])/1500),w=carres.get(k)||carres.set(k,[]).get(k);for(const p of t)w.push(p[0],p[1],p[2]);});
+  for(const rings of MONDE.sol)for(const t of triangles(rings.map(lire)))RELIEF?pli(t):pose(t,0);
+  const matiere=mat(0x85877a,{side:THREE.DoubleSide}).clone();matiere.userData.pbr="sol";
+  for(const w of RELIEF?carres.values():[v]){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(w,3));g.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(w.length/3).fill(6),1));g.computeVertexNormals();
+    const me=new THREE.Mesh(g,matiere);me.frustumCulled=RELIEF;gameState.scene.add(me);}
+  {const f=new THREE.PlaneGeometry(14000,11000,RELIEF?70:1,RELIEF?55:1);f.rotateX(-Math.PI/2);
+    /* mailles de 200 m : chaque point descend au plus bas du terrain voisin, pour ne jamais percer le sol */
+    if(RELIEF){const p=f.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)-1600,z=p.getZ(i)-500;let bas=1e9;for(let u=-200;u<=200;u+=40)for(let v=-200;v<=200;v+=40)bas=Math.min(bas,altitude(x+u,z+v));p.setY(i,bas-altitude(x,z));}}
+    f.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(f.attributes.position.count).fill(6),1));
+    const m=new THREE.Mesh(f,matiere);m.position.set(-1600,-6.6,-500);m.frustumCulled=false;gameState.scene.add(m);}
 })();
-export const yEau=d=>d>=9?-6.3:d>=5?-3.5:d>=4?-2.8:-.5;
+export const yEau=d=>d>=9?-6.3:d>=5?L1?-3.5:-2:d>=4?-2.8:-.5;
 export const eaux=MONDE.eau.map(([d,r])=>({d,r:r.map(lire)}));
 if(L1){const kx=Math.cos(47.228*Math.PI/180)*111320,X0=(-1.573381+1.555)*kx,Z0=(47.228-47.207066)*110540,X1=(-1.561086+1.555)*kx,Z1=(47.228-47.211098)*110540,l=Math.hypot(X1-X0,Z1-Z0),ux=(X1-X0)/l,uz=(Z1-Z0)/l;
   for(const e of eaux)e.r=e.r.filter((h,i)=>{if(!i)return true;const x=h.reduce((s,p)=>s+p[0],0)/h.length,z=h.reduce((s,p)=>s+p[1],0)/h.length,u=(x-X0)*ux+(z-Z0)*uz,v=-(x-X0)*uz+(z-Z0)*ux;return!(u>30&&u<175&&v>55&&v<130);});}
@@ -42,9 +49,10 @@ for(const e of eaux){
     surfacePlane("aire",t,-.05,0x99958b);
     for(const r of t)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/2.5));
       for(let k=0;k<n;k++){const p=u=>[a[0]+(b[0]-a[0])*u/n,a[1]+(b[1]-a[1])*u/n],u=p(k),v=p(k+1),q=(w,y)=>[w[0],y,w[1]];
-        quad("plat",q(u,-.75),q(v,-.75),q(v,.12),q(u,.12),0x8d8173);
+        const bord=sansPont(...u)||sansPont(...v),haut=bord?.12:-.06;                  // pas de marche là où le tablier rejoint la rue
+        quad("plat",q(u,-.75),q(v,-.75),q(v,haut),q(u,haut),0x8d8173);
         quad("plat",q(u,dessous(...u)),q(v,dessous(...v)),q(v,-.75),q(u,-.75),0xcfcabd);
-        if(!sansPont(...u)&&!sansPont(...v))continue;
+        if(!bord)continue;
         for(const[y,h]of[[1.08,.09],[.16,.05]])quad("plat",q(u,y),q(v,y),q(v,y+h),q(u,y+h),P.fer);
         const m=Math.max(1,Math.round(L/n/.28)),e=.045/(L/n);
         for(let j=0;j<m;j++){const w=f=>[u[0]+(v[0]-u[0])*f,u[1]+(v[1]-u[1])*f],c=w(j/m),d=w(j/m+e*(j?1:2));quad("plat",q(c,.12),q(d,.12),q(d,1.1),q(c,1.1),P.fer);}}}
@@ -53,8 +61,11 @@ for(const e of eaux){
   });
 }
 export const parcs=MONDE.parcs.map(r=>r.map(lire));
-for(const r of parcs)surfacePlane("parc",r,-.04,0x678447);
-for(const r of MONDE.aires)surfacePlane("aire",r.map(lire),-.02,0xa49e92);
+/* sols découpés les uns par les autres (outils/sol.py) : une seule couche par matière, rien ne se recouvre */
+const SOLS=LIEUX.sols2D,Y_SOL={parc:-.045,aire:-.013,lit:0,bordure:.012};
+if(SOLS)for(const[m,col,polys]of SOLS){const fin=Y_SOL[m]>=0;for(const p of polys)surfacePlane(fin?"lit":m,p.map(fin?lireCm:lire),Y_SOL[m],col);}
+else{for(const r of parcs)surfacePlane("parc",r,-.04,0x678447);
+  for(const r of MONDE.aires)surfacePlane("aire",r.map(lire),-.02,0xa49e92);}
 const CHAUSSEES=MONDE.rues.filter(([c,,p])=>c===0&&!p).map(([,w2,,l])=>{const q=lire(l);return{w2,q,k:cadreDe(q)};});
 for(const[c,w,pont,l]of MONDE.rues){
   const pts=lire(l);
@@ -100,7 +111,7 @@ function horsTremie(poly){
   return lot;}
 if(TR)for(let a=-TR.fin;a<TR.fin-.01;a+=3){const b=Math.min(TR.fin,a+3),ma=trMil(a),mb=trMil(b),p=trXZ((a+b)/2,(ma+mb)/2);if(relief(p[0],p[1])>-.05)continue;
   const w=TR.W+.15,q=[trXZ(a,ma-w),trXZ(a,ma+w),trXZ(b,mb+w),trXZ(b,mb-w)];let A=0;for(let k=0;k<4;k++){const u=q[k],v=q[(k+1)%4];A+=u[0]*v[1]-v[0]*u[1];}TREMIE.push(A>0?q:q.reverse());}
-for(const[anneaux,y,col]of(ROUTE.trot||[]).map(a=>[a.map(lire),-.013,0xaca89d]).concat(PARVIS.map(a=>[a,-.011,0x9a958a])))for(const t of triangles(anneaux)){const x=(t[0].x+t[1].x+t[2].x)/3,z=(t[0].y+t[1].y+t[2].y)/3;if(Math.abs(talus(x,z))>.2)continue;
+for(const[anneaux,y,col]of(SOLS?[]:ROUTE.trot||[]).map(a=>[a.map(lire),-.013,0xaca89d]).concat(PARVIS.map(a=>[a,-.011,0x9a958a])))for(const t of triangles(anneaux)){const x=(t[0].x+t[1].x+t[2].x)/3,z=(t[0].y+t[1].y+t[2].y)/3;if(Math.abs(talus(x,z))>.2)continue;
   for(const m of horsTremie(t.map(v=>[v.x,v.y])))for(let k=2;k<m.length;k++)tri("aire",[m[0][0],y,m[0][1]],[m[k-1][0],y,m[k-1][1]],[m[k][0],y,m[k][1]],col);}
 for(const[,...massifs]of PARVIS)for(const r of massifs)surfacePlane("parc",[r],-.01,0x678447);
 for(const anneaux of ROUTE.sol)for(const t of triangles(anneaux.map(lire))){
@@ -134,8 +145,8 @@ if(FRACHON){ /* le périphérique à Frachon : fond, deux chaussées, murs, sép
 }
 /* ---------- bois et pelouses relevés sur la carte ---------- */
 export const bois=MONDE.bois.map(r=>r.map(lire));
-for(const r of bois)surfacePlane("parc",r,-.043,0x4d6a37);
-for(const r of MONDE.herbe)for(const[a,b,c]of triangles(r.map(lire))){if([a,b,c,{x:(a.x+b.x+c.x)/3,y:(a.y+b.y+c.y)/3}].some(p=>relief(p.x,p.y)<-.3))continue;tri("parc",[a.x,-.046,a.y],[b.x,-.046,b.y],[c.x,-.046,c.y],0x72904c);}
+if(!SOLS)for(const r of bois)surfacePlane("parc",r,-.043,0x4d6a37);
+if(!SOLS)for(const r of MONDE.herbe)for(const[a,b,c]of triangles(r.map(lire))){if([a,b,c,{x:(a.x+b.x+c.x)/3,y:(a.y+b.y+c.y)/3}].some(p=>relief(p.x,p.y)<-.3))continue;tri("parc",[a.x,-.046,a.y],[b.x,-.046,b.y],[c.x,-.046,c.y],0x72904c);}
 
 /* ---------- routes en tranchée sous les ponts ---------- */
 const creux0=MONDE.creux.map(([w,c,d])=>({w,p:lire(c),d:d.map(v=>v/10)}));

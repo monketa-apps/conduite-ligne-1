@@ -1,5 +1,6 @@
 /* ligne 2 : ce qui complète la carte, relevé à la main */
 import {MONDE} from "./ligne2-donnees.js";
+import {SOLS,PONTS,RELIEF} from "./ligne2-sols.js";
 
 const[[[d1,f1]],[[d2,f2],[d3,f3]]]=MONDE.partages;   // en mètres sur chaque voie, de Boissière à Santos Dumont
 const ENROBE=0x5c5c5e,PAVE=0x8b8883,PAVE_BRUN=0x83786c,PAVE_BEIGE=0xa89d8a,PAVE_FONCE=0x6e6d6b,BETON=0x96938b,DALLE=0xa7a194,BRUN=0x857a6c,GRIS=0x8a8a86,GRANIT=0x8e8d8a,CLAIR=0xb3aa98,GAZON=0x587a38,SEDUM=0x6d7a44;
@@ -8,7 +9,8 @@ const ENROBE=0x5c5c5e,PAVE=0x8b8883,PAVE_BRUN=0x83786c,PAVE_BEIGE=0xa89d8a,PAVE_
   const fin=i=>{let x=0,y=0;const r=MONDE.rails[i],n=[];for(let k=0;k<r.length;k+=2)n.push([(x+=r[k])/100,(y+=r[k+1])/100]);return n;};
   MONDE.rails.push(coder([fin(46).pop(),[-213.8,1678.3],[-231.5,1695.9],[-260.4,1728.8],[-289.1,1758],[-320.1,1784.8],[-353.8,1809.4],[-393,1833.5]]),
     coder([[-390,1835.4],[-349.1,1810.3],[-314.2,1784.3],[-284.6,1758.3],[-258.1,1731],[-230.1,1699.1],[-212.3,1681.2],fin(41)[0]]));}
-export const LIEUX={tranchee:null,talus:null,tremie:null,periph:null,parvis:null,corolles:null,
+if(PONTS)MONDE.tabliers=PONTS;
+export const LIEUX={sols2D:SOLS,altitudes:RELIEF,tranchee:null,talus:null,tremie:null,periph:null,parvis:null,corolles:null,
   /* rue des Renards : les deux sens partagés, avec leur terre-plein à plots, puis le seul sens vers Pont-Rousseau */
   partages:[{voie:"aller",autre:"retour",zones:[[d1,f1,d1+28,f1-28,d1,f1]]},{voie:"retour",autre:"aller",zones:[[0,0,0,0,d2,f2],[0,0,0,0,d3,f3]]}],
   /* Orvault : la liaison entre les deux voies de l'arrière-gare fait partie des voies relevées */
@@ -26,7 +28,9 @@ export const LIEUX={tranchee:null,talus:null,tremie:null,periph:null,parvis:null
   toitsModeles:[[-108,1615,42]],   // abris de la ligne 1 à Commerce
   herbeEntre:[[8222,8296],[8905,8982]],
   /* ville : dallage et enrobé jusqu'aux façades ; ailleurs, une bande de trottoir de chaque côté [de, à, largeur, couleur] */
-  abords:[[0,480,14,0x99958b],[600,955,36,0x77766f],[1210,2060,30,0x99958b],[2262,2900,36,0x99958b],[2900,3560,36,GRANIT],[3560,4060,36,CLAIR],[4060,6500,30,0x99958b],[6500,11860,4.5,0x99958b]],
+  abords:[[0,60,12,0xa7a194],[0,600,14,0x99958b],[600,955,36,0x77766f],[1210,2060,30,0x99958b],[2262,2900,36,0x99958b],[2900,3560,36,GRANIT],[3560,4060,36,CLAIR],[4060,6500,30,0x99958b],[6500,11860,4.5,0x99958b]],
+  /* le quai de l'Erdre est pavé jusqu'à l'eau : [de, à, largeur, couleur] */
+  quai:[3800,4720,60,CLAIR],
   /* mâts : [de, à, écart] sur le côté dans les courbes de Pirmil et à Pont-Rousseau, aucun sous la halle de Pirmil */
   matsDeCote:[[0,150,2.6],[738,880,2.6]],sansMat:[[652,738]],
   /* du nord au sud sur la carte : Pirmil, Sèvre, Audibert */

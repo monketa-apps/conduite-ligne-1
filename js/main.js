@@ -49,6 +49,7 @@ const {signaux,PORTEE,trierZones}=await import("./city-arbres.js");
 const {TOUTES,FLOTTE,rameSuivante,animerRetros,placer}=await import("./tram.js");
 const {E,partir,pas}=await import("./tram-conduite.js");
 const {cab,touches,chaufferCabine}=await import("./tram-cabine.js");
+const {pencher}=await import("./relief.js");
 const {cadrer,commandes,majVue,enPause,placerAvis,hud,taille}=await import("./ui.js");
 const {son}=await import("./audio.js");
 await import("./tram-voyageurs.js");
@@ -80,7 +81,7 @@ function demarrer(d){
   preparerMenu();if(!d||!d.s)ouvrirMenu(page);else gameState.enService=true;
   E.auto=true;partir(d&&d.k>=0&&d.k<gameState.dernier?d.k:0,d&&d.sens?d.sens:gameState.sens);
   if(d&&d.s){Object.assign(E,d.e,{fini:false,secours:0},d.e.deraille&&{deraille:false,v:0});commandes(E.auto);if(E.manoeuvre)gameState.entrerGare();}
-  function dessinerImage(){majVoitures(PORTEE.v*PORTEE.q);rendu.render(scene,camera);}
+  function dessinerImage(){majVoitures(PORTEE.v*PORTEE.q);const droite=pencher(camera);rendu.render(scene,camera);droite();}
   let prec=performance.now();
   (function boucle(now){
     if(now-prec<1000/(enPause()?20:qualite().fps)-3){requestAnimationFrame(boucle);return;}if(cartePerdue){son.maj(true);return;}if(now>prec)mesurer(now-prec);gameState.instant=now;

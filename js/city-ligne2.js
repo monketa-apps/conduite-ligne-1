@@ -2,11 +2,10 @@
 import {gameState} from "./state.js";
 import {THREE} from "./outils.js";
 import {MONDE,LIEUX} from "./donnees.js";
-import {lire,lireCm,chemin,ASPHALTE,cap} from "./city-trace.js";
+import {lire,lireCm,chemin} from "./city-trace.js";
 import {quad,tri,bloc3,poutre,tour,parois,surfacePlane,centre,dans} from "./textures.js";
-import {profEau,surPont} from "./city-sol.js";
 import {enRoute,distVoie,surFerG} from "./city-voies.js";
-import {hauteurBati,poser,panneau,declarer} from "./city-batiments.js";
+import {hauteurBati,poser,panneau} from "./city-batiments.js";
 import {surQuai,decors} from "./city-stations.js";
 import {halle,repere} from "./city-abris.js";
 
@@ -14,19 +13,6 @@ const A=gameState.aller,P=(s,e,y)=>{const p=A.pt(s,e,y);return[p.x,p.y,p.z];};
 /* objets fins, masqués au loin */
 const groupe=(s,R=600)=>{const g=new THREE.Group();gameState.scene.add(g);decors.push({g,c:A.pt(s),R});return g;};
 
-/* ---------- sol minéral de part et d'autre de la voie, et sa bordure de pierre ---------- */
-for(const[a,b,large,col]of LIEUX.abords)for(const ch of[gameState.aller,gameState.retour]){
-  const PASS=6;                    // chaque voie borde le sol à sa droite
-  const t=s=>{const p=A.pt(s),v=ch===A?{s}:ch.proche(p.x,p.z,30);return v?v.s:null;};
-  for(let s=a;s<b;s+=PASS){let u=t(s),v=t(Math.min(b,s+PASS));if(u===null||v===null||Math.abs(v-u)>20)continue;if(v<u)[u,v]=[v,u];
-    const q=(w,o)=>{const p=ch.pt(w,o,-.045);return[p.x,p.y,p.z];},libre=(o0,o1)=>[[u,o0],[u,o1],[v,o0],[v,o1],[(u+v)/2,(o0+o1)/2]].every(([w,o])=>{const p=q(w,o);return!profEau(p[0],p[2])&&!surPont(p[0],p[2]);});
-    let o0=1.45,debut=o0;const pas=large>8?6:large;
-    for(;o0<large;o0+=pas){if(!libre(o0,o0+pas)){if(o0>debut)quad("parc",q(u,debut),q(u,o0),q(v,o0),q(v,debut),col);debut=o0+pas;}}
-    if(o0>debut)quad("parc",q(u,debut),q(u,o0),q(v,o0),q(v,debut),col);
-    for(let w=u;w<v-.1;w+=3){const m=ch.pt(w+1.5,1.62),f=Math.min(v,w+3);if(ASPHALTE(m.x,m.z,.1)||enRoute(m.x,m.z,-.1)||surQuai(m)||surPont(m.x,m.z))continue;
-      quad("lit",[...q(w,1.5)].map((x,i)=>i===1?.012:x),[...q(w,1.74)].map((x,i)=>i===1?.012:x),[...q(f,1.74)].map((x,i)=>i===1?.012:x),[...q(f,1.5)].map((x,i)=>i===1?.012:x),0xb9b4a6);}
-  }
-}
 /* ---------- Pirmil ---------- */
 for(const h of LIEUX.halles)halle(h,groupe((h.s0+h.s1)/2));
 { /* local en panneaux de métal gris clair et totem vert vif, au bout des quais ; bus à l'arrêt de l'autre côté */
@@ -62,7 +48,6 @@ for(let s=3006;s<3078;s+=2){const m=A.pt(s+1,-1.75);if(distVoie(m.x,m.z)<1.4)con
 { const D=LIEUX.circulation,voie=l=>chemin(l.flatMap(i=>lireCm(MONDE.rails[i])),true),G=0x8e8d8a,VERT=0x1f4a3c;
   for(const[ch,fin]of[[voie(D.L1O),D.quaiO],[voie(D.L1E),D.quaiE]]){
     const q=(s,o,y)=>{const p=ch.pt(s,o,y);return[p.x,p.y,p.z];},m=ch.proche(...fin,8).s,c0=ch.proche(...D.commerce,40).s;
-    for(let s=Math.max(0,c0-420);s<c0+400&&s<ch.L-6;s+=6)for(const[a,b]of[[1.4,7],[7,13],[13,20],[20,30],[-1.75,-1.4]]){const p=ch.pt(s+3,(a+b)/2);if(profEau(p.x,p.z))continue;quad("parc",q(s,a,-.045),q(s,b,-.045),q(s+6,b,-.045),q(s+6,a,-.045),Math.abs(s-c0)<260?G:0x99958b);}
     /* caténaire : un poteau de côté tous les 35 m */
     let haut=null;for(let s=Math.max(4,c0-400);s<c0+400&&s<ch.L-6;s+=35){if(Math.abs(s-c0)<16)continue;
       const o=[2.3,3,5].find(o=>{const p=ch.pt(s,o);return!enRoute(p.x,p.z,.3)&&distVoie(p.x,p.z)>2.1&&!hauteurBati(p.x,p.z);}),h=q(s,0,5.75);
@@ -80,9 +65,6 @@ for(let s=3006;s<3078;s+=2){const m=A.pt(s+1,-1.75);if(distVoie(m.x,m.z)<1.4)con
     const p=r0(m-1);poutre(p.en(0,4.3,.32),p.en(0,4.3,2.7),.08,0x1d211f);poser(panneau("Commerce",1.5,.34,"#0d6b63","#ffffff"),...p.en(0,4.3,2.9),p.yaw,groupe(2990));
   }
 }
-/* Pont-Rousseau : dalles de béton entre les trois voies */
-for(let s=0;s<60;s+=5)quad("parc",P(s,-10,-.045),P(s,-1.4,-.045),P(s+5,-1.4,-.045),P(s+5,-10,-.045),0xa7a194);
-
 /* ---------- monuments ---------- */
 const bati=(test)=>MONDE.bat.map(([h,,c])=>({h,r:lire(c)})).filter(test);
 const local=r=>{const c=centre(r),v=A.proche(c[0],c[1],400);if(!v)return null;const p=A.pt(v.s),q=A.pt(v.s+1);return{s:v.s,e:(c[0]-p.x)*-(q.z-p.z)+(c[1]-p.z)*(q.x-p.x),c};};

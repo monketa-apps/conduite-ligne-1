@@ -36,6 +36,19 @@ const essais={
       for(let i=0;i<120000&&!E.manoeuvre;i++){pas(.05);vmax=Math.max(vmax,E.v*3.6);if(E.servi&&!vus.includes(E.k))vus.push(E.k);}return{vus:vus.length,total:__jeu.nomsActuels.length,vmax,score:E.score};});
     assert.equal(r.vus,r.total,"toutes les stations sont desservies");assert.ok(r.vmax<=70.5,"70 km/h au plus : "+r.vmax);assert.ok(r.score>0);
   },
+  async "ligne 2 : relief"(){
+    const p=await ouvrir("?ligne=2"),r=await p.evaluate(async()=>{
+      const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,m=f=>import(new URL(imp["./js/"+f],location));
+      const{altitude,decouper}=await m("relief.js"),{gameState:g}=await m("state.js"),VOIE=g.aller;
+      /* un sol recoupé garde sa surface et suit le terrain partout, pas seulement à ses coins */
+      const p0=VOIE.pt(5000),aire=(a,b,c)=>Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))/2,t=[[p0.x-90,0,p0.z-70,0,0],[p0.x+130,0,p0.z+10,1,0],[p0.x-20,0,p0.z+140,0,1]];
+      let s=0,n=0,ecart=0;decouper(t,(...q)=>{n++;s+=aire(...q);const moy=f=>q.reduce((u,v)=>u+f(v),0)/3;ecart=Math.max(ecart,Math.abs(altitude(moy(v=>v[0]),moy(v=>v[2]))-moy(v=>altitude(v[0],v[2]))));});
+      let pente=0,travers=0,haut=-1e9,bas=1e9;for(let u=20;u<VOIE.L-20;u+=20){const a=VOIE.pt(u-10),b=VOIE.pt(u+10),h=altitude(b.x,b.z)-altitude(a.x,a.z),nx=-(b.z-a.z)/20,nz=(b.x-a.x)/20,c=VOIE.pt(u),y=altitude(c.x,c.z);
+        pente=Math.max(pente,Math.abs(h)/20);travers=Math.max(travers,Math.abs(altitude(c.x+nx*3,c.z+nz*3)-altitude(c.x-nx*3,c.z-nz*3))/6);haut=Math.max(haut,y);bas=Math.min(bas,y);}
+      return{ds:Math.abs(s-aire(...t)),n,ecart,pente,travers,haut,bas};});
+    assert.ok(r.n>5&&r.ds<.01&&r.ecart<1e-3,"sols recoupés : "+JSON.stringify(r));
+    assert.ok(r.pente<.075&&r.travers<.05&&r.haut-r.bas>30,"profil de la voie : "+JSON.stringify(r));
+  },
   async "ligne 2 : quai de deux rames et croisée"(){
     const p=await ouvrir("?ligne=2"),r=await p.evaluate(async()=>{
       const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{gameState:g}=await import(new URL(imp["./js/state.js"],location)),{reserver}=await import(new URL(imp["./js/circulation.js"],location));

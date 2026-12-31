@@ -2,6 +2,7 @@
 import {gameState} from "./state.js";
 import {LIGNE_CHOISIE} from "./lignes.js";
 import {THREE,$,V} from "./outils.js";
+import {pencher} from "./relief.js";
 import {VOIE,point,marque} from "./city-trace.js";
 import {mat,verre,boite} from "./textures.js";
 import {toile,INFOS} from "./tram.js";
@@ -229,7 +230,7 @@ export function chaufferCabine(){return gameState.chauffe=gameState.chauffe.then
     if(gameState.enPause()&&!enCabine){gameState.rendu.setRenderTarget(i?retro.d:retro.g);gameState.rendu.render(gameState.scene,camRetro);gameState.rendu.setRenderTarget(null);}
     await new Promise(r=>setTimeout(r,100));}
 }).catch(e=>console.warn(e));}
-function viserRetro(i){const c=i?1:-1;camRetro.position.copy(point(E.s-1.5,VOIE+c*2.3,2.6));camRetro.lookAt(point(E.s-30,VOIE+c*1.3,1.4));}
+function viserRetro(i){const c=i?1:-1;camRetro.position.copy(point(E.s-1.5,VOIE+c*2.3,2.6));camRetro.lookAt(point(E.s-30,VOIE+c*1.3,1.4));pencher(camRetro);}
 const duRetro=[0,0];gameState.instant=0;let retrosVus=false;
 export function majRetros(){
   const periode=1000/(gameState.TACTILE?(gameState.eco?5:20):gameState.eco||gameState.niveau>3?10:30);
