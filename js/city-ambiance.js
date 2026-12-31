@@ -419,9 +419,9 @@ export const amb=(()=>{
       for(const s of[-1,1]){const n=new THREE.Mesh(BOITE,paquets[0]);n.scale.set(.17,.09,.06);n.position.set(s*.09,-.31,-.09);n.rotation.z=s*.4;cr.add(n);}
       m.add(cr);fetes.push(cr);}
   });
-  const bonnet=new THREE.ConeGeometry(.17,.3,10),blanc=new THREE.MeshLambertMaterial({color:0xf4f4f4}),rougeB=new THREE.MeshLambertMaterial({color:0xc0262b}),pompon=new THREE.SphereGeometry(.06,8,6);
+  const bonnet=new THREE.ConeGeometry(.125,.26,12),blanc=new THREE.MeshLambertMaterial({color:0xf4f4f4}),rougeB=new THREE.MeshLambertMaterial({color:0xc0262b}),pompon=new THREE.SphereGeometry(.06,8,6);
   TOUTES_FILES.forEach(f=>f.forEach((pers,i)=>{if(i%2)return;
-    const a=new THREE.Mesh(bonnet,rougeB);a.position.y=1.8;const b=new THREE.Mesh(pompon,blanc);b.position.y=1.97;pers.add(a,b);fetes.push(a,b);}));
+    const a=new THREE.Mesh(bonnet,rougeB);const h=pers.userData.sommet;a.position.y=h+.06;const b=new THREE.Mesh(pompon,blanc);b.position.y=h+.19;pers.add(a,b);fetes.push(a,b);}));
 
   function noel(actif,lam){NOEL.visible=actif;for(const o of fetes)o.visible=actif;LUEUR.opacity=.17+.17*lam;}
   function animerNoel(t){if(NOEL.visible)LUEUR.size=1.05+.14*Math.sin(t*2.6);}

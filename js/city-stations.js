@@ -6,6 +6,7 @@ import {LIGNE,MONDE,LIEUX} from "./donnees.js";
 import {lire,COROLLES,DEMI,VOIE,talus,RES,BR,PARTAGES,RESEAU,point,tang,cap,arret,iC,iH,iN,iCN,versRetour} from "./city-trace.js";
 import {boite,tri,quad,surfacePlane,parois,bloc3,poutre,tour,bande,dans,centre} from "./textures.js";
 import {enRoute,distVoie,mat_hors_route} from "./city-voies.js";
+import {personnage} from "./personnages.js";
 import {hauteurBati,panneau,poser,lesToits} from "./city-batiments.js";
 import {abriPose,largeurQuai,equiper} from "./city-abris.js";
 
@@ -15,9 +16,11 @@ const quais=MONDE.quais.map(q=>q.map(lire));
 const central=a=>a&&a[6]||0;
 export const surQuai=p=>quais.some(q=>dans(q[0],p.x,p.z));
 gameState.attentes=[];export const gens=[],decors=[];
+/* on attend face à sa voie ; quelques-uns regardent de côté */
+const regarder=(p,voie,part)=>{const a=2*part-1;p.rotation.y=Math.atan2(voie.x-p.position.x,voie.z-p.position.z)+.3*a+1.1*a**3;};
 export function personne(){
-  const g=new THREE.Group(),c=[0xb0413e,0x2f5d8a,0x444a52,0xd09a3c,0x6d4c7d,0x2e6b57][alea()*6|0];
-  boite(g,.42,.75,.28,0,1.0,0,c);boite(g,.3,.62,.22,0,.31,0,0x2a2e35);boite(g,.26,.28,.26,0,1.52,0,0xd8a98a);return g;
+  alea();                                                  // tirage gardé : le décor qui suit ne bouge pas
+  return habitant();
 }
 const losange=new THREE.CanvasTexture((()=>{const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
   x.translate(64,64);x.rotate(Math.PI/4);x.fillStyle="#fff";x.fillRect(-44,-44,88,88);x.fillStyle="#0b6b42";x.fillRect(-38,-38,76,76);x.rotate(-Math.PI/4);x.fillStyle="#fff";x.font="700 56px Arial";x.textAlign="center";x.textBaseline="middle";x.fillText("T",0,3);return c;})());
@@ -134,13 +137,12 @@ LIGNE.stops.forEach((st,k)=>{
   /* repère d'arrêt de l'avant */
   
   const file=[];
-  for(let i=0;i<13;i++){const p=personne(),ds=-20+alea()*40;p.position.copy(point(s+ds,VOIE+cd*(o+.3+alea()*.9),.34));p.rotation.y=alea()*6;p.userData.ds=p.position.clone();foule.add(p);file.push(p);}
+  for(let i=0;i<13;i++){const p=personne(),ds=-20+alea()*40;p.position.copy(point(s+ds,VOIE+cd*(o+.3+alea()*.9),.34));regarder(p,point(s+ds,VOIE),alea());p.userData.ds=p.position.clone();foule.add(p);file.push(p);}
   gameState.attentes.push(file);
 });
 /* ---------- sens retour : ses quais, ses repères d'arrêt et ses voyageurs ---------- */
 export function habitant(){
-  const g=new THREE.Group(),c=[0xb0413e,0x2f5d8a,0x444a52,0xd09a3c,0x6d4c7d,0x2e6b57][Math.random()*6|0];
-  boite(g,.42,.75,.28,0,1.0,0,c);boite(g,.3,.62,.22,0,.31,0,0x2a2e35);boite(g,.26,.28,.26,0,1.52,0,0xd8a98a);return g;
+  const g=new THREE.Group();personnage(g);return g;
 }
 gameState.sens=1;gameState.cibleGare=0;
 export const TABLES={1:{aller:gameState.aller,retour:gameState.retour,sStop:gameState.sStop,cote:gameState.cote,st:MONDE.st,stops:LIGNE.stops,attentes:gameState.attentes}};
@@ -172,7 +174,7 @@ export const TABLES={1:{aller:gameState.aller,retour:gameState.retour,sStop:game
     if(L1){const l=gameState.retour.pt(sr+20,cd*(o+1.2));poutre([l.x,l.y+.34,l.z],[l.x,l.y+3,l.z],.09,0x23302c);
     poser(new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:losange,transparent:true,side:THREE.DoubleSide})),l.x,l.y+3.35,l.z,cap2(sr+20),decor);}
     const file=[];
-    for(let i=0;i<13;i++){const p=habitant(),ds=-20+Math.random()*40,q=gameState.retour.pt(sr+ds,cd*(o+.3+Math.random()*.9),.34);p.position.copy(q);p.rotation.y=Math.random()*6;p.userData.ds=q.clone();foule.add(p);file.push(p);}
+    for(let i=0;i<13;i++){const p=habitant(),ds=-20+Math.random()*40,q=gameState.retour.pt(sr+ds,cd*(o+.3+Math.random()*.9),.34);p.position.copy(q);regarder(p,gameState.retour.pt(sr+ds,0),Math.random());p.userData.ds=q.clone();foule.add(p);file.push(p);}
     att2.push(file);
   }
   TABLES[2]={aller:gameState.retour,retour:gameState.aller,sStop:st2.map(a=>a[0]),cote:st2.map(a=>a[1]),st:st2,attentes:att2};
@@ -312,7 +314,7 @@ function gareNouvelle(chs,pos,nom){
   poser(new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:losange,transparent:true,side:THREE.DoubleSide})),l[0],3.35,l[2],capCh(ch,sr+20),decor);
   
   const file=[];
-  for(let i=0;i<13;i++){const p=habitant(),ds=-20+Math.random()*40,q=ch.pt(sr+ds,cd*(o+.3+Math.random()*.9),.34);p.position.copy(q);p.rotation.y=Math.random()*6;p.userData.ds=q.clone();foule.add(p);file.push(p);}
+  for(let i=0;i<13;i++){const p=habitant(),ds=-20+Math.random()*40,q=ch.pt(sr+ds,cd*(o+.3+Math.random()*.9),.34);p.position.copy(q);regarder(p,ch.pt(sr+ds,0),Math.random());p.userData.ds=q.clone();foule.add(p);file.push(p);}
   TOUTES_FILES.push(file);
   return{p:ch.pt(sr),cd,o,m:quaiAjoute?0:1,file,nouvelle:true};
 }
