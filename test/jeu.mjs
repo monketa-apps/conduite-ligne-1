@@ -219,7 +219,7 @@ const essais={
     const p=await ouvrir("?ligne=2","localStorage.setItem('tram-rame','caf')"),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports;
       const{TOUTES}=await import(new URL(imp["./js/tram.js"],location)),{LIGNES}=await import(new URL(imp["./js/lignes.js"],location)),noms={};
       const{MONDE,LIGNE}=await import(new URL(imp["./js/donnees.js"],location));noms.manif=LIGNES[1].manif.every(n=>LIGNE.stops.some(s=>s.n===n));
-      const{E,pas,partir}=__jeu,o={rame:__jeu.rame.type,types:[...new Set(TOUTES.map(t=>t.type))].sort(),noms,sens:[]};document.getElementById("imprevus").click();partir(0,1);E.auto=true;
+      const{E,pas,partir}=__jeu,o={rame:__jeu.rame.type,types:[...new Set(TOUTES.filter(t=>t.role!=="autre").map(t=>t.type))].sort(),noms,sens:[]};document.getElementById("imprevus").click();partir(0,1);E.auto=true;
       for(const sens of[1,2]){const vus=[];let trop=0,ecart=0;for(let i=0;i<70000&&(sens===1?__jeu.sens===1:!E.fini);i++){pas(.05);
           const l=MONDE.vit[sens-1];let v=50;for(const[s,k]of l)if(s<=E.s)v=k;if(__jeu.sens===sens)trop=Math.max(trop,E.v*3.6-v);
           if(E.servi&&!E.manoeuvre&&!vus.includes(E.k)){vus.push(E.k);ecart=Math.max(ecart,Math.abs(E.s-__jeu.marque(E.k)));}}

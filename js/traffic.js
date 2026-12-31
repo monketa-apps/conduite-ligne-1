@@ -823,7 +823,7 @@ export function creerSignaux(){
     enFace.push(poser(gameState.retour,versRetour(sB),{unique:true}));
   }
   /* croisées de la ligne 2 : le signal d'une rue toute proche sert aussi pour la croisée */
-  for(const[ch,l]of[[gameState.aller,notres],[gameState.retour,enFace]]){for(const p of gameState.circ?.passages(ch)||[]){
+  if(gameState.circ)for(const[ch,l]of[[gameState.aller,notres],[gameState.retour,enFace]]){for(const p of gameState.circ.passages(ch)){
     const g=l.find(g=>g.c&&Math.abs(g.s-p.sg)<16&&g.s<p.a-2);if(g){g.croisee=p;p.sg=g.s;}else l.push(poser(ch,p.sg,{croisee:p}));}l.sort((a,b)=>a.s-b.s);}
   signaux.push(...notres);
   const tous=notres.concat(enFace),nb=tous.length;
