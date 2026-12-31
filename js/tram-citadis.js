@@ -5,7 +5,7 @@ import {LIGNE_CHOISIE} from "./lignes.js";
 import {THREE,T} from "./outils.js";
 import {ANISO,KDED,AMIS,Verni,refleter} from "./textures.js";
 import {TOUTES,CITADIS_GAREES,FLOTTE,nezCitadis} from "./tram.js";
-import {ouvrir,reunir,texel,vitrage,jeter,habillerRame} from "./tram-tfs.js";
+import {ouvrir,reunir,texel,vitrage,jeter,habillerRame,fondre} from "./tram-tfs.js";
 import {creerPoste,annoncer} from "./tram-citadis-cabine.js";
 
 const DOSSIER="./modeles/citadis/",PLAN={low:["eco","eco"],medium:["standard","standard"],high:["standard","ultra"]};   // les autres rames, puis la vôtre
@@ -90,6 +90,7 @@ async function habiller(rames,fichier,moi,garee){
   if(!MODELES.has(fichier)){const M=await charger(fichier);if(moi!==tour||MODELES.has(fichier))jeter(M);else{MODELES.set(fichier,M);if(fichier!=="eco")for(const m of Object.values(M.mats))if(!m.isMeshLambertMaterial&&!m.isMeshBasicMaterial){AMIS.add(m);refleter(m);}}}
   if(moi!==tour)return false;const M=MODELES.get(fichier);
   for(const r of rames){habillerRame(r,M,garee);r.fichier=fichier;}
+  if(garee)fondre(rames);
   /* feux de détresse de la rame en panne : posés sur le nouveau nez */
   for(const r of rames)for(const g of r.mods)for(const o of g.children)if(o.userData.panne){const s=Math.sign(o.position.z);o.position.z=-s*(nezCitadis(o.position.x,Math.min(2.8,o.position.y))-.03);}
   annoncer([...MODELES.values()]);

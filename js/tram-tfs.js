@@ -135,7 +135,7 @@ function vider(g){for(const o of g.children.slice())if(!o.userData.panne&&(g.use
   delete g.userData.dessin;}
 export function habillerRame(r,M,garee){
   const nouvelles=r.nouvelles||[];if(!garee)gameState.delotir(r.groupe,true);
-  for(const o of nouvelles)o.removeFromParent();r.nouvelles=[];
+  for(const o of nouvelles){o.removeFromParent();if(o.userData.fondu)o.geometry.dispose();}r.nouvelles=[];
   if(garee&&!r.modele)for(const l of[r.mods,r.soufflets])l.forEach((g,i)=>{                 // au dépôt, l'ancien dessin est déjà fondu dans un lot : ses voitures cachées en disparaissent
     const n=new THREE.Group();n.position.copy(g.position);n.quaternion.copy(g.quaternion);g.parent.add(n);vider(g);g.visible=false;l[i]=n;});
   for(const g of[...r.mods,...r.soufflets])vider(g);
@@ -162,6 +162,22 @@ export function habillerRame(r,M,garee){
   for(const g of[...r.mods,...r.soufflets])gameState.lotir(g,[g],{proche:true,unBloc:true,exclus:fixes});
   if(mien){r.pare=r.nouvelles.find(o=>o.geometry===M.voitures[0].fixes.pare);r.essuie=r.nouvelles.find(o=>o.geometry===M.voitures[0].fixes.essuie);(r.poste||=M.poste(r)).brancher(M);}
 }
+/* au dépôt rien ne bouge : toutes les rames d'un même dépôt fondues en un seul maillage par matière, donc un seul appel de dessin */
+export function fondre(rames){
+  for(const depot of new Set(rames.map(r=>r.groupe.parent))){
+    const l=rames.filter(r=>r.groupe.parent===depot),par=new Map();depot.updateWorldMatrix(true,true);const inv=depot.matrixWorld.clone().invert();
+    for(const r of l){for(const n of r.nouvelles){n.traverse(o=>{if(o.isMesh)(par.get(o.material)||par.set(o.material,[]).get(o.material)).push(o);});n.removeFromParent();}r.nouvelles=[];}
+    for(const[m,pieces]of par){
+      const geos=pieces.map(o=>o.geometry.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld))),g=new THREE.BufferGeometry();
+      for(const[n,a]of Object.entries(geos[0].attributes)){
+        const t=new a.array.constructor(geos.reduce((s,q)=>s+q.attributes[n].array.length,0));let k=0;for(const q of geos){t.set(q.attributes[n].array,k);k+=q.attributes[n].array.length;}
+        g.setAttribute(n,new THREE.BufferAttribute(t,a.itemSize,a.normalized));}
+      const I=new Uint32Array(geos.reduce((s,q)=>s+q.index.count,0));let k=0,base=0;for(const q of geos){for(const i of q.index.array)I[k++]=i+base;base+=q.attributes.position.count;}
+      g.setIndex(new THREE.BufferAttribute(I,1));const o=piece(depot,g,m);o.userData.fondu=true;l[0].nouvelles.push(o);
+    }
+    depot.updateMatrixWorld(true);
+  }
+}
 let enPlace=null,tour=0;
 /* appelé à chaque changement de profil graphique (low, medium, high) */
 export async function choisirTFS(niveau){
@@ -172,6 +188,7 @@ export async function choisirTFS(niveau){
   const rames=TOUTES.filter(r=>r.type==="tfs"),ancien=enPlace;
   for(const r of rames)habillerRame(r,M);
   for(const r of TFS_GAREES)habillerRame(r,M,true);
+  fondre(TFS_GAREES);
   enPlace=M;if(ancien)jeter(ancien);
   /* préparé d'avance par la carte graphique : pas d'à-coup à la première TFS croisée */
   for(const r of rames.slice(0,1)){try{await gameState.rendu.compileAsync(r.groupe,gameState.camera,gameState.scene);}catch(e){console.warn(e);}}
