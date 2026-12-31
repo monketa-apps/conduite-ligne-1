@@ -77,7 +77,7 @@ export const amb=(()=>{
   const faits=new Set();
   /* l'herbe suit la saison : hiver terne, printemps vif, été jauni, automne roux */
   const SAISON=[[.9,.93,.92],[1,1.05,.92],[1.1,1.03,.82],[1.08,.96,.82]][gameState.saison];
-  const FLAQUES=SOLTEX,couleurSol=(genre,plat,base,SOLTEX,fin)=>T.Fn(()=>{
+  const FLAQUES=SOLTEX,couleurSol=(genre,plat,base,SOLTEX,fin,paves)=>T.Fn(()=>{
     const{vec3,vec4,float,mix,max,dot,smoothstep,step,floor,select,positionWorld,texture}=T;
     const c=base.toVar(),P=T.materialReference("solPart","float"),pl=smoothstep(.3,.75,plat).toVar();
     const M=positionWorld,g=floor(genre.add(.5)).toVar();if(fin)g.assign(select(g.equal(9),float(2),g));
@@ -88,13 +88,15 @@ export const amb=(()=>{
     const R=vec4(1,0,0,0),G=vec4(0,1,0,0),B=vec4(0,0,1,0),A=vec4(0,0,0,1);
     const canal=choisir(R,[[2,G],[4,B],[5,A],[7,A]]);
     const motif=dot(texture(SOLTEX,M.xz.div(ech)).sub(.50196),canal);
-    c.mulAssign(float(1).add(motif.mul(amp).mul(pl)));
+    const uvP=paves&&T.uv(),photo=(paves?step(50,uvP.x).mul(pl):float(0)).toVar(),dessin=float(1).sub(photo);   // voies pavées : la photo remplace le dessin
+    c.mulAssign(float(1).add(motif.mul(amp).mul(pl).mul(dessin)));
+    if(paves)c.assign(mix(c,texture(paves,uvP.div(2.4)).rgb.mul(.92).mul(MOUILLE.mul(.2).oneMinus()),photo));
     if(fin&&!L1){   // grandes dalles de granit : rangs de 60 cm, joints alternés, dans l'axe de Commerce à Place du Cirque
       const d=T.vec2(M.x.mul(.96).add(M.z.mul(-.28)),M.x.mul(.28).add(M.z.mul(.96))),j=floor(d.x.div(.6)),u=d.y.div(1.1).add(j.mul(.5)),i=floor(u),a=T.fract(d.x.div(.6)),b=T.fract(u);
       const joint=smoothstep(.0,.035,T.min(a,a.oneMinus())).mul(smoothstep(.0,.02,T.min(b,b.oneMinus()))),ton=T.fract(T.sin(i.mul(12.9898).add(j.mul(78.233))).mul(43758.5453)).mul(.16).add(.92);
       c.mulAssign(select(est(8),mix(mix(float(.62),ton,joint),float(.97),max(pl.oneMinus(),smoothstep(14,55,T.positionView.length()))),float(1)));}
     if(fin)c.mulAssign(select(est(4).or(est(6)),vec3(...SAISON),vec3(1)));
-    if(fin)c.mulAssign(mix(vec3(1),mix(vec3(.93,.97,1.03),vec3(1.05,1.01,.94),smoothstep(-.02,.16,motif)),select(est(2),pl.mul(smoothstep(-.3,-.12,motif)),float(0))));   /* granit gris-bleu ou beige */
+    if(fin)c.mulAssign(mix(vec3(1),mix(vec3(.93,.97,1.03),vec3(1.05,1.01,.94),smoothstep(-.02,.16,motif)),select(est(2),pl.mul(smoothstep(-.3,-.12,motif)),float(0)).mul(dessin)));   /* granit gris-bleu ou beige */
     const a1=texture(FLAQUES,M.xz.div(277)).b;
     c.mulAssign(mix(vec3(1),vec3(.93,1,.87),smoothstep(.44,.60,a1).mul(pl).mul(select(est(6),float(1),float(0)))));
     c.mulAssign(float(1).sub(MOUILLE.mul(.3).mul(pl)));
@@ -106,7 +108,7 @@ export const amb=(()=>{
   gameState.SOL=b=>{
     const genre=b.geometry.hasAttribute("genre")?T.attribute("genre","float"):T.float(0);
     const ny=T.normalWorldGeometry.y,plat=b.object.isInstancedMesh?ny:T.abs(ny);
-    T.diffuseColor.rgb.assign(couleurSol(genre,plat,T.diffuseColor.rgb,b.material.solTex||SOLTEX,!!b.material.solTex));
+    T.diffuseColor.rgb.assign(couleurSol(genre,plat,T.diffuseColor.rgb,b.material.solTex||SOLTEX,!!b.material.solTex,b.geometry.hasAttribute("uv")&&b.material.paves));
   };
   function retoucher(m,part){
     if(!m||!m.isMeshLambertMaterial||faits.has(m))return;faits.add(m);

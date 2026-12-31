@@ -53,7 +53,7 @@ function genreDe(m,col){
   if(h===0xb7ab91||h===0xb3a68c)return 9;       /* esplanade de Feydeau : pavés en standard et en ultra, unie en éco */
   const lu=SOLS_LUS[h];if(lu)return lu;
   if(m==="parc")return 0;
-  if(m==="lit")return h===0xb29d78||h===0x9e988c?2:l>.3?5:0;
+  if(m==="lit")return h===PAVE_VOIE?2:l>.3?5:0;
   if(l<.42||h===0x6f8069)return 1;
   return h===0x99948b||h===0xb08a55||h===0x9a958a||h===0xb4a488||h===0xb29d78?2:3;
 }
@@ -194,6 +194,9 @@ export function tour(x,z,r0,r1,y0,y1,col,n=18){
     quad("plat",p(r0,a,y0),p(r0,b,y0),p(r1,b,y1),p(r1,a,y1),col);
     if(r1>.05)tri("plat",[x,y1,z],p(r1,a,y1),p(r1,b,y1),col);}
 }
+/* voies pavées : partout le même gris. En standard et en ultra, une matière tirée d'une photo suit les rails. u : décalage par rapport à l'axe, plus 100 (ailleurs u reste sous 50) ; v : distance le long de la voie, en mètres, ramenée près de 0 pour la précision */
+export const PAVE_VOIE=0x84868a;
+export const uvPaves=(c,a,b,a2,b2,s,t)=>{if(c!==PAVE_VOIE)return null;const o=Math.floor(s/2.4)*2.4;return[[100+a,s-o],[100+b,s-o],[100+b2,t-o],[100+a2,t-o]];};
 /* ruban le long d'un chemin, entre les décalages a et b : facettes courtes en courbe, longues en ligne droite */
 export function bande(ch,a,b,y,col,m,s0=0,s1=ch.L,maxi=8){
   const angle=s=>{const p=ch.pt(s),q=ch.pt(s+1);return Math.atan2(q.z-p.z,q.x-p.x);};
@@ -202,17 +205,17 @@ export function bande(ch,a,b,y,col,m,s0=0,s1=ch.L,maxi=8){
     const h0=angle(s);let t=Math.min(s1,s+1);
     while(t<s1&&t-s<maxi){let e=Math.abs(angle(t)-h0);if(e>Math.PI)e=2*Math.PI-e;if(e>.012)break;t=Math.min(s1,t+1);}
     const g2=ch.pt(t,a,y),d2=ch.pt(t,b,y),c=typeof col==="function"?col(s):col;
-    quad(m,[g.x,g.y,g.z],[d.x,d.y,d.z],[d2.x,d2.y,d2.z],[g2.x,g2.y,g2.z],c);g=g2;d=d2;s=t;
+    quad(m,[g.x,g.y,g.z],[d.x,d.y,d.z],[d2.x,d2.y,d2.z],[g2.x,g2.y,g2.z],c,m==="lit"?uvPaves(c,a,b,a,b,s,t):null);g=g2;d=d2;s=t;
   }
 }
 /* ruban le long d'une polyligne quelconque */
 export function trait(pts,larg,y,col,m,decal=0){
-  const h=larg/2;
+  const h=larg/2;let s=0;
   for(let i=1;i<pts.length;i++){
     const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(!l)continue;
     const nx=-dz/l,nz=dx/l,ex=dx/l*Math.min(h*.4,.8),ez=dz/l*Math.min(h*.4,.8);
     const p=(q,o,sx,sz)=>[q[0]+nx*o+sx,y,q[1]+nz*o+sz];
-    quad(m,p(a,decal-h,-ex,-ez),p(a,decal+h,-ex,-ez),p(b,decal+h,ex,ez),p(b,decal-h,ex,ez),col);
+    quad(m,p(a,decal-h,-ex,-ez),p(a,decal+h,-ex,-ez),p(b,decal+h,ex,ez),p(b,decal-h,ex,ez),col,m==="lit"?uvPaves(col,decal-h,decal+h,decal-h,decal+h,s-Math.min(h*.4,.8),s+l+Math.min(h*.4,.8)):null);s+=l;
   }
 }
 export function cadreDe(r){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of r){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<z0)z0=p[1];if(p[1]>z1)z1=p[1];}return[x0-.01,x1+.01,z0-.01,z1+.01,r.length];}
@@ -374,6 +377,15 @@ async function fabriquer(nom,tour){
     for(let t=performance.now(),e;;){e=g.next();if(tour!==demande)return null;if(e.done)return e.value;if(performance.now()-t>8){await new Promise(r=>setTimeout(r,8));t=performance.now();}}
   }
 }
+/* pavés des voies tirés de photos (modeles/sols) : C, couleur ; E, pentes et rugosité. S'il en manque une, les pavés dessinés restent */
+const PAVES_PHOTO=false;   // à passer à true une fois paveC.webp et paveE.webp dans modeles/sols/ : leurs droits ne sont pas réglés, elles ne sont pas dans le dépôt
+async function chargerPaves(){
+  if(!PAVES_PHOTO)return{};
+  const o={},l=await Promise.allSettled(["paveC","paveE"].map(async n=>{const t=await new THREE.TextureLoader().loadAsync("./modeles/sols/"+n+".webp");
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;Object.defineProperty(t,"anisotropy",{get:()=>ANISO.n,set:()=>{}});o[n]=t;}));
+  if(l.every(r=>r.status==="fulfilled"))return o;
+  for(const t of Object.values(o))t.dispose();console.warn("pavés des voies : images absentes");return{};
+}
 let demande=0,jeu=null;                // jeu : les textures et matières en place {nom, tex, faites}
 const CIEL={rt:null,gen:null};          // reflets : image du ciel, de l'horizon et du sol, refaite quand l'heure ou le temps change
 export function majReflets(scene){
@@ -397,16 +409,19 @@ function realiste(m){
   if(m.solPart!==undefined)v.solPart=m.solPart;if(CIEL.rt)v.envMap=CIEL.rt.texture;
   const{float,vec3,mix,step,smoothstep,texture,positionWorld:M,normalWorldGeometry:ng}=T,plat=T.abs(ng.y);
   if(f==="sol"){
-    v.solTex=X.sol;
+    v.solTex=X.sol;const paves=m===MAT.lit&&X.paveC;if(paves)v.paves=X.paveC;
     const g0=T.floor(T.attribute("genre","float").add(.5)),g=T.select(g0.equal(9),float(2),g0),est=k=>T.step(T.abs(g.sub(k)),.4),pl=smoothstep(.3,.75,plat);
     const ech=float(3).add(est(2).mul(-.6)).add(est(3).mul(1.5)).add(est(4)).sub(est(5)).add(est(6).mul(5)).sub(est(7).mul(2.1)).add(est(8).mul(4)),q=M.xz.div(ech);
     /* sec : mat ; sous la pluie : pellicule d'eau, et flaques presque lisses là où la couleur les pose déjà (gameState.SOL) */
     const herbe=est(4).add(est(6)).min(1),flaque=smoothstep(.52,.6,texture(SOLTEX,M.xz.div(29)).level(4).b).mul(step(.5,g));
     v.roughnessNode=mix(float(.93).sub(est(2).add(est(7)).mul(.12)),mix(float(.42),float(.06),flaque),MOUILLE.mul(pl).mul(herbe.oneMinus())).add(NEIGE.mul(.05)).min(1);v.metalness=0;
+    const uvP=paves&&T.uv(),photo=paves&&step(50,uvP.x).mul(pl),relief=paves&&texture(X.paveE,uvP.div(2.4));   // pentes, rugosité
+    if(paves)v.roughnessNode=mix(v.roughnessNode,mix(relief.b,mix(float(.42),float(.06),flaque),MOUILLE).add(NEIGE.mul(.05)).min(1),photo);
     if(haut){
       const n1=texture(X.n1,q),n2=texture(X.n2,q),pente=n1.rg.mul(est(1).add(est(3)).mul(.6)).add(n1.ba.mul(est(2))).add(n2.rg.mul(est(4))).add(n2.ba.mul(est(5).add(est(7))));
       const poids=est(1).add(est(3)).mul(.6).add(est(2)).add(est(4)).add(est(5)).add(est(7)),d=pente.sub(poids.mul(.50196)).mul(2).mul(MOUILLE.mul(flaque).mul(.92).oneMinus()).mul(NEIGE.mul(.7).oneMinus()).mul(smoothstep(12,70,T.positionView.length()).oneMinus());   // au loin le relief scintillerait
       v.normalNode=T.select(plat.greaterThan(.7),T.cameraViewMatrix.transformDirection(vec3(d.x,1,d.y).normalize()),T.normalViewGeometry.mul(T.faceDirection));
+      if(paves)v.normalNode=mix(v.normalNode,T.normalMap(vec3(relief.rg,1)),photo.mul(smoothstep(12,70,T.positionView.length()).oneMinus()).mul(NEIGE.mul(.7).oneMinus())).normalize();
     }
   }else if(f==="facade"){
     const u=T.uv(),couche=coucheFacade(),q=u.div(8),a=texture(X.f,q).depth(couche),b=texture(X.e,q).depth(couche),lum=haut?b.b:b.r;
@@ -447,8 +462,8 @@ export async function choisirMatieres(nom,racines,ciel){
   if((jeu?jeu.nom:"low")===nom&&!choisirMatieres.vers||choisirMatieres.vers===nom)return;
   const tour=++demande;choisirMatieres.vers=nom;let tex=null;
   if(nom!=="low"){
-    const o=await fabriquer(nom,tour);if(!o||tour!==demande)return;
-    tex={};for(const k in o)tex[k]=k==="f"||k==="e"?texDonnees(o[k],1024,7):texDonnees(o[k],TAILLES[nom]);
+    const[o,p]=await Promise.all([fabriquer(nom,tour),chargerPaves()]);if(!o||tour!==demande){for(const t of Object.values(p))t.dispose();return;}
+    tex=p;for(const k in o)tex[k]=k==="f"||k==="e"?texDonnees(o[k],1024,7):texDonnees(o[k],TAILLES[nom]);
   }else{ouvrier?.terminate();ouvrier=null;}
   disposeTextures();choisirMatieres.vers=null;
   if(tex){jeu={nom,tex,faites:new Map(),id:nom+tour};majReflets(ciel);}

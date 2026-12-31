@@ -259,7 +259,7 @@ await souffle(60,'Assemblage…');
     g.setAttribute("position",new THREE.Float32BufferAttribute(L.p,3));
     g.setAttribute("color",new THREE.Float32BufferAttribute(L.c,3));
     g.setAttribute("genre",new THREE.Float32BufferAttribute(L.g,1));
-    if(L.m==="mur")g.setAttribute("uv",new THREE.Float32BufferAttribute(L.u,2));
+    if(L.m==="mur"||L.m==="lit")g.setAttribute("uv",new THREE.Float32BufferAttribute(L.u,2));
     g.computeVertexNormals();g.computeBoundingSphere();
     const cle=L.m+"|"+(L.cal||"");if(!parMatiere.has(cle))parMatiere.set(cle,{L,l:[]});parMatiere.get(cle).l.push(g);
   }

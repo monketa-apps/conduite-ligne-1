@@ -5,7 +5,7 @@ import {souffle,THREE} from "./outils.js";
 import {ROUTE,MONDE,FRACHON,LIEUX} from "./donnees.js";
 import {lire,lireCm,dansAsphalte,ASPHALTE,TALUS,axeT,hTalus,piedT,dansTalus,largT,talus,SOUT,profS,profTunnel,PERIPH,PARVIS,relief,procheReseau,TR,trAL,trMil,trXZ} from "./city-trace.js";
 import {RELIEF,altitude,decouper} from "./relief.js";
-import {mat,tri,quad,triangles,surfacePlane,parois,poutre,bloc3,trait,cadreDe,dans} from "./textures.js";
+import {mat,tri,quad,triangles,surfacePlane,parois,poutre,bloc3,trait,cadreDe,dans,PAVE_VOIE} from "./textures.js";
 
 /* ---------- sol, eau, parcs, rues ---------- */
 (function(){
@@ -63,7 +63,18 @@ for(const e of eaux){
 export const parcs=MONDE.parcs.map(r=>r.map(lire));
 /* sols découpés les uns par les autres (outils/sol.py) : une seule couche par matière, rien ne se recouvre */
 const SOLS=LIEUX.sols2D,Y_SOL={parc:-.045,aire:-.013,lit:0,bordure:.012};
-if(SOLS)for(const[m,col,polys]of SOLS){const fin=Y_SOL[m]>=0;for(const p of polys)surfacePlane(fin?"lit":m,p.map(fin?lireCm:lire),Y_SOL[m],col);}
+/* petits pavés des voies de la ligne 2 : le gris des voies, chaque point du contour repéré par rapport à notre voie */
+const PAVES_L2=new Set([0x8b8883,0x83786c,0xa89d8a,0x6e6d6b]);
+const uvVoie=(x,z)=>{const r=gameState.aller.proche(x,z,60);if(!r)return null;const p=gameState.aller.pt(r.s),q=gameState.aller.pt(r.s,1),nx=q.x-p.x,nz=q.z-p.z;return[100+(x-p.x)*nx+(z-p.z)*nz,r.s+(x-p.x)*nz-(z-p.z)*nx];};
+/* en courbe, un côté est coupé en deux tant que son milieu s'écarte de plus de 4 cm de la voie ; le voisin coupe le même côté au même endroit */
+const paver=(t,y,n=0)=>{
+  if(t.some(p=>!p.u))return tri("lit",...t.map(p=>[p.x,y,p.z]),PAVE_VOIE);
+  if(n<14){let pire=.04,k=-1,mil=null;
+    for(let i=0;i<3;i++){const a=t[i],b=t[(i+1)%3];if(Math.hypot(a.x-b.x,a.z-b.z)<.6)continue;
+      const x=(a.x+b.x)/2,z=(a.z+b.z)/2,u=uvVoie(x,z),e=u?Math.hypot(u[0]-(a.u[0]+b.u[0])/2,u[1]-(a.u[1]+b.u[1])/2):0;if(e>pire){pire=e;k=i;mil={x,z,u};}}
+    if(k>=0){const a=t[k],b=t[(k+1)%3],c=t[(k+2)%3];paver([a,mil,c],y,n+1);return paver([mil,b,c],y,n+1);}}
+  const o=Math.floor(t[0].u[1]/2.4)*2.4;tri("lit",...t.map(p=>[p.x,y,p.z]),PAVE_VOIE,...t.map(p=>[p.u[0],p.u[1]-o]));};
+if(SOLS)for(const[m,col,polys]of SOLS){const fin=Y_SOL[m]>=0;for(const p of polys)if(m==="lit"&&PAVES_L2.has(col))for(const t of triangles(p.map(lireCm)))paver(t.map(q=>({x:q.x,z:q.y,u:uvVoie(q.x,q.y)})),Y_SOL[m]);else surfacePlane(fin?"lit":m,p.map(fin?lireCm:lire),Y_SOL[m],col);}
 else{for(const r of parcs)surfacePlane("parc",r,-.04,0x678447);
   for(const r of MONDE.aires)surfacePlane("aire",r.map(lire),-.02,0xa49e92);}
 const CHAUSSEES=MONDE.rues.filter(([c,,p])=>c===0&&!p).map(([,w2,,l])=>{const q=lire(l);return{w2,q,k:cadreDe(q)};});
