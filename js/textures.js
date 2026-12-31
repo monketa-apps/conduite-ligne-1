@@ -89,8 +89,8 @@ function*reliefs(N,fin){
   return{ch,d};
 }
 /* d : une image carrée, ou plusieurs l'une derrière l'autre (les façades) */
-function texDonnees(d,N){
-  const couches=d.length/(N*N*4),t=couches>1?new THREE.DataArrayTexture(d,N,N,couches):new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+function texDonnees(d,N,couches=1){
+  const t=couches>1?new THREE.DataArrayTexture(d,N,N,couches):new THREE.DataTexture(d,N,N);t.format=d.length===N*N*couches?THREE.RedFormat:THREE.RGBAFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;
   t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;
   Object.defineProperty(t,"anisotropy",{get:()=>ANISO.n,set:()=>{}});t.needsUpdate=true;return t;
 }
@@ -119,7 +119,7 @@ function murEco(){
   for(let k=0;k<6;k++){const o=k*N*N*4;
     if(k<2){for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=((N-1-y)*N+x)*4,j=o+(y*N+x)*4;for(let c=0;c<3;c++)d[j+c]=jour[i+c];d[j+3]=nuit[i];}}
     else{const g=facadePBR(N,k,false);let e;do e=g.next();while(!e.done);const[a,b]=e.value;d.set(a,o);for(let i=0;i<a.length;i+=4)d[o+i+3]=b[i+2];}}
-  const t=texDonnees(d,N);ANISO.liste.push(t);
+  const t=texDonnees(d,N,6);ANISO.liste.push(t);
   const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x000000}),a=T.texture(t,T.uv().div(8)).depth(coucheFacade());
   m.colorNode=T.vec4(a.rgb,1);m.emissiveNode=T.materialEmissive.mul(T.vec3(1,.8,.44)).mul(a.a);return m;
 }
@@ -344,9 +344,10 @@ function*facadePBR(N,couche,normales){
 function*peindre(N,haut){
   const s=yield*reliefs(N,true),o={sol:s.d};
   if(haut){o.n1=new Uint8Array(N*N*4);o.n2=new Uint8Array(N*N*4);for(const[k,c,f]of[[0,0,14],[1,2,20],[2,0,14],[3,2,20]]){sobel(s.ch[k],N,f,k<2?o.n1:o.n2,c);yield;}}
-  /* les couches de façades l'une derrière l'autre : f, couleur et rugosité ; e, pentes et lumières */
-  o.f=new Uint8Array(N*N*4*6);o.e=new Uint8Array(N*N*4*6);
-  for(let k=0;k<6;k++){const[c,d]=yield*facadePBR(N,k,haut);o.f.set(c,k*c.length);o.e.set(d,k*d.length);yield;}
+  /* les couches de façades l'une derrière l'autre : f, couleur et rugosité ; e, pentes et lumières, ou les lumières seules (un octet au lieu de quatre) quand il n'y a pas de relief.
+     1024 points dans tous les profils : à 2048, elles prendraient à elles seules 256 Mo de mémoire graphique */
+  const F=1024,P=F*F;o.f=new Uint8Array(P*4*6);o.e=new Uint8Array(P*(haut?4:1)*6);
+  for(let k=0;k<6;k++){const[c,d]=yield*facadePBR(F,k,haut);o.f.set(c,k*c.length);if(haut)o.e.set(d,k*d.length);else for(let i=0;i<P;i++)o.e[k*P+i]=d[i*4+2];yield;}
   return o;
 }
 const TAILLES={medium:1024,high:2048};
@@ -398,11 +399,11 @@ function realiste(m){
       v.normalNode=T.select(plat.greaterThan(.7),T.cameraViewMatrix.transformDirection(vec3(d.x,1,d.y).normalize()),T.normalViewGeometry.mul(T.faceDirection));
     }
   }else if(f==="facade"){
-    const u=T.uv(),couche=coucheFacade(),q=u.div(8),a=texture(X.f,q).depth(couche),b=texture(X.e,q).depth(couche);
+    const u=T.uv(),couche=coucheFacade(),q=u.div(8),a=texture(X.f,q).depth(couche),b=texture(X.e,q).depth(couche),lum=haut?b.b:b.r;
     const socle=step(M.y,.9).mul(step(u.x,512)).mul(smoothstep(.3,.5,a.a)),vitre=smoothstep(.3,.15,a.a);v.map=null;
     v.colorNode=T.vec4(mix(a.rgb,vec3(.46,.47,.5).mul(texture(X.sol,M.xz.add(M.y).div(2)).r.mul(.5).add(.75)),socle),1);   /* soubassement de granit */
     v.roughnessNode=mix(a.a,float(.8),socle);v.metalnessNode=vitre.mul(.7);                                              /* vitres très réfléchissantes */
-    v.emissiveNode=T.materialEmissive.mul(mix(vec3(1.3,1,.5),vec3(.8,.88,1),step(.9,b.b))).mul(b.b);
+    v.emissiveNode=T.materialEmissive.mul(mix(vec3(1.3,1,.5),vec3(.8,.88,1),step(.9,lum))).mul(lum);
     if(haut)v.normalNode=T.normalMap(vec3(b.rg,1),T.vec2(1,1));
   }else if(f==="railSteel"){
     /* dessus poli par les roues, flancs rouillés ; les vieilles voies de garage, brunes, restent rouillées */
@@ -437,7 +438,7 @@ export async function choisirMatieres(nom,racines,ciel){
   const tour=++demande;choisirMatieres.vers=nom;let tex=null;
   if(nom!=="low"){
     const o=await fabriquer(nom,tour);if(!o||tour!==demande)return;
-    tex={};for(const k in o)tex[k]=texDonnees(o[k],TAILLES[nom]);
+    tex={};for(const k in o)tex[k]=k==="f"||k==="e"?texDonnees(o[k],1024,6):texDonnees(o[k],TAILLES[nom]);
   }else{ouvrier?.terminate();ouvrier=null;}
   disposeTextures();choisirMatieres.vers=null;
   if(tex){jeu={nom,tex,faites:new Map(),id:nom+tour};majReflets(ciel);}
