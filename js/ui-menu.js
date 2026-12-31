@@ -18,7 +18,7 @@ function etape(n,premiere){
 export function ouvrirMenu(n){etape(n,n);ouvrirDialogue("flotte");}
 function marquerDepart(){for(const b of $("departs").children)b.classList.toggle("on",b.dataset.c===gameState.nord+"|"+gameState.ouest+"|"+gameState.sens);}
 export function preparerMenu(){
-  for(const l of LIGNES)if(!l.cachee){const b=document.createElement("button");b.disabled=!l.ouverte;b.dataset.l=l.n;
+  for(const l of LIGNES){const b=document.createElement("button");b.disabled=!l.ouverte;b.dataset.l=l.n;
     b.innerHTML='<i style="background:'+l.couleur+'">'+l.n+'</i><span>'+l.nom+'</span>';
     b.onclick=()=>{if(l!==LIGNE_CHOISIE)return changerLigne(l.n);marquerDepart();etape(2);};$("lignes").appendChild(b);}
   for(const[N,O]of PARCOURS)for(const d of[1,2]){

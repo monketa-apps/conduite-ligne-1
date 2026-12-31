@@ -9,7 +9,7 @@ export const LIGNES=[
     parc:["incentro","citadis","caf","citadis","tfs","citadis","incentro","citadis","citadis"],
     manif:["Gare Nord","Médiathèque"],
     vitesses:[["Manufacture","Médiathèque",40,30],["Haluchère - Batignolles","Landreau",0,70]],vmax:50},
-  {n:2,couleur:"#e30613",nom:"Gare de Pont-Rousseau – Orvault Grand Val",ouverte:true,cachee:true,   // pas finie : hors du menu, jouable par l'adresse ?ligne=2 pour les essais ; retirer « cachee » pour la publier
+  {n:2,couleur:"#e30613",nom:"Gare de Pont-Rousseau – Orvault Grand Val",ouverte:true,
     nords:["Gare de Pont-Rousseau"],ouests:["Orvault Grand Val"],
     parc:["tfs","incentro","tfs","caf","tfs","incentro","tfs"],
     manif:["Hôtel Dieu","50 Otages"],vitesses:[],vmax:50},   // ses limites, mètre par mètre, sont dans ses données (MONDE.vit)
