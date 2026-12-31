@@ -18,9 +18,9 @@ gameState.bord=(()=>{
     const places=[],portes=[];
     r.MODS.forEach((m,i)=>{
       for(const z of m.trous)portes.push({i,z});
-      for(const{z,d}of m.rangs)for(const c of[-1,1])for(const x of[-.18,.18])places.push({i,x:c*.74+x,y:m.sol(z),z:z+.02*d,d,assis:true,rang:Math.random()});
-      for(let z=m.z0+.55;z<m.z1-.4;z+=.85)places.push({i,x:(Math.random()-.5)*.36,y:m.sol(z),z,d:Math.random()<.5?1:-1,assis:false,rang:.25+Math.random()});
-      for(const z of m.trous)for(const x of[-.66,.66])places.push({i,x,y:Math.max(0,m.sol(z)-.1),z:z+(Math.random()-.5)*.7,d:x<0?1:-1,assis:false,travers:true,rang:.35+Math.random()});
+      for(const{z,d,xs,h=0}of m.rangs)for(const x of xs||[-.92,-.56,.56,.92])places.push({i,x,y:m.sol(z)+h,z:z+.02*d,d,assis:true,rang:Math.random()});
+      for(let z=m.z0+.55;z<m.z1-.4;z+=.85)places.push({i,x:(m.allee?m.allee(z):0)+(Math.random()-.5)*(m.large||.36),y:m.sol(z),z,d:Math.random()<.5?1:-1,assis:false,rang:.25+Math.random()});
+      for(const z of m.trous)for(const x of[-.66,.66])places.push({i,x,y:m.sol(z),z:z+(Math.random()-.5)*.7,d:x<0?1:-1,assis:false,travers:true,rang:.35+Math.random()});
     });
     /* la place du siège « voyageur » reste dégagée */
     const libres=places.filter(p=>!(p.i===r.vue.i&&p.z>r.vue.z-1.8)).sort((a,b)=>a.rang-b.rang);
@@ -66,7 +66,7 @@ gameState.bord=(()=>{
   /* ceux qui descendent : ils sortent par les portes, gagnent le fond du quai et s'éloignent */
   const sortants=new THREE.Group();gameState.scene.add(sortants);window.__sortants=sortants;
   const marcheurs=Array.from({length:16},()=>{const p=personne();p.visible=false;sortants.add(p);return{p,route:[],attente:0};});
-  const porte=(j,dehors)=>{const portes=par[gameState.rame.type].portes,d=portes[j%portes.length];return V(gameState.cote[E.k]*(dehors?1.5:1.05),dehors?.34:.55,d.z).applyMatrix4(gameState.rame.mods[d.i].matrixWorld);};
+  const porte=(j,dehors)=>{const portes=par[gameState.rame.type].portes,d=portes[j%portes.length];return V(gameState.cote[E.k]*(dehors?1.5:1.05),dehors?.34:.55+gameState.rame.MODS[d.i].sol(d.z),d.z).applyMatrix4(gameState.rame.mods[d.i].matrixWorld);};
   let etat=null,montants=[];
   function maj(dt){
     if(E.portes&&(!etat||etat.k!==E.k)){

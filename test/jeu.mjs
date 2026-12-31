@@ -18,11 +18,13 @@ const serveur=createServer((q,r)=>{const f=new URL(q.url,"http://x").pathname.sl
 const adresse="http://localhost:"+serveur.address().port+"/";
 const nav=await chromium.launch({args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const erreurs=[];
-async function ouvrir(){
+async function ouvrir(suite="",avant,preparer){
   const p=await nav.newPage({viewport:{width:400,height:240}});
-  p.on("pageerror",e=>erreurs.push(e.message));p.on("console",m=>{if(m.type()==="error")erreurs.push(m.text());});p.on("requestfailed",q=>{if(q.url().includes("/js/"))erreurs.push(q.url());});
+  p.on("pageerror",e=>erreurs.push(e.stack||e.message));p.on("console",m=>{if(m.type()==="error")erreurs.push(m.text());});p.on("requestfailed",q=>{if(q.url().includes("/js/"))erreurs.push(q.url());});
   if(process.env.THREE_LOCAL)await p.route("https://cdnjs.cloudflare.com/**",r=>r.fulfill({path:process.env.THREE_LOCAL+r.request().url().split("/").pop(),contentType:"text/javascript",headers:{"access-control-allow-origin":"*"}}));   // sans réseau
-  await p.goto(adresse,{waitUntil:"commit"});await pret(p);return p;
+  if(preparer)await preparer(p);
+  if(avant)await p.addInitScript(avant);
+  await p.goto(adresse+suite,{waitUntil:"commit"});await pret(p);return p;
 }
 async function pret(p){
   await p.waitForFunction(()=>{const c=document.getElementById("chtexte");return c?c.textContent.includes("échoué"):!!window.__jeu;},null,{timeout:60000});
@@ -34,7 +36,7 @@ const essais={
       for(let i=0;i<120000&&!E.manoeuvre;i++){pas(.05);vmax=Math.max(vmax,E.v*3.6);if(E.servi&&!vus.includes(E.k))vus.push(E.k);}return{vus:vus.length,total:__jeu.nomsActuels.length,vmax,score:E.score};});
     assert.equal(r.vus,r.total,"toutes les stations sont desservies");assert.ok(r.vmax<=70.5,"70 km/h au plus : "+r.vmax);assert.ok(r.score>0);
   },
-  async "reprise en station"(){await reprise(3,E=>E.servi&&E.portes&&E.quai>5);},
+  async "reprise en station"(){await reprise(3,E=>E.servi&&E.portes&&E.quai>1);},
   async "reprise à l'arrière-gare"(){await reprise(20,E=>E.manoeuvre&&E.v>2);},
   async "courbes et accidents"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,evt}=__jeu,imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports;
@@ -77,10 +79,154 @@ const essais={
       return mal;});
     assert.deepEqual(r,[]);
   },
-  async "rames sous 25 000 triangles"(){
-    const p=await ouvrir(),r=await p.evaluate(async()=>{const m=document.querySelector("script[type=importmap]"),v=JSON.parse(m.textContent).imports["./js/tram.js"];const{TOUTES}=await import(new URL(v,location));
+  async "rames sous 25 000 triangles"(){   // les rames dessinées par le code ; les rames modelées sont comptées plus bas
+    const p=await ouvrir("",null,p=>p.route("**/modeles/**",r=>r.fulfill({body:"rien"}))),r=await p.evaluate(async()=>{const m=document.querySelector("script[type=importmap]"),v=JSON.parse(m.textContent).imports["./js/tram.js"];const{TOUTES}=await import(new URL(v,location));
       return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
     assert.ok(r.length>=12);for(const[t,n]of r)assert.ok(n>2000&&n<25000,t+" : "+n+" triangles");
+  },
+  async "rames TFS modelées"(){   // chaque profil a son fichier ; toutes les TFS le reçoivent, et le précédent est libéré
+    const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.tfs.modele,null,{timeout:60000});   // le jeu a fini son propre choix
+    for(const[profil,max]of[["low",31000],["medium",65000],["low",31000]]){
+      await p.evaluate(async profil=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+        await(await mod("tram-tfs")).choisirTFS(profil);},profil);
+      const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{TOUTES,TFS_GAREES}=await import(new URL(imp["./js/tram.js"],location));
+        return[...TOUTES.filter(q=>q.type==="tfs"),...TFS_GAREES].map(q=>{let n=0;for(const v of[...q.mods,...q.soufflets])v.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh)n+=(o.geometry.index||o.geometry.attributes.position).count/3;});
+          return{n,modele:!!q.modele,portes:q.vantaux.length,marches:q.marches.length,nez:q.nez.map(z=>z.userData.dest||"Dépôt")};});});
+      assert.ok(r.length>4);for(const q of r)assert.ok(q.modele&&q.portes===28&&q.marches===16&&q.nez.length===2&&q.n>20000&&q.n<max,profil+" : "+JSON.stringify(q));
+    }
+  },
+  async "cabine de la TFS modelée"(){   // chaque touche du pupitre agit, la manette se prend, et la cabine suit la rame choisie
+    const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.tfs.poste,null,{timeout:60000});
+    const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{gameState}=await mod("state"),C=await mod("tram-cabine"),{E}=__jeu,o={},$=i=>document.getElementById(i);let gong=0;gameState.evt.gong=()=>{gong++;};
+      const voir=()=>{gameState.vue=0;$("cam").click();gameState.cadrer();},vue=()=>[C.cab.visible,gameState.rame.mods[0].visible,!!C.posteModele()];
+      __jeu.choisirRame("tfs");__jeu.partir(3,1);voir();o.tfs=vue();
+      const etat=()=>[E.auto,E.urg,E.portes,$("tps").textContent,gameState.vue,$("panneau").open,JSON.stringify(gameState.libre),gong].join(),l=[];C.posteModele().groupe.traverse(z=>{if(z.userData.eclat)l.push(z);});
+      o.muettes=l.filter(z=>{E.auto=false;E.urg=false;E.portes=false;E.v=0;const a=etat();z.userData.action();const b=etat();if($("panneau").open)$("fermer").click();voir();return a===b;}).length;o.touches=l.length;
+      E.auto=false;E.urg=false;const place=c=>{E.cmd=c;gameState.majCabine(.05,0);return gameState.rame.manette.position.z;};o.manette=[place(1)<place(0),place(0)<place(-1)];
+      const w=C.posteModele().prise.getWorldPosition(gameState.camera.position.clone());gameState.camera.lookAt(w);gameState.camera.clearViewOffset();gameState.camera.updateProjectionMatrix();gameState.camera.updateMatrixWorld();o.prise=C.saisir(innerWidth/2,innerHeight/2);
+      __jeu.choisirRame("caf");voir();o.caf=vue();__jeu.choisirRame("tfs");voir();o.retour=vue();return o;});
+    assert.deepEqual(r,{tfs:[false,true,true],muettes:2,touches:18,manette:[true,true],prise:true,caf:[true,false,false],retour:[false,true,true]});   // les deux rangées du clavier ne changent que l'afficheur
+  },
+  async "rames Citadis modelées"(){   // toutes les Citadis reçoivent le modèle de leur profil ; en Éco, celles du dépôt gardent le dessin simple
+    const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.tfs.fichier||__jeu.FLOTTE.joueur.tfs.modele,null,{timeout:60000});
+    for(const[profil,fichier,max]of[["low","eco",34000],["medium","standard",86000],["low","eco",34000]]){
+      const r=await p.evaluate(async profil=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+        await(await mod("tram-citadis")).choisirCitadis(profil);const{TOUTES}=await mod("tram");
+        return TOUTES.filter(q=>q.type==="citadis").map(q=>{let n=0;for(const v of[...q.mods,...q.soufflets])v.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh)n+=(o.geometry.index||o.geometry.attributes.position).count/3;});return{n,f:q.fichier,portes:q.vantaux.length,marches:q.marches.length,places:q.vantaux.every(o=>Math.abs(o.f)===1&&isFinite(o.v.position.z)&&o.g>.5)};});},profil);
+      assert.ok(r.length>1);for(const q of r)assert.ok(q.places&&q.f===fichier&&q.portes===32&&q.marches===16&&q.n>20000&&q.n<max,profil+" : "+JSON.stringify(q));
+    }
+  },
+  async "cabine de la Citadis modelée"(){
+    const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.citadis.poste,null,{timeout:60000});
+    const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{gameState}=await mod("state"),C=await mod("tram-cabine"),{E}=__jeu,o={},$=i=>document.getElementById(i);let gong=0;gameState.evt.gong=()=>{gong++;};
+      const voir=()=>{gameState.vue=0;$("cam").click();gameState.cadrer();};__jeu.choisirRame("citadis");__jeu.partir(3,1);voir();o.vue=[C.cab.visible,gameState.rame.mods[0].visible,!!C.posteModele()];
+      const etat=()=>[E.auto,E.urg,E.portes,$("tps").textContent,gameState.vue,$("panneau").open,JSON.stringify(gameState.libre),gong].join(),l=[];C.posteModele().groupe.traverse(z=>{if(z.userData.eclat)l.push(z);});
+      o.muettes=l.filter(z=>{E.auto=false;E.urg=false;E.portes=false;E.v=0;const a=etat();z.userData.action();const b=etat();if($("panneau").open)$("fermer").click();voir();return a===b;}).length;o.touches=l.length;
+      E.auto=false;E.urg=false;const place=c=>{E.cmd=c;gameState.majCabine(.05,0);return gameState.rame.manette.rotation.x;};o.manette=[place(1)<place(0),place(0)<place(-1)];
+      const w=C.posteModele().prise.getWorldPosition(gameState.camera.position.clone());gameState.camera.lookAt(w);gameState.camera.clearViewOffset();gameState.camera.updateProjectionMatrix();gameState.camera.updateMatrixWorld();o.prise=C.saisir(innerWidth/2,innerHeight/2);
+      __jeu.choisirRame("tfs");voir();o.tfs=gameState.rame.type;__jeu.choisirRame("citadis");voir();o.retour=!!C.posteModele();return o;});
+    assert.deepEqual(r,{vue:[false,true,true],muettes:0,touches:11,manette:[true,true],prise:true,tfs:"tfs",retour:true});
+  },
+  async "rames : graphismes changés pendant un chargement"(){   // Standard puis Éco avant que la rame Standard n'arrive : tout reste en Éco
+    let lacher;const attente=new Promise(r=>lacher=r);
+    const p=await ouvrir("",()=>localStorage.setItem("tram-graph","eco"),p=>p.route("**/citadis-standard.glb",async r=>{await attente;await r.fulfill({body:"rien"});}));
+    const J=f=>p.waitForFunction(f,null,{timeout:60000});await J(()=>__jeu.FLOTTE.joueur.citadis.fichier==="eco"&&__jeu.FLOTTE.joueur.tfs.modele);
+    const demande=p.waitForRequest("**/citadis-standard.glb",{timeout:60000}),tfs=[];p.on("request",q=>{if(/tfs-standard/.test(q.url()))tfs.push(q.url());});
+    await p.evaluate(()=>document.getElementById("graph").click());await demande;
+    await p.evaluate(()=>{const b=document.getElementById("graph");while(!b.textContent.includes("Éco (batterie)"))b.click();});
+    const fini=p.waitForResponse("**/citadis-standard.glb");lacher();await fini;await p.waitForTimeout(4000);
+    assert.equal(await p.evaluate(()=>__jeu.FLOTTE.joueur.citadis.fichier),"eco");assert.deepEqual(tfs,[],"l'ancien choix ne continue pas");
+  },
+  async "choix de la ligne"(){
+    const bloque=()=>{Storage.prototype.getItem=Storage.prototype.setItem=Storage.prototype.removeItem=()=>{throw new Error("stockage bloqué");};};
+    for(const[q,a]of[["?ligne=7"],["?ligne=3"],["?ligne=abc",bloque],["",()=>localStorage.setItem("tram-ligne","3")]]){const p=await ouvrir(q,a);
+      assert.equal(await p.evaluate(()=>__jeu.trajet),"Babinière|Jamet|1",q);
+      assert.deepEqual(await p.$$eval("#lignes button",l=>l.map(b=>b.disabled)),[false,false,true]);await p.close();}
+  },
+  async "réglages enregistrés"(){
+    for(const[tr,r,attendu]of[["Orvault|Pont-Rousseau|1","zzz",["Babinière|Jamet|1","citadis"]],["n'importe quoi","citadis",["Babinière|Jamet|1","citadis"]],["Beaujoire|François Mitterrand|2","tfs",["Beaujoire|François Mitterrand|2","tfs"]]]){
+      const p=await ouvrir("","localStorage.setItem('tram-trajet',"+JSON.stringify(tr)+");localStorage.setItem('tram-rame','"+r+"')");
+      assert.deepEqual(await p.evaluate(()=>[__jeu.trajet,__jeu.rame.type]),attendu,tr);assert.ok(await p.evaluate(()=>__jeu.sStopActuel===__jeu.TABLES[__jeu.sens].sStop),"trajet installé : "+tr);await p.close();}
+  },
+  async "données de la ligne 2"(){
+    const{LIGNE,MONDE}=await import("../js/ligne2-donnees.js"),{LIEUX}=await import("../js/ligne2-lieux.js");
+    const long=c=>{let l=0,pas=0;for(let i=2;i<c.length;i+=2){const d=Math.hypot(c[i],c[i+1])/100;l+=d;pas=Math.max(pas,d);}return[l,pas];};
+    assert.equal(LIGNE.stops.length,25);assert.deepEqual(Object.values(MONDE.res.h).map(h=>h.length),[25,25]);
+    for(const[voie,st,vit]of[[MONDE.main,MONDE.st,MONDE.vit[0]],[MONDE.ret,MONDE.st2,MONDE.vit[1]]]){
+      const[L]=long(voie);assert.ok(L>11700&&L<12000,"longueur : "+L);assert.equal(st.length,25);
+      st.forEach(([s,cote,,,a,b],i)=>{assert.ok(b-a>40&&b-a<95,"longueur du quai "+i+" : "+(b-a));assert.ok(!i||s>st[i-1][0]+200,"ordre des quais");assert.ok(s+23<L&&Math.abs(cote)===1);});
+      assert.ok(vit[0][0]===0&&vit.every(([s,v],i)=>v>=10&&v<=50&&(!i||s>vit[i-1][0])),"limites : "+JSON.stringify(vit));}
+    assert.deepEqual([12,18,19].map(k=>[MONDE.st[k][1],MONDE.st2[24-k][1]]),[[-1,-1],[-1,-1],[-1,-1]],"quais centraux : portes à gauche");
+    assert.equal(LIEUX.partages.length,2);
+    /* le jeu range chaque morceau de chaussée dans une case de 200 m : plus grand, il deviendrait introuvable (ni rails encastrés, ni feux) */
+    const{ROUTE}=await import("../js/ligne2-donnees.js"),points=c=>{const o=[];let x=0,z=0;for(let i=0;i<c.length;i+=2)o.push([x+=c[i]/100,z+=c[i+1]/100]);return o;};
+    for(const[bord]of ROUTE.sol){const p=points(bord.map(v=>v*10));for(const k of[0,1]){const l=p.map(q=>q[k]);assert.ok(Math.max(...l)-Math.min(...l)<=200.5,"morceau de chaussée trop grand : "+(Math.max(...l)-Math.min(...l)));}}
+    assert.ok(ROUTE.files.every(f=>f[1].length),"une voiture arrivée au bout d'une rue sans suite continuerait tout droit");
+    /* deux rames se croisent sans se toucher */
+    const aller=points(MONDE.main),retour=points(MONDE.ret);let s=0;
+    aller.forEach((p,i)=>{if(i)s+=Math.hypot(p[0]-aller[i-1][0],p[1]-aller[i-1][1]);if(s<110||s>11760)return;
+      const d=Math.min(...retour.slice(1).map((b,j)=>{const a=retour[j],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dz*t);}));assert.ok(d>3,"voies trop proches à "+Math.round(s)+" m : "+d);});
+  },
+  async "trajet de la ligne 2"(){
+    const p=await ouvrir("?ligne=2","localStorage.setItem('tram-rame','caf')"),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports;
+      const{TOUTES}=await import(new URL(imp["./js/tram.js"],location)),{LIGNES}=await import(new URL(imp["./js/lignes.js"],location)),noms={};
+      const{MONDE,LIGNE}=await import(new URL(imp["./js/donnees.js"],location));noms.manif=LIGNES[1].manif.every(n=>LIGNE.stops.some(s=>s.n===n));
+      const{E,pas,partir}=__jeu,o={rame:__jeu.rame.type,types:[...new Set(TOUTES.map(t=>t.type))].sort(),noms,sens:[]};document.getElementById("imprevus").click();partir(0,1);E.auto=true;
+      for(const sens of[1,2]){const vus=[];let trop=0,ecart=0;for(let i=0;i<70000&&(sens===1?__jeu.sens===1:!E.fini);i++){pas(.05);
+          const l=MONDE.vit[sens-1];let v=50;for(const[s,k]of l)if(s<=E.s)v=k;if(__jeu.sens===sens)trop=Math.max(trop,E.v*3.6-v);
+          if(E.servi&&!E.manoeuvre&&!vus.includes(E.k)){vus.push(E.k);ecart=Math.max(ecart,Math.abs(E.s-__jeu.marque(E.k)));}}
+        o.sens.push([vus.length,Math.round(trop)<3||trop,ecart<2]);}
+      return o;});
+    assert.deepEqual(r,{rame:"caf",types:["caf","incentro","tfs"],noms:{manif:true},sens:[[25,true,true],[25,true,true]]});
+  },
+  async "ligne d'essai"(){
+    const demandes=[],p=await ouvrir("?ligne=9","localStorage.setItem('tram-rame','citadis');localStorage.setItem('tram-rame-9','citadis');const f=CanvasRenderingContext2D.prototype.fillText;window.ecrits=[];CanvasRenderingContext2D.prototype.fillText=function(t,...a){ecrits.push(String(t));return f.call(this,t,...a);}",ligneEssai(demandes));
+    const n9=await p.evaluate(()=>[document.title,document.getElementById("pastille").textContent,ecrits.filter(t=>/^1( |$)/.test(t)).length,ecrits.some(t=>/^9 .*Sud/.test(t))]);
+    assert.deepEqual(n9,["Conduite de la ligne 9","9",0,true],"numéro de ligne : page, bandeau, girouettes");
+    assert.ok(!demandes.some(u=>/ligne1-/.test(u)),"rien de la ligne 1 n'est chargé");
+    const r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{gameState}=await mod("state"),{courbes,dansPartage,PARTAGES}=await mod("city-trace"),{TOUTES,panneNouvelle}=await mod("tram"),{E,pas,partir,evt,rameSuivante,trafic}=__jeu;
+      const o={trajet:__jeu.trajet,rame:__jeu.rame.type,cle:localStorage.getItem("tram-rame"),noms:gameState.noms,menu:document.getElementById("fliste").textContent,types:[...new Set(TOUTES.map(t=>t.type))],vues:[],sens:[],partages:PARTAGES.length};
+      for(let i=0;i<30;i++){rameSuivante();panneNouvelle();o.vues.push(gameState.croise.type,gameState.panne.type);}
+      document.getElementById("imprevus").click();partir(0,1);E.auto=true;
+      for(const sens of[1,2]){const vus=[],zones=courbes(gameState.aller);let vmax=0,virage=0,i=0;
+        for(;i<60000&&(sens===1?__jeu.sens===1:!E.manoeuvre);i++){pas(.05);if(__jeu.sens!==sens)break;vmax=Math.max(vmax,E.v*3.6);if(E.servi&&!vus.includes(E.k))vus.push(E.k);
+          if(zones.some(z=>z.r>50&&z.r<70&&E.s>z.a&&E.s<z.b))virage=Math.max(virage,E.v*3.6);}
+        o.sens.push({vus,vmax,virage,zones:zones.map(z=>[Math.round(z.r),z.vmax]),fin:__jeu.sens});}
+      return o;});
+    assert.deepEqual([r.trajet,r.rame,r.cle,r.partages],["Nord|Sud|1","incentro","citadis",1]);
+    assert.ok(!/citadis/i.test(r.menu+r.types+r.vues),"aucun Citadis : "+r.menu+r.types+r.vues);
+    assert.deepEqual(r.sens.map(s=>s.vus),[[0,1,2,3],[0,1,2,3]],JSON.stringify(r.sens));
+    for(const s of r.sens)assert.ok(s.vmax<=50.5&&s.vmax>40&&s.virage<=40.5&&s.virage>10,"vitesses : "+JSON.stringify(s));
+    /* une voiture emprunte les rails du tronçon partagé */
+    assert.ok(await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{dansPartage}=await import(new URL(imp["./js/city-trace.js"],location)),{gameState}=await import(new URL(imp["./js/state.js"],location));
+      __jeu.partir(2,2);__jeu.E.auto=false;   // rame déjà sortie du tronçon : la voie est libre
+     
+      __jeu.camera.position.set(560,12,0);
+      for(let i=0;i<6000;i++){__jeu.pas(.05);if(__jeu.trafic.voitures().some(q=>dansPartage(q[0],q[2])&&gameState.retour.proche(q[0],q[2],1.5)))return true;}return false;}),"une voiture passe sur la voie partagée");
+    await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{gameState}=await import(new URL(imp["./js/state.js"],location));
+      for(const v of[1,2,3,4,0]){__jeu.vue=v;for(let i=0;i<5;i++){__jeu.pas(.05);gameState.cadrer();}}});   // toutes les vues, cabine comprise
+    /* une voiture regardée au bout d'une rue sans suite ne fait pas planter le jeu */
+    await p.evaluate(()=>{const c=__jeu.camera;for(let i=0;i<8000;i++){if(!(i%400))c.position.set(1050,12,0);__jeu.pas(.05);}});
+    /* de la ligne d'essai à la ligne 1, par le menu */
+    const n=await p.$$eval("#lignes button",l=>{document.getElementById("prise").click();return l.map(b=>b.textContent);});assert.equal(n.length,4);
+    await Promise.all([p.waitForURL(/ligne=1/),p.evaluate(()=>document.querySelectorAll("#lignes button")[1].click())]);await pret(p);
+    assert.equal(await p.evaluate(()=>__jeu.trajet),"Babinière|Jamet|1");
+    assert.ok(await p.evaluate(()=>document.getElementById("departs").offsetParent!==null),"le menu rouvre au choix du départ");await p.close();
+    await reprise(2,E=>E.servi&&E.portes&&E.quai>1,"?ligne=9",ligneEssai());
+  },
+  async "carte graphique perdue"(){   // la ligne choisie entre-temps dans un autre onglet ne prend pas la place de la partie en cours
+    const p=await ouvrir("?ligne=1",null,ligneEssai());
+    await p.evaluate(()=>{const $=i=>document.getElementById(i);$("prise").click();document.querySelectorAll("#lignes button")[1].click();document.querySelector("#departs button").click();$("fgo").click();__jeu.partir(5,1);history.replaceState(null,"","/");localStorage.setItem("tram-ligne","9");});
+    await Promise.all([p.waitForNavigation({waitUntil:"commit",timeout:20000}),p.evaluate(()=>{__jeu.rendu.onDeviceLost({api:"WebGL",message:"essai",reason:null});})]);await pret(p);
+    assert.deepEqual(await p.evaluate(()=>[__jeu.trajet,__jeu.E.k,document.getElementById("flotte").open]),["Babinière|Jamet|1",5,false]);
+    erreurs.splice(erreurs.findIndex(e=>e.includes("Message: essai")),1);   // celle-ci est voulue
+  },
+  async "fichier manquant"(){   // l'écran de chargement dit l'échec au lieu de rester figé
+    for(const f of["state.js","lignes.js","ligne1-lieux.js"]){const p=await nav.newPage();await p.route("**/js/"+f+"*",r=>r.abort());await p.goto(adresse,{waitUntil:"commit"});
+      await p.waitForFunction(()=>document.getElementById("chtexte")?.textContent.includes("échoué"),null,{timeout:15000}).catch(()=>assert.fail("écran figé sans "+f));await p.close();}
   },
   async "appareil lent"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,partir}=__jeu;document.getElementById("prise").click();document.querySelector("#lignes button").click();document.querySelector("#departs button").click();document.getElementById("fgo").click();
@@ -89,19 +235,28 @@ const essais={
       const t=E.t,a=performance.now();freiner();await new Promise(ok=>setTimeout(ok,8000));return(E.t-t)/((performance.now()-a)/1000);});
     assert.ok(r>.85&&r<1.1,"le temps du jeu suit le temps réel : "+r.toFixed(2));
   }};
-async function reprise(k,quand){
-  const p=await ouvrir();
+/* le jeu avec la ligne inventée de ligne-essai.js, numéro 9 ; « demandes » reçoit les adresses servies */
+const ESSAI='{n:9,couleur:"#e30613",nom:"Essai",ouverte:true,nords:["Nord"],ouests:["Sud"],parc:["incentro","tfs"],vitesses:[],vmax:50},';
+const ligneEssai=(demandes=[])=>async p=>{
+  p.on("request",q=>demandes.push(q.url()));
+  const js=body=>({body,contentType:"text/javascript"});
+  await p.route("**/js/lignes.js*",r=>r.fulfill(js(lire("js/lignes.js").toString().replace("export const LIGNES=[","$&"+ESSAI))));
+  await p.route("**/js/ligne9-*.js*",r=>r.fulfill(js(lire("test/ligne-essai.js").toString())));
+};
+async function reprise(k,quand,suite="",preparer){
+  const p=await ouvrir(suite,null,preparer);
   const avant=await p.evaluate(([k,q])=>{const{E,pas,partir}=__jeu;quand=eval(q);partir(k,1);E.auto=true;for(let i=0;i<40000&&!quand(E);i++)pas(.05);
-    const e={...E};sessionStorage.setItem("tram-coupure",JSON.stringify({n:1,t:Date.now(),partie:{tr:__jeu.trajet,r:__jeu.rame.type,sens:__jeu.sens,s:E.s,k:E.k,e}}));return e;},[k,String(quand)]);
+    const e={...E};sessionStorage.setItem("tram-coupure",JSON.stringify({n:1,t:Date.now(),partie:{n:+(new URLSearchParams(location.search).get("ligne")||1),tr:__jeu.trajet,r:__jeu.rame.type,sens:__jeu.sens,s:E.s,k:E.k,e}}));return e;},[k,String(quand)]);
   await p.reload();await pret(p);
   const apres=await p.evaluate(()=>{for(let i=0;i<60;i++)__jeu.pas(.05);return{...__jeu.E};});
   assert.ok(apres.score<=avant.score,"la station n'est pas comptée deux fois : "+avant.score+" puis "+apres.score);
   for(const c of["k","pax","servi","manoeuvre"])assert.equal(apres[c],avant[c],c);
 }
-const lancer=noms=>Promise.allSettled(noms.map(async n=>{try{await essais[n]();console.log("ok     "+n);}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
-const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-3));
-for(const c of nav.contexts())await c.close();   // « appareil lent » mesure une durée : seul, sans autre page qui occupe la carte graphique
-for(const n of noms.slice(-3))bilan.push(...await lancer([n]));
+const lancer=noms=>Promise.allSettled(noms.map(async n=>{const t=Date.now();try{await essais[n]();console.log("ok     "+n+" ("+Math.round((Date.now()-t)/1000)+" s)");}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
+const noms=Object.keys(essais).filter(n=>n.includes(process.argv[2]||"")),bilan=[];
+/* en lots, pour ne pas surcharger la machine ; « appareil lent » passe seul : il mesure une durée */
+for(const lot of[noms.filter(n=>/trajet|reprise|courbes/.test(n)),noms.filter(n=>/choix|fichier|quai entier|tunnel/.test(n)),noms.filter(n=>/rames|cabine/.test(n)),noms.filter(n=>!/trajet|reprise|courbes|choix|rames|fichier|quai entier|tunnel|cabine|lent/.test(n)),noms.filter(n=>/lent/.test(n))]){
+  bilan.push(...await lancer(lot));for(const c of nav.contexts())await c.close();}
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");
 if(bilan.some(b=>b.status==="rejected"))process.exit(1);

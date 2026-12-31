@@ -1,5 +1,6 @@
 /* quais, stations et branches */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE,L1} from "./lignes.js";
 import {souffle,THREE,alea} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
 import {lire,COROLLES,DEMI,VOIE,talus,RES,BR,PARTAGES,RESEAU,point,tang,cap,arret,iC,iH,iN,iCN,versRetour} from "./city-trace.js";
@@ -9,6 +10,8 @@ import {hauteurBati,panneau,poser,lesToits} from "./city-batiments.js";
 
 /* ---------- quais et stations ---------- */
 const quais=MONDE.quais.map(q=>q.map(lire));
+/* quai central : un abri au milieu, dessiné une fois, avec le sens 1 */
+const central=a=>a&&a[6]||0;
 export const surQuai=p=>quais.some(q=>dans(q[0],p.x,p.z));
 gameState.attentes=[];export const gens=[],decors=[];
 export function personne(){
@@ -31,7 +34,7 @@ function abri(ch,s,cd,o,nom,groupe){
   poutre(en(4.65,lat+.6,.34),en(4.65,lat+.6,3.09),.11,fer);
   quad("verre",en(-2.6,lat+.55,.55),en(2.4,lat+.55,.55),en(2.4,lat+.55,2.35),en(-2.6,lat+.55,2.35),vitre);
   const b=en(0,lat+.25,.8);bloc3("plat",b[0],b[1],b[2],.4,.08,3,yaw,0x52585c);
-  const t=en(.2,lat+.5,2.5),n=panneau(nom,3.6,.46,"#007a45","#ffffff");
+  const t=en(.2,lat+.5,2.5),n=panneau(nom,3.6,.46,LIGNE_CHOISIE.couleur,"#ffffff");
   poser(n,t[0],t[1],t[2],yaw-cd*Math.PI/2,groupe);
 }
 /* Gare Nord : un pied gris, une corolle blanche, un vitrage vert en équerre et son banc (photos de 2026) */
@@ -92,16 +95,17 @@ const QUAI_LOIRE=[-771.5,2040.5];
 LIGNE.stops.forEach((st,k)=>{
   const s=gameState.sStop[k],cd=gameState.cote[k],o=MONDE.st[k][2],decor=new THREE.Group(),foule=new THREE.Group();
   gameState.scene.add(decor,foule);decors.push({g:decor,c:point(s),R:600});gens.push({g:foule,c:point(s),R:260});
-  const special=k===iC?"commerce":k===iH?"haluchere":k===iN?"gare":k===arret("Médiathèque")?"mediatheque":"";
+  const special=k===iC?"commerce":k===iH?"haluchere":k===iN?"gare":L1&&k===arret("Médiathèque")?"mediatheque":"";
   
   if(k===iCN)demiStation(gameState.aller,s,cd,o,"François Mitterrand / Jamet",decor);
   else if(special==="gare"){
     corolles(gameState.aller,COROLLES[0],st.n,"François Mitterrand / Jamet",decor);corolles(gameState.retour,COROLLES[1],st.n,"Beaujoire / Babinière",decor);
   }else if(special===""){
-    for(const d of[-12,9])abri(gameState.aller,s+d,cd,o,st.n,decor);
-    const sr=versRetour(s);
-    for(const d of[-10,11])abri(gameState.retour,sr+d,cd,o,st.n,decor);
-    for(let d=-22;d<22;d+=2){ // garde-corps noir au fond du quai
+    const large=central(MONDE.st[k]);
+    for(const d of[-12,9])abri(gameState.aller,s+d,cd,large?large/2-1.7:o,st.n,decor);
+    const autre=MONDE.st2&&MONDE.st2[LIGNE.stops.length-1-k],sr=autre?autre[0]:versRetour(s);
+    if(!(large&&central(autre)))for(const d of[-10,11])abri(gameState.retour,sr+d,autre?autre[1]:cd,central(autre)?central(autre)/2-1.7:o,st.n,decor);
+    if(!large)for(let d=-22;d<22;d+=2){ // garde-corps noir au fond du quai
       const a=point(s+d,VOIE+cd*(o+3)),b=point(s+d+2,VOIE+cd*(o+3));
       if((d>-16&&d<-6)||(d>5&&d<15))continue;
       poutre([a.x,a.y+.34,a.z],[a.x,a.y+1.35,a.z],.06,0x17191b);poutre([a.x,a.y+1.35,a.z],[b.x,b.y+1.35,b.z],.06,0x17191b);poutre([a.x,a.y+.8,a.z],[b.x,b.y+.8,b.z],.04,0x17191b);
@@ -121,7 +125,7 @@ LIGNE.stops.forEach((st,k)=>{
   }else{
     for(const d of[-13,10]){const p=point(s+d,VOIE+cd*(o+2.6));
       poutre([p.x,p.y+.34,p.z],[p.x,p.y+3.1,p.z],.1,0x23302c);
-      poser(panneau(st.n,3.4,.46,"#007a45","#ffffff"),p.x,p.y+2.85,p.z,cap(tang(s+d))-cd*Math.PI/2,decor);}
+      poser(panneau(st.n,3.4,.46,LIGNE_CHOISIE.couleur,"#ffffff"),p.x,p.y+2.85,p.z,cap(tang(s+d))-cd*Math.PI/2,decor);}
   }
   /* signal de station en losange */
   const l=point(s+20,VOIE+cd*(o+1.2));poutre([l.x,l.y+.34,l.z],[l.x,l.y+3,l.z],.09,0x23302c);
@@ -154,6 +158,7 @@ export const TABLES={1:{aller:gameState.aller,retour:gameState.retour,sStop:game
       if(z!==null){let a=z,b=z;while(a>-80&&la(a-1))a--;while(b<80&&la(b+1))b++;if(a>-21||b<21)sr+=(a+b)/2;}
     }
     let quaiAjoute=!cd;if(quaiAjoute)cd=1;
+    const reel=MONDE.st2&&MONDE.st2[j];if(reel){[sr,cd,o]=reel;quaiAjoute=false;}   // quai relevé sur la carte pour ce sens
     if(k===iCN){sr=gameState.retour.proche(QUAI_LOIRE[0],QUAI_LOIRE[1],40).s;cd=1;o=1.7;quaiAjoute=false;}
     st2.push([sr,cd,o,quaiAjoute?0:1]);
     const decor=new THREE.Group(),foule=new THREE.Group(),pos=gameState.retour.pt(sr);
@@ -185,13 +190,13 @@ export const TOUTES_FILES=[...gameState.attentes,...TABLES[2].attentes];
 export const GARES={};
 {const A0=TABLES[1],R0=TABLES[2],n=LIGNE.stops.length;
   LIGNE.stops.forEach((st,k)=>{const j=n-1-k,a=A0.st[k],r=R0.st[j];
-    GARES[st.n]={A:{p:A0.aller.pt(a[0]),cd:a[1],o:a[2],m:a[3],file:gameState.attentes[k]},R:{p:R0.aller.pt(r[0]),cd:r[1],o:r[2],m:r[3],file:R0.attentes[j]}};});}
+    GARES[st.n]={A:{reel:a.length>4&&a,p:A0.aller.pt(a[0]),cd:a[1],o:a[2],m:a[3],file:gameState.attentes[k]},R:{reel:MONDE.st2&&MONDE.st2[j],p:R0.aller.pt(r[0]),cd:r[1],o:r[2],m:r[3],file:R0.attentes[j]}};});}
 const capCh=(ch,s)=>cap(ch.pt(s+1.5).sub(ch.pt(s-1.5)).normalize());
 /* les stations nouvelles présentes sur une voie, dans l'ordre de parcours */
 export function arretsSur(ch,cle){
   const l=[];
   for(const[nom,q]of Object.entries(RES.st)){const p=q[cle],v=ch.proche(p[0],p[1],20);if(v)l.push({nom,s:v.s});}
-  for(const nom of["Haluchère - Batignolles","Croix Bonneau"]){const p=GARES[nom].A.p,v=ch.proche(p.x,p.z,20);if(v)l.push({nom,s:v.s});}
+  if(L1)for(const nom of["Haluchère - Batignolles","Croix Bonneau"]){const p=GARES[nom].A.p,v=ch.proche(p.x,p.z,20);if(v)l.push({nom,s:v.s});}
   return l.sort((a,b)=>a.s-b.s);
 }
 /* revêtement de la plate-forme, tronçon par tronçon, d'après les photos */
@@ -199,7 +204,7 @@ export function arretsSur(ch,cle){
 const confondu=(ch,s)=>{const p=ch.pt(s);return[gameState.aller,gameState.retour].some(c=>{const v=c.proche(p.x,p.z,3);if(!v)return false;const q=c.pt(v.s);return Math.hypot(q.x-p.x,q.z-p.z)<.08;});};
 function propre(ch){let a=0,b=ch.L;while(a<b&&confondu(ch,a))a+=1;while(b>a&&confondu(ch,b))b-=1;return[Math.max(0,a-1),Math.min(ch.L,b+1)];}
 const VERT_V=0x587a38,BALLAST_V=0x85675a,BITUME_V=0x6f6e70,BETON_V=0xa9a49a;
-for(const[ch,cle]of[[BR.tA,0],[BR.hR,1],[BR.hA,0],[BR.tR,1]]){
+for(const[ch,cle]of[[BR.tA,0],[BR.hR,1],[BR.hA,0],[BR.tR,1]].filter(b=>b[0])){
   const l=arretsSur(ch,cle),sDe=n=>{const x=l.find(a=>a.nom===n);return x?x.s:null;};
   const sHv=sDe("Halvêque"),sBe=sDe("Beaujoire"),sLa=sDe("Lauriers"),sMe=sDe("Mendès France - Bellevue");
   const teinteV=s=>{
@@ -215,8 +220,8 @@ for(const[ch,cle]of[[BR.tA,0],[BR.hR,1],[BR.hA,0],[BR.tR,1]]){
   bande(ch,-.035,.035,5.55,0x55585c,"plat",c0,c1,12);
 }
 /* Lauriers et Romain Rolland : le tram et les voitures partagent la voie. le terre-plein entre les voies porte des plots */
-for(const[a,b,qa,qb]of PARTAGES)for(let s=a+2;s<b;s+=4){
-  const p=BR.tA.pt(s),v=BR.hR.proche(p.x,p.z,9);if(!v)continue;const q=BR.hR.pt(v.s),mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,L=Math.hypot(q.x-p.x,q.z-p.z),ux=(q.x-p.x)/L,uz=(q.z-p.z)/L;
+for(const{voie,autre,zones}of PARTAGES)for(const[a,b,qa,qb]of zones)for(let s=a+2;s<b;s+=4){
+  const p=voie.pt(s),v=autre.proche(p.x,p.z,9);if(!v)continue;const q=autre.pt(v.s),mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,L=Math.hypot(q.x-p.x,q.z-p.z),ux=(q.x-p.x)/L,uz=(q.z-p.z)/L;
   /* plots ronds, deux rangées à quai quand le terre-plein est assez large */
   for(const o of L>5.4?[-.75,.75]:[0]){const cx=mx+ux*o,cz=mz+uz*o,N=8,rang=[[.3,0],[.22,.13],[0,.19]];
     for(let k=0;k<2;k++)for(let i=0;i<N;i++){const f=(j,[R,y])=>[cx+R*Math.cos(j*6.2832/N),y-.01,cz+R*Math.sin(j*6.2832/N)];
@@ -226,7 +231,7 @@ for(const[a,b,qa,qb]of PARTAGES)for(let s=a+2;s<b;s+=4){
     for(const[w,e]of[[p,-1],[q,1]])tri("passage",[w.x+ux*e*-1.55+tx,.024,w.z+uz*e*-1.55+tz],[w.x+ux*e*-1.55-tx,.024,w.z+uz*e*-1.55-tz],[w.x+ux*e*1.4,.024,w.z+uz*e*1.4],0xe9e9e2);}
 }
 /* poteaux de caténaire des branches */
-for(const[ch,autre]of[[BR.tA,BR.hR],[BR.hA,BR.tR]]){
+for(const[ch,autre]of[[BR.tA,BR.hR],[BR.hA,BR.tR]].filter(b=>b[0])){
   for(let s=18;s<ch.L-4;s+=33){
     if(confondu(ch,s))continue;
     const p0=ch.pt(s),t=ch.pt(s+1.5).sub(ch.pt(s-1.5)).normalize(),v=autre.proche(p0.x,p0.z,12);let e=null;
@@ -258,7 +263,7 @@ function gareNouvelle(chs,pos,nom){
   
   
   const en=(d,lat,y)=>{const p=ch.pt(sr+d,cd*lat,y);return[p.x,p.y,p.z];};
-  const nomme=(d,lat,y)=>{const t=en(d,lat,y);if(distVoie(t[0],t[2])<1.6)return;poser(panneau(nom,3.4,.44,"#007a45","#ffffff"),t[0],t[1],t[2],capCh(ch,sr+d)-cd*Math.PI/2,decor);};
+  const nomme=(d,lat,y)=>{const t=en(d,lat,y);if(distVoie(t[0],t[2])<1.6)return;poser(panneau(nom,3.4,.44,LIGNE_CHOISIE.couleur,"#ffffff"),t[0],t[1],t[2],capCh(ch,sr+d)-cd*Math.PI/2,decor);};
   const autreVoie=(d,lat)=>{const p=ch.pt(sr+d,cd*lat);return RESEAU.some(c=>{if(c===ch)return false;const r=c.proche(p.x,p.z,1.7);return !!r;});};
   const mats=(ds,lat,h,col,e)=>{for(const d of ds){if(autreVoie(d,lat))continue;poutre(en(d,lat,.34),en(d,lat,h),e,col);}};
   const gardeCorps=lat=>{for(let d=-22;d<22;d+=2){if((d>-16&&d<-6)||(d>5&&d<15))continue;const a=en(d,lat,.34),b=en(d+2,lat,.34);
@@ -323,13 +328,13 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
     for(const d of[-4,0,4])poutre(en(d,4.6,.34),en(d,4.6,3.2),.11,0x2a3330);
     quad("verre",en(-4,4.65,.55),en(4,4.65,.55),en(4,4.65,2.4),en(-4,4.65,2.4),0x9fd0bc);
     const b=en(0,4.3,.8),av=ch.pt(s+1).sub(ch.pt(s-1)).normalize();bloc3("plat",b[0],b[1],b[2],.4,.08,4,cap(av),0x2e5f4a);
-    const t=en(0,4.5,2.6);poser(panneau(nom,3.4,.46,"#007a45","#ffffff"),t[0],t[1],t[2],cap(av)-cd*Math.PI/2,groupe);
+    const t=en(0,4.5,2.6);poser(panneau(nom,3.4,.46,LIGNE_CHOISIE.couleur,"#ffffff"),t[0],t[1],t[2],cap(av)-cd*Math.PI/2,groupe);
   }
   for(const[nom,g]of Object.entries(GARES))for(const sensQ of["A","R"]){
     const G=g[sensQ];let ch=null,v=null;
-    for(const k of sensQ==="A"?[gameState.aller,BR.hA,BR.tA]:[gameState.retour,BR.hR,BR.tR]){const r=k.proche(G.p.x,G.p.z,6);if(r&&(!v||r.d<v.d)){ch=k;v=r;}}
+    for(const k of(sensQ==="A"?[gameState.aller,BR.hA,BR.tA]:[gameState.retour,BR.hR,BR.tR]).filter(c=>c)){const r=k.proche(G.p.x,G.p.z,6);if(r&&(!v||r.d<v.d)){ch=k;v=r;}}
     if(!ch)continue;
-    const cd=G.cd,double=/^(Commerce|Haluch)/.test(nom),L=double?100:54,DEHORS=/^Gare Nord/.test(nom)?8.4:5.1;   // Gare Nord : le quai va jusque sous les corolles
+    const cd=G.cd,reel=G.reel,DEHORS=reel&&reel[6]?reel[6]/2:L1&&/^Gare Nord/.test(nom)?8.4:5.1,double=L1&&/^(Commerce|Haluch)/.test(nom),L=double?100:54;   // Gare Nord : le quai va jusque sous les corolles
     /* une rue qui traverse coupe le quai : il glisse alors de l'autre côté */
     const barre=t=>{let n=0;for(let l=1.75;l<DEHORS;l+=.5){const p=ch.pt(v.s+t,cd*l);if(enRoute(p.x,p.z,0))n++;}return n>=4;};
     let a=-L/2,b=L/2;
@@ -338,6 +343,7 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
     if(a>-L/2){const c=a+L;while(b<c&&!barre(b+1))b++;}
     if(b<L/2){const c=b-L;while(a>c&&!barre(a-1))a--;}
     let s0=v.s+a,s1=v.s+b;                               // et il reste entier au terminus
+    if(reel){s0=reel[0]+reel[4];s1=reel[0]+reel[5];}
     if(s0<0){s1=Math.min(ch.L,s1-s0);s0=0;}
     if(s1>ch.L){s0=Math.max(0,s0-(s1-ch.L));s1=ch.L;}
     const S=[];for(let s=s0;s<s1;s+=2)S.push(s);S.push(s1);
@@ -373,7 +379,7 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
   lesToits(c=>axes.some(q=>Math.hypot(c[0]-q.x,c[1]-q.z)<13));
 })();
 /* panneau de changement de cabine à l'arrière-gare François Mitterrand */
-{const ch=BR.tA,s=ch.proche(RES.gare[0],RES.gare[1],40).s,g=new THREE.Group(),q=ch.pt(s,1.9);
+if(RES.gare){const ch=BR.tA,s=ch.proche(RES.gare[0],RES.gare[1],40).s,g=new THREE.Group(),q=ch.pt(s,1.9);
   g.position.copy(q);g.rotation.y=capCh(ch,s);
   boite(g,.09,2.6,.09,0,1.3,0,0x222222);
   const a=panneau("STOP",.9,.5,"#ffffff","#c0262d",true);a.position.y=2.85;g.add(a);

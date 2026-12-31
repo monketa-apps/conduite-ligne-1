@@ -1,5 +1,6 @@
 /* voies, rails et passages à niveau */
 import {gameState} from "./state.js";
+import {L1} from "./lignes.js";
 import {souffle} from "./outils.js";
 import {MONDE} from "./donnees.js";
 import {lire,lireCm,ASPHALTE,couvert,VOIE,CUT,dansTalus,talus,dansPartage,RESEAU,procheReseau,point,arret,iG,iH,sCentre0,ecartRetour} from "./city-trace.js";
@@ -10,7 +11,8 @@ const FERG=new Map();
 for(const code of MONDE.rails.concat(MONDE.fer)){const v=lireCm(code);for(let i=1;i<v.length;i++){const a=v[i-1],b=v[i];
   for(let x=Math.floor((Math.min(a[0],b[0])-6)/30);x<=Math.floor((Math.max(a[0],b[0])+6)/30);x++)for(let z=Math.floor((Math.min(a[1],b[1])-6)/30);z<=Math.floor((Math.max(a[1],b[1])+6)/30);z++){const k=x+","+z;(FERG.get(k)||FERG.set(k,[]).get(k)).push([a,b]);}}}
 export function surFerG(x,z,d){return(FERG.get(Math.floor(x/30)+","+Math.floor(z/30))||[]).some(([a,b])=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<d;});}
-const solVoie=s=>{
+const solVoie=(s,q=point(s))=>{
+  if(!L1)return dansPartage(q.x,q.z)?0x6f6e70:0x78726a;
   if(s>gameState.sStop[arret("Duchesse")]+40&&s<gameState.sStop[arret("Bouffay")]-62)return 0x587a38;   // pelouse devant le château
   if(s>gameState.sStop[iG]+60)return 0x85675a;                                               // ballast brun-rouge vers Jamet
   if(s>gameState.sStop[arret("Médiathèque")]+25&&s<gameState.sStop[iG]+60)return 0xb29d78;   // revêtement clair du quai de la Fosse
@@ -19,7 +21,7 @@ const solVoie=s=>{
   return 0x78726a;
 };
 for(const ch of[gameState.aller,gameState.retour]){
-  const zone=ch===gameState.aller?solVoie:s=>{const q=ch.pt(s),r=gameState.aller.proche(q.x,q.z,60);return solVoie(r?r.s:gameState.LONG-s);};
+  const zone=ch===gameState.aller?s=>solVoie(s):s=>{const q=ch.pt(s);if(!L1)return solVoie(s,q);const r=gameState.aller.proche(q.x,q.z,60);return solVoie(r?r.s:gameState.LONG-s);};
   bande(ch,-1.5,1.5,0,zone,"lit",0,ch.L,2);
   for(const r of[-.72,.72])bande(ch,r-.05,r+.05,.04,0x3a3c3e,"rail");
   bande(ch,-.035,.035,5.55,0x55585c,"plat",0,ch.L,12);
@@ -46,7 +48,7 @@ for(let s=0;s<gameState.LONG-3;s+=3){const e=ecartRetour(s),f=ecartRetour(s+3);i
   const p=(u,d)=>{const q=point(u,VOIE+d,-.003);return[q.x,q.y,q.z];},c=solVoie(s+1.5),g=Math.sign(e);
   if(ecartRetour(s+1.5)===null)continue;
   quad("lit",p(s,g*1.45),p(s,e-g*1.45),p(s+3,f-g*1.45),p(s+3,g*1.45),c);}
-export const REELS=[[-3702,2610,1],[-3655,2588,0],[-3900,2497,0],[-4019,2427,0],[-1315,2298,0],[-1292,2288,0],[-4305,2255,0],[-4318,2226,0],[-1055,2164,0],[-981,2130,1],[-2423,2126,0],[-2445,2114,0],[-901,2092,1],[-3100,2036,0],[-3171,2044,1],[-4126,1883,0],[-4113,1858,0],[-3969,1558,0],[-3977,1524,0],[616,1277,1],[-4320,1204,0],[-4345,1189,0],[904,1128,0],[-4497,1126,0],[-4525,1118,0],[1255,1042,0],[-5019,968,0],[-5047,960,0],[1601,946,0],[-5198,918,0],[-5227,910,0],[1910,868,0],[-5450,848,0],[-5477,840,0],[-5727,758,0],[-5757,750,0],[-5917,714,0],[-5944,708,0],[-6176,667,0],[-6203,664,0],[2624,429,0],[2758,94,0],[2928,-442,0],[2633,-3288,0],[2485,-3401,0],[2237,-3405,0],[-4295,2168,0],[-4248,2089,0],[2527,-2249,0],[2266,-2527,0],[2523,-3054,0],[1735,905,1],[345,1432,0],[1905,-2774,1],[-7,1555,0],[-3475,2384,0],[2423,-2858,0],[2405,-2824,0],[-169,1649,1],[-3617,2539,0],[738,-3402,1]];
+export const REELS=!L1?MONDE.reels||[]:[[-3702,2610,1],[-3655,2588,0],[-3900,2497,0],[-4019,2427,0],[-1315,2298,0],[-1292,2288,0],[-4305,2255,0],[-4318,2226,0],[-1055,2164,0],[-981,2130,1],[-2423,2126,0],[-2445,2114,0],[-901,2092,1],[-3100,2036,0],[-3171,2044,1],[-4126,1883,0],[-4113,1858,0],[-3969,1558,0],[-3977,1524,0],[616,1277,1],[-4320,1204,0],[-4345,1189,0],[904,1128,0],[-4497,1126,0],[-4525,1118,0],[1255,1042,0],[-5019,968,0],[-5047,960,0],[1601,946,0],[-5198,918,0],[-5227,910,0],[1910,868,0],[-5450,848,0],[-5477,840,0],[-5727,758,0],[-5757,750,0],[-5917,714,0],[-5944,708,0],[-6176,667,0],[-6203,664,0],[2624,429,0],[2758,94,0],[2928,-442,0],[2633,-3288,0],[2485,-3401,0],[2237,-3405,0],[-4295,2168,0],[-4248,2089,0],[2527,-2249,0],[2266,-2527,0],[2523,-3054,0],[1735,905,1],[345,1432,0],[1905,-2774,1],[-7,1555,0],[-3475,2384,0],[2423,-2858,0],[2405,-2824,0],[-169,1649,1],[-3617,2539,0],[738,-3402,1]];
 /* là où le plan du jeu n'a pas la rue, on pose la traversée goudronnée en travers des voies */
 export function traversee(x,z){const pts=[];let t=null,dm=99;
   for(const ch of RESEAU){const v=ch.proche(x,z,14);if(!v)continue;const q=ch.pt(v.s),d=Math.hypot(q.x-x,q.z-z);if(d>14)continue;pts.push([q.x,q.z]);
@@ -113,7 +115,7 @@ await souffle(22,'Caténaires…');
 for(let s=15;s<gameState.LONG;s+=33){
   const e=ecartRetour(s),entre=e!==null&&Math.abs(e)>2.9&&Math.abs(e)<9,off=entre?e/2:(e!==null&&e<0&&e>=-2.9?e-1.8:-2.4);
   const p=mat_hors_route(gameState.aller,s,off,0),a=point(s,VOIE),b=point(s,VOIE+(entre?e:0));if(!p)continue;
-  if(Math.hypot(p.x-CUT.x,p.z-CUT.z)<CUT.plat)continue;   // sous le pont, pas de poteau
+  if(CUT&&Math.hypot(p.x-CUT.x,p.z-CUT.z)<CUT.plat)continue;   // sous le pont, pas de poteau
   poutre([p.x,p.y,p.z],[p.x,p.y+6.6,p.z],.18,0x343b3d);
   poutre([a.x,a.y+5.9,a.z],[entre?b.x:p.x,(entre?b.y:p.y)+5.9,entre?b.z:p.z],.07,0x343b3d);
 }

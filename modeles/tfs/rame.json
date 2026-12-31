@@ -1,0 +1,5 @@
+{"longueur":39.15,"demi_largeur":1.2,"cabine":2.1,
+ "sol":[[0,16.1,0.93],[16.1,23.05,0.55],[23.05,39.15,0.93]],
+ "articulations":[{"z":14.442,"avant":"Voiture_avant","soufflet":"Soufflet_1","arriere":"Voiture_centrale"},{"z":24.708,"avant":"Voiture_centrale","soufflet":"Soufflet_2","arriere":"Voiture_arriere"}],
+ "lacet_max":16,"pente_max":1.6,"lacet_forme":24,"soufflet_y":[0.6,3.05],
+ "vitres":["Vitres","Nez_vitrage"],"dessous":"_Chassis$|_Bas_","souples":"_(Soufflet|Sol|Salon_creme)$"}
