@@ -120,7 +120,7 @@ const essais={
     const bloque=()=>{Storage.prototype.getItem=Storage.prototype.setItem=Storage.prototype.removeItem=()=>{throw new Error("stockage bloqué");};};
     for(const[q,a]of[["?ligne=7"],["?ligne=3"],["?ligne=abc",bloque],["",()=>localStorage.setItem("tram-ligne","3")]]){const p=await ouvrir(q,a);
       assert.equal(await p.evaluate(()=>__jeu.trajet),"Babinière|Jamet|1",q);
-      assert.deepEqual(await p.$$eval("#lignes button",l=>l.map(b=>b.disabled)),[false,false,true]);await p.close();}
+      assert.deepEqual(await p.$$eval("#lignes button",l=>l.map(b=>[b.dataset.l,b.disabled])),[["1",false],["3",true]]);await p.close();}
   },
   async "réglages enregistrés"(){
     for(const[tr,r,attendu]of[["Orvault|Pont-Rousseau|1","zzz",["Babinière|Jamet|1","citadis"]],["n'importe quoi","citadis",["Babinière|Jamet|1","citadis"]],["Beaujoire|François Mitterrand|2","tfs",["Beaujoire|François Mitterrand|2","tfs"]]]){
@@ -188,7 +188,7 @@ const essais={
     /* une voiture regardée au bout d'une rue sans suite ne fait pas planter le jeu */
     await p.evaluate(()=>{const c=__jeu.camera;for(let i=0;i<8000;i++){if(!(i%400))c.position.set(1050,12,0);__jeu.pas(.05);}});
     /* de la ligne d'essai à la ligne 1, par le menu */
-    const n=await p.$$eval("#lignes button",l=>{document.getElementById("prise").click();return l.map(b=>b.textContent);});assert.equal(n.length,4);
+    const n=await p.$$eval("#lignes button",l=>{document.getElementById("prise").click();return l.map(b=>b.textContent);});assert.equal(n.length,3);
     await Promise.all([p.waitForURL(/ligne=1/),p.evaluate(()=>document.querySelectorAll("#lignes button")[1].click())]);await pret(p);
     assert.equal(await p.evaluate(()=>__jeu.trajet),"Babinière|Jamet|1");
     assert.ok(await p.evaluate(()=>document.getElementById("departs").offsetParent!==null),"le menu rouvre au choix du départ");await p.close();
