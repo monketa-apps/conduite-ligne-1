@@ -1,5 +1,6 @@
 /* cabines de conduite et rétroviseurs */
 import {gameState} from "./state.js";
+import {LIGNE_CHOISIE} from "./lignes.js";
 import {THREE,$,V} from "./outils.js";
 import {VOIE,point,marque} from "./city-trace.js";
 import {mat,verre,boite} from "./textures.js";
@@ -11,6 +12,16 @@ Object.assign(gameState,{majCabine});   // appelées aussi par les modules charg
 /* ---------- cabine de conduite (vue conducteur) ---------- */
 export const cab=new THREE.Group(),poste=new THREE.Group();poste.position.set(0,2.15,-2.1);cab.add(poste);cab.visible=false;gameState.scene.add(cab);export const lampeCab=new THREE.PointLight(0xffffff,0,2.5,0);gameState.scene.add(lampeCab);
 export const touches=[];
+/* gouttes du pare-brise (city-ambiance.js) : dans la cabine affichée */
+export const pluieVitre=new THREE.Group();poste.add(pluieVitre);
+/* la TFS modelée a sa propre cabine (tram-tfs-cabine.js), dans la voiture même ; les autres remplacent la voiture par « cab » */
+export let enCabine=false;
+export const OEIL=V(0,2.25,-5.3);   // les yeux du conducteur dans la voiture modelée
+export const posteModele=()=>gameState.rame.modele&&gameState.rame.poste;
+export function montrerCabine(oui){
+  const p=posteModele(),hote=p?p.groupe:poste;enCabine=oui;cab.visible=oui&&!p;gameState.rame.mods[0].visible=!cab.visible;if(p)p.montrer(oui);
+  if(pluieVitre.parent!==hote){hote.add(pluieVitre);pluieVitre.position.set(0,p?-.39:0,p?-1.23:0);pluieVitre.scale.z=p?.25:1;}
+}
 export const gris=0x5d6b7a,sombre=0x1d232b,noir=0x0c0f13,pale=0xc3ccd4,tissu=0x2b3344;
 const basic=o=>new THREE.MeshBasicMaterial(o);
 /* place un objet à l'angle th (degrés, + à droite), distance r, hauteur y, tourné vers le conducteur */
@@ -27,7 +38,7 @@ function arrondi(w,h,l,r){
 function bloc(g,w,h,l,x,y,z,c,r=.012){const e=Math.min(w,h,l);if(e<.008)return boite(g,w,h,l,x,y,z,c);
   const m=new THREE.Mesh(arrondi(w,h,l,Math.min(r,e*.4)),c.isMaterial?c:mat(c));m.position.set(x,y,z);g.add(m);return m;}
 function cyl(g,r,h,x,y,z,c,axeZ=true){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),c.isMaterial?c:mat(c));if(axeZ)m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);return m;}
-function ecran(w,h,pw,ph){const c=document.createElement("canvas");c.width=pw;c.height=ph;const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
+export function ecran(w,h,pw,ph){const c=document.createElement("canvas");c.width=pw;c.height=ph;const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),basic({map:t}));return{m,c,x:c.getContext("2d"),t};}
 /* bouton rond : bague grise, capuchon coloré, pictogramme */
 function bouton(g,x,y,couleur,picto,action,r=.017){
@@ -105,7 +116,7 @@ const aiguille=new THREE.Group();{const g=new THREE.Group();bloc(g,.135,.29,.02,
   bouton(g,-.042,-.04,0xf2d36b,"",null,.011);bouton(g,-.042,-.075,0xd8452f,"",null,.011);
   arc(g,11,.93,-.495);}
 /* écran vidéo droit et petit afficheur */
-const retro={g:new THREE.RenderTarget(256,320),d:new THREE.RenderTarget(256,320)};
+export const retro={g:new THREE.RenderTarget(256,320),d:new THREE.RenderTarget(256,320)};
 for(const c of[retro.g,retro.d]){c.texture.repeat.y=-1;c.texture.offset.y=1;}
 function vitreVideo(w,h,cible,miroir){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),basic({map:cible.texture}));if(miroir)m.scale.x=-1;m.material.side=THREE.DoubleSide;return m;}
 {const g=new THREE.Group();g.add(vitreVideo(.15,.23,retro.d,false));bloc(g,.175,.255,.02,0,0,-.012,0x3a414b);arc(g,23.5,.93,-.5);}
@@ -181,12 +192,12 @@ export function placerMiroirs(portrait){consoleG.position.set(portrait?-.32:-.5,
 
 const tdbCit=new THREE.Group();for(const o of poste.children.slice(avantTdb))tdbCit.add(o);poste.add(tdbCit);
 /* contenu des écrans */
-function ajuste(x,t,max,base){let s=base+1;do{s--;x.font="700 "+s+"px 'Barlow Condensed',Arial";}while(x.measureText(t).width>max&&s>10);return s;}
-function texte(x,t,px,py,taille,c,al="left"){x.fillStyle=c;x.font="700 "+taille+"px 'Barlow Condensed',Arial";x.textAlign=al;x.fillText(t,px,py);}
+export function ajuste(x,t,max,base){let s=base+1;do{s--;x.font="700 "+s+"px 'Barlow Condensed',Arial";}while(x.measureText(t).width>max&&s>10);return s;}
+export function texte(x,t,px,py,taille,c,al="left"){x.fillStyle=c;x.font="700 "+taille+"px 'Barlow Condensed',Arial";x.textAlign=al;x.fillText(t,px,py);}
 export function majEcrans(){
   const kmh=Math.round(E.v*3.6),d=Math.round(E.manoeuvre?Math.max(0,gameState.cibleGare-E.s):marque(E.k)-E.s),lim=limite(E.s);
   let x=eC.x;x.fillStyle="#10202e";x.fillRect(0,0,420,310);
-  x.fillStyle="#d9e2e8";x.fillRect(0,0,420,44);texte(x,"1  "+gameState.noms[gameState.dernier],12,33,32,"#10202e");texte(x,"RAME "+INFOS[gameState.rame.type].num,408,31,24,"#10202e","right");
+  x.fillStyle="#d9e2e8";x.fillRect(0,0,420,44);texte(x,LIGNE_CHOISIE.n+"  "+gameState.noms[gameState.dernier],12,33,32,"#10202e");texte(x,"RAME "+INFOS[gameState.rame.type].num,408,31,24,"#10202e","right");
   texte(x,String(kmh),130,152,104,kmh>lim+3?"#ff6b57":"#ffffff","right");texte(x,"km/h",140,150,26,"#8ea6b5");
   x.strokeStyle="#d5261c";x.lineWidth=9;x.fillStyle="#fff";x.beginPath();x.arc(355,105,38,0,7);x.fill();x.stroke();texte(x,String(lim),355,119,40,"#111","center");
   texte(x,gameState.noms[E.k],12,192,34,"#4fe39a");texte(x,E.portes?"à quai":d+" m",408,192,34,"#ffffff","right");
@@ -194,13 +205,13 @@ export function majEcrans(){
   texte(x,E.ouv>.05?"PORTES OUVERTES":"PORTES FERMÉES",12,272,24,E.ouv>.05?"#ffb02e":"#8ea6b5");
   texte(x,$("ecart").textContent,408,272,24,"#d9e2e8","right");texte(x,(E.auto?"PILOTE AUTO":"CONDUITE MANUELLE")+"   ·   "+E.pax+" à bord   ·   "+E.score+" pts",12,300,19,"#8ea6b5");
   eC.t.needsUpdate=true;
-  x=eL.x;x.fillStyle="#dfe5e8";x.fillRect(0,0,200,300);x.fillStyle="#007a45";x.fillRect(0,0,200,34);texte(x,"LIGNE 1",100,25,24,"#fff","center");
+  x=eL.x;x.fillStyle="#dfe5e8";x.fillRect(0,0,200,300);x.fillStyle=LIGNE_CHOISIE.couleur;x.fillRect(0,0,200,34);texte(x,"LIGNE "+LIGNE_CHOISIE.n,100,25,24,"#fff","center");
   const prem=Math.max(0,Math.min(E.k-1,gameState.noms.length-6));
-  x.fillStyle="#007a45";x.fillRect(20,54,7,220);
-  for(let i=0;i<6;i++){const k=prem+i,y=62+i*42;x.beginPath();x.arc(23.5,y,k===E.k?11:7,0,7);x.fillStyle=k===E.k?"#ffb02e":k<E.k?"#9aa5a2":"#007a45";x.fill();
+  x.fillStyle=LIGNE_CHOISIE.couleur;x.fillRect(20,54,7,220);
+  for(let i=0;i<Math.min(6,gameState.noms.length);i++){const k=prem+i,y=62+i*42;x.beginPath();x.arc(23.5,y,k===E.k?11:7,0,7);x.fillStyle=k===E.k?"#ffb02e":k<E.k?"#9aa5a2":LIGNE_CHOISIE.couleur;x.fill();
     const n=gameState.noms[k].split(" - ")[0];x.font="700 22px 'Barlow Condensed',Arial";texte(x,x.measureText(n).width>150?n.slice(0,14)+".":n,42,y+8,22,k<E.k?"#8a9491":"#10202e");}
   eL.t.needsUpdate=true;
-  x=eD.x;x.fillStyle="#0b0c0e";x.fillRect(0,0,160,190);texte(x,"1 "+gameState.noms[gameState.dernier].toUpperCase(),80,48,ajuste(x,"1 "+gameState.noms[gameState.dernier].toUpperCase(),148,34),"#ffc14d","center");texte(x,"SERVICE",80,100,24,"#ffc14d","center");texte(x,INFOS[gameState.rame.type].num,80,150,44,"#ffc14d","center");eD.t.needsUpdate=true;
+  x=eD.x;x.fillStyle="#0b0c0e";x.fillRect(0,0,160,190);texte(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),80,48,ajuste(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),148,34),"#ffc14d","center");texte(x,"SERVICE",80,100,24,"#ffc14d","center");texte(x,INFOS[gameState.rame.type].num,80,150,44,"#ffc14d","center");eD.t.needsUpdate=true;
   aiguille.rotation.z=(135-Math.min(80,E.v*3.6)/80*270)*Math.PI/180;
 }
 const camRetro=new THREE.PerspectiveCamera(52,.8,.5,320);
@@ -212,10 +223,10 @@ export function chaufferCabine(){return gameState.chauffe=gameState.chauffe.then
   try{gameState.vue=1;gameState.image=0;gameState.cadrer();gameState.camera.fov=120;gameState.camera.updateProjectionMatrix();p=gameState.rendu.compileAsync(gameState.scene,gameState.camera);}
   finally{gameState.vue=v0;gameState.image=i0;gameState.enChauffe=false;gameState.cadrer();}
   await p;
-  if(cab.visible)return;                       /* déjà en cabine : les rétroviseurs sont dessinés */
+  if(enCabine)return;                       /* déjà en cabine : les rétroviseurs sont dessinés */
   for(let i=0;i<2;i++){viserRetro(i);await cible(camRetro,i?retro.d:retro.g);
     /* dessinés une fois sous le menu : la toile est lissée, pas eux, et la carte graphique les prépare à part */
-    if(gameState.enPause()&&!cab.visible){gameState.rendu.setRenderTarget(i?retro.d:retro.g);gameState.rendu.render(gameState.scene,camRetro);gameState.rendu.setRenderTarget(null);}
+    if(gameState.enPause()&&!enCabine){gameState.rendu.setRenderTarget(i?retro.d:retro.g);gameState.rendu.render(gameState.scene,camRetro);gameState.rendu.setRenderTarget(null);}
     await new Promise(r=>setTimeout(r,100));}
 }).catch(e=>console.warn(e));}
 function viserRetro(i){const c=i?1:-1;camRetro.position.copy(point(E.s-1.5,VOIE+c*2.3,2.6));camRetro.lookAt(point(E.s-30,VOIE+c*1.3,1.4));}
@@ -228,10 +239,10 @@ export function majRetros(){
   for(let i=0;i<2;i++){
     if(gameState.instant<duRetro[i]-4)continue;
     duRetro[i]=Math.max(duRetro[i]+periode,gameState.instant-periode/2);
-    if(!cache){cache=true;cab.visible=false;gameState.rame.mods[0].visible=true;}
+    if(!cache){cache=true;montrerCabine(false);}
     viserRetro(i);
     gameState.rendu.setRenderTarget(i?retro.d:retro.g);gameState.rendu.render(gameState.scene,camRetro);}
-  if(cache){gameState.rendu.setRenderTarget(null);cab.visible=true;gameState.rame.mods[0].visible=false;}
+  if(cache){gameState.rendu.setRenderTarget(null);montrerCabine(true);}
 }
 /* ---------- les cabines Incentro, CAF et TFS, d'après leurs photos ---------- */
 const CAB={},aiguilles=[],curseurs=[],leviers=[];
@@ -287,7 +298,7 @@ function consoleGauche(G,c,ovales){
   return g;
 }
 /* miroir à coins ronds (rétroviseur vidéo ou glace) */
-function glace(G,cible,w,h,cadre){galbe(G,w+.035,h+.035,Math.min(w,h)*.28,cadre,.035);const v=vitreVideo(w,h,cible,true);v.position.z=.004;G.add(v);}
+export function glace(G,cible,w,h,cadre){galbe(G,w+.035,h+.035,Math.min(w,h)*.28,cadre,.035);const v=vitreVideo(w,h,cible,true);v.position.z=.004;G.add(v);}
 function nouvelleCabine(){const G=new THREE.Group();poste.add(G);siegeNoir(G);
   bloc(G,.5,.05,.3,0,-1.13,-.72,0x9aa3a7);bloc(G,.5,.02,.26,0,-1.09,-.72,0x2a2e33);return{G,miroirs:[]};}
 
@@ -377,8 +388,8 @@ function nouvelleCabine(){const G=new THREE.Group();poste.add(G);siegeNoir(G);
 }
 CAB.citadis={G:tdbCit,miroirs:[]};
 export const montants=mat(pale);gameState.cabine="citadis";
-function placerRetrosTFS(portrait,f){
-  for(const{g,m,s}of CAB.tfs.retros){
+export function placerRetrosTFS(portrait,f,retros=CAB.tfs.retros){
+  for(const{g,m,s}of retros){
     g.position.set(s*(portrait?.66:.98),.04,-1.55);m.position.set(s*(.2*f),0,.12*f);m.rotation.y=-s*.35+s*1.6*f;m.scale.setScalar(1-.75*f);g.visible=f<.98;
   }
 }
@@ -397,18 +408,22 @@ function majCabine(dt,pliage){
   for(const m of leviers)m.rotation.x=-cmd*.45;
   for(const b of curseurs)b.position.y=cmd*.12;
   if(gameState.cabine==="tfs")placerRetrosTFS(innerWidth<innerHeight,pliage);
+  posteModele()?.maj(cmd,angle,pliage);
 }
 function majAfficheurs(d){
   let x=lcdA.x;x.fillStyle="#9fc46a";x.fillRect(0,0,256,128);const n=gameState.noms[E.k].split(" - ")[0];
   x.font="700 38px 'Barlow Condensed',Arial";texte(x,x.measureText(n).width>240?n.slice(0,13)+".":n,128,42,38,"#17250f","center");
   texte(x,E.portes?"A QUAI":d+" m",128,86,44,"#17250f","center");texte(x,E.ouv>.05?"PORTES OUVERTES":"PORTES FERMEES",128,118,24,"#17250f","center");lcdA.t.needsUpdate=true;
-  x=lcdB.x;x.fillStyle="#0e1b12";x.fillRect(0,0,256,128);texte(x,"1 "+gameState.noms[gameState.dernier].toUpperCase(),128,56,ajuste(x,"1 "+gameState.noms[gameState.dernier].toUpperCase(),240,50),"#7dff9a","center");texte(x,"RAME "+INFOS[gameState.rame.type].num,128,108,40,"#7dff9a","center");lcdB.t.needsUpdate=true;
+  x=lcdB.x;x.fillStyle="#0e1b12";x.fillRect(0,0,256,128);texte(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),128,56,ajuste(x,LIGNE_CHOISIE.n+" "+gameState.noms[gameState.dernier].toUpperCase(),240,50),"#7dff9a","center");texte(x,"RAME "+INFOS[gameState.rame.type].num,128,108,40,"#7dff9a","center");lcdB.t.needsUpdate=true;
 }
 choisirCabine(gameState.rame.type);
 /* toucher un bouton du pupitre */
 export const rayon=new THREE.Raycaster();
+const vise=(cx,cy,l)=>{rayon.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},gameState.camera);
+  return rayon.intersectObjects(l).find(o=>{for(let q=o.object;q;q=q.parent)if(!q.visible)return false;return true;});};
+/* la manette de la TFS modelée se prend au doigt ou à la souris */
+export const saisir=(cx,cy)=>!!posteModele()&&!!vise(cx,cy,[posteModele().prise]);
 export function toucher(cx,cy){
-  rayon.setFromCamera({x:cx/innerWidth*2-1,y:1-cy/innerHeight*2},gameState.camera);
-  const h=rayon.intersectObjects(touches).find(o=>{for(let q=o.object;q;q=q.parent)if(!q.visible)return false;return true;});if(!h)return;
-  const u=h.object.userData;u.action();u.cap.scale.y=.5;setTimeout(()=>u.cap.scale.y=1,160);
+  const h=vise(cx,cy,touches);if(!h)return;
+  const u=h.object.userData;u.action();if(u.eclat){u.eclat();return;}u.cap.scale.y=.5;setTimeout(()=>u.cap.scale.y=1,160);
 }

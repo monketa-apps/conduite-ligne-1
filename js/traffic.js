@@ -1,8 +1,9 @@
 /* imprévus, circulation, voie partagée et signaux du tram */
 import {gameState} from "./state.js";
 import {souffle,THREE,$} from "./outils.js";
+import {LIGNE_CHOISIE,L1} from "./lignes.js";
 import {LIGNE,ROUTE,MONDE,FRACHON} from "./donnees.js";
-import {lire,ASPHALTE,DEMI,LRAME,VOIE,dansTalus,SOUT,profTunnel,PERIPH,relief,BR,dansPartage,RESEAU,point,TRX,TRZ,trAL,dansTranchee,tang,cap,marque,versRetour,ecartRetour,courbes} from "./city-trace.js";
+import {lire,ASPHALTE,DEMI,LRAME,VOIE,dansTalus,SOUT,profTunnel,PERIPH,relief,dansPartage,RESEAU,PARTAGES,point,TRX,TRZ,trAL,dansTranchee,tang,cap,marque,versRetour,ecartRetour,courbes} from "./city-trace.js";
 import {mat,BOITE,boite} from "./textures.js";
 import {profEau,DESSINS,fond} from "./city-sol.js";
 import {REELS,traversee,distVoie,voisins} from "./city-voies.js";
@@ -176,9 +177,9 @@ gameState.evt=(()=>{
       const v=voitures.filter(x=>x.s>de+80&&x.s<vers-50),w=pietons.filter(x=>x>de+60&&x<vers-40);
       if(v.length)ici.voiture=auHasard(v);
       if(w.length)ici.pieton=auHasard(w);
-      /* la manifestation : uniquement entre Gare Nord et Médiathèque */
-      const ma=de+50,mb=vers-45;
-      if(mb>ma){const s=hasard(ma,mb);if(entre(s,"Gare Nord","Médiathèque")&&entre(s+17,"Gare Nord","Médiathèque")&&plat(s))ici.manif=s;}
+      /* la manifestation : uniquement au centre-ville */
+      const zone=LIGNE_CHOISIE.manif, ma=de+50,mb=vers-45;
+      if(mb>ma){const s=hasard(ma,mb);if(zone&&entre(s,...zone)&&entre(s+17,...zone)&&plat(s))ici.manif=s;}
       creux.push(ici);
     }
     const pris=new Set(),centre=creux.filter(c=>c.manif!==undefined);
@@ -358,11 +359,11 @@ export const trafic=await(async()=>{
      « suite » : la file y était déjà avant ce morceau, il n'y a plus rien à attendre */
   function partageDe(q,i,k){
     if(!dansPartage(q[(i+k)>>1].x,q[(i+k)>>1].z))return null;
-    let voie=null,entree=null;
-    for(let j=i;j<k&&!voie;j++)for(const c of[BR.tA,BR.hR]){const v=c.proche(q[j].x,q[j].z,3);if(!v)continue;const a=c.pt(v.s-1),b=c.pt(v.s+1),l=Math.hypot(b.x-a.x,b.z-a.z);
-      if(((b.x-a.x)*q[j].ux+(b.z-a.z)*q[j].uz)/l>.93&&Math.abs((q[j].x-a.x)*(b.z-a.z)-(q[j].z-a.z)*(b.x-a.x))/l<1.1){voie=c;entree=j;break;}}
+    let voie=null,entree=null,autre=null;
+    for(let j=i;j<k&&!voie;j++)for(const[c,a_]of PARTAGES.flatMap(p=>[[p.voie,p.autre],[p.autre,p.voie]])){const v=c.proche(q[j].x,q[j].z,3);if(!v)continue;const a=c.pt(v.s-1),b=c.pt(v.s+1),l=Math.hypot(b.x-a.x,b.z-a.z);
+      if(((b.x-a.x)*q[j].ux+(b.z-a.z)*q[j].uz)/l>.93&&Math.abs((q[j].x-a.x)*(b.z-a.z)-(q[j].z-a.z)*(b.x-a.x))/l<1.1){voie=c;autre=a_;entree=j;break;}}
     if(!voie)return null;
-    const autre=voie===BR.tA?BR.hR:BR.tA,o={x:q[entree].x,z:q[entree].z,pts:[],sa:null,sr:null,etat:"eteint",partage:true,suite:entree===0};
+    const o={x:q[entree].x,z:q[entree].z,pts:[],sa:null,sr:null,etat:"eteint",partage:true,suite:entree===0};
     if(!o.suite){for(let j=i;j<entree;j++)if(pres(autre,q[j].x,q[j].z)[0]<1.4){o.pts.push([q[j].x,q[j].z]);break;}
       const e=voie.pt(voie.proche(q[entree].x,q[entree].z,3).s);o.pts.push([e.x,e.z]);}
     return o;}
@@ -376,7 +377,7 @@ export const trafic=await(async()=>{
       let y=0;
       if(a.length>2)y=a[2]+(b[2]-a[2])*f;
       else if(dansTranchee(x,z)&&Math.abs(ux*TRX+uz*TRZ)>.7)y=relief(x,z);
-      if(creux||long2(SOUT.p,x,z,ux,uz,4)||long2(DESSINS.p1,x,z,ux,uz,4)){const p=Math.max(fond(x,z),profTunnel(x,z));if(p>0)y=-p;}
+      if(creux||SOUT&&long2(SOUT.p,x,z,ux,uz,4)||long2(DESSINS.p1,x,z,ux,uz,4)){const p=Math.max(fond(x,z),profTunnel(x,z));if(p>0)y=-p;}
       q.push({x,z,y,s,ux,uz});}
     /* les passages sur les voies */
     const d=q.map(e=>{if(e.y<-2||dansTalus(e.x,e.z,1.5)||dansTranchee(e.x,e.z)&&Math.abs(e.ux*TRX+e.uz*TRZ)<=.7&&Math.abs(trAL(e.x,e.z)[0])<9)return 9;return Math.min(...RESEAU.map(c=>pres(c,e.x,e.z)[0]));});
@@ -392,7 +393,7 @@ export const trafic=await(async()=>{
     lanes.push({i:lanes.length,q,L:total,suites,genre,cr,cx:m.x,cz:m.z,p:(()=>{const o=[];let j=1;for(let s=0;s<=total;s+=2){while(j<q.length-1&&q[j].s<s)j++;const a=q[j-1],b=q[j],f=Math.max(0,Math.min(1,(s-a.s)/(b.s-a.s||1)));o.push({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,y:a.y+(b.y-a.y)*f});}if(o.length<2)o.push({x:q[q.length-1].x,z:q[q.length-1].z,y:q[q.length-1].y});return o;})(),croisements:cr.map(c=>({d0:c.s0,d1:c.s1,o:c.o}))});
   };
   for(const[code,suites,genre]of ROUTE.files)await ajouter(lire(code),suites,genre,false);
-  for(const sn of[1,-1]){const L_=FRACHON.axe.map(([x,z,p,ux,uz])=>[x-uz*sn*3.6,z+ux*sn*3.6,-p]);await ajouter(sn>0?L_:L_.reverse(),[],0,false);}
+  if(FRACHON)for(const sn of[1,-1]){const L_=FRACHON.axe.map(([x,z,p,ux,uz])=>[x-uz*sn*3.6,z+ux*sn*3.6,-p]);await ajouter(sn>0?L_:L_.reverse(),[],0,false);}
   for(const p of PERIPH.files)await ajouter(p.map(q=>q.slice()),[],0,true);   // le périphérique, dans sa tranchée
   const preds=lanes.map(()=>[]);for(const l of lanes)for(const j of l.suites)preds[j].push(l.i);
   /* un trajet : les points tous les 2 m des files traversées l'une après l'autre */
@@ -411,8 +412,8 @@ export const trafic=await(async()=>{
   }
   function chemin(l,plan){const c={p:[],s:0,L:0,croisements:[],autos:[],der:l,plan:plan||null,debut:l};pousser(c,l);return c;}
   function prolonger(c,d){let n=0;while(c.L<d+120&&n++<60){const j=choisir(c.der,c.plan);if(j===null)break;pousser(c,j);}}
-  /* la longueur déjà parcourue est oubliée au fur et à mesure */
-  function oublier(a){const c=a.file;if(a.d<300)return;const k=Math.floor((a.d-60)/2),m=k*2;c.p.splice(0,k);a.d-=m;c.s-=m;c.L-=m;
+  /* la longueur déjà parcourue est oubliée au fur et à mesure, sans dépasser le bout d'une rue sans suite */
+  function oublier(a){const c=a.file,d=Math.min(a.d,c.L);if(d<300)return;const k=Math.floor((d-60)/2),m=k*2;c.p.splice(0,k);a.d-=m;c.s-=m;c.L-=m;
     c.croisements=c.croisements.filter(x=>x.d1>m);for(const x of c.croisements){x.d0-=m;x.d1-=m;}}
   const files=lanes;
   /* les abords de chaque traversée, pour y planter les signaux */
@@ -577,8 +578,8 @@ export const trafic=await(async()=>{
     const m=gameState.repereContre(gameState.Q.i);if(m<sr-3&&m-gameState.sCroise<=gameState.Q.v*gameState.Q.v/1.6+6)return dans2(sr,gameState.sCroise,0,0,false);
     return dans2(sr,gameState.sCroise,Math.max(gameState.Q.v,4),0,true);
   }
-  function alerte(c){
-    return demande(c.sa)||demandeEnFace(c.sr)||gameState.panne.groupe.visible&&c.sa!==null&&gameState.evt.panneEn(c.sa)||c.sa!==null&&!!gameState.evt&&gameState.evt.voitureEn(c.sa);
+  function alerte(c){   // une rue en biais coupe la voie sur 40 m : on surveille aussi ses deux bouts (hors ligne 1)
+    return demande(c.sa)||demandeEnFace(c.sr)||c.bouts[0].some(demande)||c.bouts[1].some(demandeEnFace)||gameState.panne.groupe.visible&&c.sa!==null&&gameState.evt.panneEn(c.sa)||c.sa!==null&&!!gameState.evt&&gameState.evt.voitureEn(c.sa);
   }
   const DERRIERE={etat:"rouge"};   // à l'arrêt derrière une rame : l'attente est normale
   let battement=0;
@@ -760,8 +761,9 @@ export const trafic=await(async()=>{
   }
   /* abscisses des traversées sur les deux voies du trajet choisi */
   function itineraire(){
-    for(const c of carrefours){c.sa=c.sr=null;c.etat="eteint";
-      for(const[x,z]of c.pts){const[da,sa]=pres(gameState.aller,x,z),[dr,sr]=pres(gameState.retour,x,z);if(da<3.3)c.sa=sa;if(dr<3.3)c.sr=sr;}}
+    for(const c of carrefours){c.sa=c.sr=null;c.etat="eteint";c.bouts=[[],[]];
+      for(const[x,z]of c.pts){const[da,sa]=pres(gameState.aller,x,z),[dr,sr]=pres(gameState.retour,x,z);if(da<3.3){c.sa=sa;c.bouts[0].push(sa);}if(dr<3.3){c.sr=sr;c.bouts[1].push(sr);}}
+      c.bouts=L1?[[],[]]:c.bouts.map(l=>l.length?[Math.min(...l),Math.max(...l)]:l);}
     for(const q of poteaux)q.vu=null;
   }
   itineraire();
@@ -797,9 +799,9 @@ export function creerSignaux(){
     let p=ch.pt(s,lat);if(hauteurBati(p.x,p.z)){const p2=ch.pt(s,-lat);if(!hauteurBati(p2.x,p2.z))p=p2;}
     /* jamais dans une chaussée : on recule le mât avant la rue, ou on l'écarte */
     if(surRoute(p.x,p.z)){const gare=gameState.sStop.map((_,k)=>marque(k));
-      trouve:for(const ds of[0,-2,-4,-6,-8,-11,-14,-18,-22,-28,-35,-45,-60,-80,2,4,7])for(const l of[1,.82,1.35,1.7,2.3,3,3.7,4.5,5.5,6.5].flatMap(k=>[lat*k,-lat*k])){
+      trouve:for(const loin of L1?[9]:[2.3,9])for(const ds of[0,-2,-4,-6,-8,-11,-14,-18,-22,-28,-35,-45,-60,-80,2,4,7])for(const l of[1,.82,1.35,1.7,2.3,3,3.7,4.5,5.5,6.5].filter(k=>k<=loin).flatMap(k=>[lat*k,-lat*k])){   // ailleurs que sur la ligne 1 : reculer de quelques mètres plutôt que passer de l'autre côté de la rue
         const s2=s+ds;if(ch===gameState.aller&&gare.some(m=>m>s2-2&&m<s))continue;
-        const q=ch.pt(s2,l);if(surRoute(q.x,q.z)||hauteurBati(q.x,q.z)||surVoie(q.x,q.z))continue;p=q;s=s2;break trouve;}}
+        const q=ch.pt(s2,l);if(surRoute(q.x,q.z)||hauteurBati(q.x,q.z)||surVoie(q.x,q.z)||!L1&&distVoie(q.x,q.z)<2.15)continue;p=q;s=s2;break trouve;}}
     if(distVoie(p.x,p.z)<2.15){
       cote:for(const strict of[true,false])for(const ds of[0,-3,3,-6,6,-10,10,-15,15,-22])for(const l of[2.3,-2.3,2.8,-2.8,3.5,-3.5,4.4,-4.4,5.5,-5.5,7,-7]){
         const q=ch.pt(s+ds,l);if(distVoie(q.x,q.z)<2.15||hauteurBati(q.x,q.z)||(strict&&(surRoute(q.x,q.z)||BITUME(q.x,q.z))))continue;p=q;break cote;}}

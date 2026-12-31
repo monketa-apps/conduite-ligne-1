@@ -114,8 +114,9 @@ function synchroLots(moteur,monde,oeil){
     }
   }
 }
-function delotir(racine){
-  for(let i=LOTS.length-1;i>=0;i--){let p=LOTS[i].racine;while(p&&p!==racine)p=p.parent;if(p){const{b}=LOTS[i];gameState.chauffe.then(()=>b.dispose());LOTS.splice(i,1);}}
+/* rendre : les pièces redeviennent des objets ordinaires (une rame dont on change le modèle) */
+function delotir(racine,rendre){
+  for(let i=LOTS.length-1;i>=0;i--){let p=LOTS[i].racine;while(p&&p!==racine)p=p.parent;if(p){const{b,items}=LOTS[i];if(rendre){b.removeFromParent();for(const{o}of items)o.layers.set(0);}gameState.chauffe.then(()=>b.dispose());LOTS.splice(i,1);}}
 }
 { const interieur=new Set(dedans_.values());
   const ded=o=>interieur.has(o.material)?"ded":"";

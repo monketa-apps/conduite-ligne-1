@@ -34,10 +34,17 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 
 - `index.html` : Structure HTML, CSS du HUD, importmap Three.js r188 et chargement de `./js/main.js`.
 - `js/state.js` : État global partagé (`gameState` : vitesse, position sur voie, rame choisie, météo, heure, score, profil graphique, références scène/caméra). Ne doit importer aucun autre module du projet (zéro import circulaire).
+- `js/lignes.js` : registre des lignes (couleur, terminus, parc de rames, vitesses) et ligne choisie (`?ligne=`, puis dernier choix, sinon la 1). Une seule ligne est chargée ; en changer recharge la page. N'importe aucun module.
+- `js/donnees.js` : charge les deux fichiers de la ligne choisie, `ligne<n>-donnees.js` (carte OpenStreetMap, stations, horaires) et `ligne<n>-lieux.js` (tranchée, talus, trémie, périphérique, voies partagées avec les voitures, arrière-gare ; `null` pour ce que la ligne n'a pas).
+- Un lieu modelé à la main de la ligne 1 se place sous la condition `L1` : une station de même nom peut exister sur une autre ligne (Commerce).
 - `js/audio.js` : Système WebAudio (gong, roulement sur rails, sons moteurs Citadis / Incentro / CAF / TFS, ouverture/fermeture des portes, alertes).
 - `js/textures.js` : Génération procédurale via Canvas 2D et mise en cache (`Map`) des textures et matériaux PBR réalistes (façades nantaises tuffeau/moderne, pavés granit, plateforme engazonnée des voies, asphalte réactif à la pluie, acier des rails, livrées et vitres des rames), `PMREMGenerator` IBL et `disposeTextures()`. Une matière d'origine reçoit `userData.pbr` (famille) ; `habiller()` lui substitue sa version réaliste en Standard et en Ultra.
 - `js/city.js` : Données OpenStreetMap, bâtiments nantais avec mapping UV réaliste (1 étage ≈ 3,2 m), voirie, voies ferrées, aiguillages, poteaux LAC/caténaires, stations GTFS Naolib, éclairage et effets météo.
 - `js/tram.js` : Modèles 3D des rames (Citadis, Incentro, CAF, TFS), cabine conducteur intérieure, changement de cabine aux terminus (Jamet / François Mitterrand / Babinière / Beaujoire / Ranzay), physique traction/freinage/urgence et portes.
+- `js/tram-tfs.js` : rame TFS modelée dans Blender (`modeles/tfs/tfs-eco|standard|ultra.glb`, un fichier par profil graphique), lue une fois le menu affiché. Elle remplace la TFS dessinée par `js/tram.js`, qui reste en secours si le fichier manque.
+- `js/tram-tfs-cabine.js` : vue conducteur dans la cabine de la TFS modelée (aiguille, afficheur, touches, manette, rétroviseurs, essuie-glace). Les autres rames gardent les cabines de `js/tram-cabine.js`.
+- `js/tram-citadis.js` : rame Citadis modelée (`modeles/citadis/`, un fichier par profil graphique). En Ultra, seule la rame conduite a les images 4K (`modeles/citadis/4k/`, environ 1 Go de mémoire graphique) ; jamais sur écran tactile ni sous 8 Go de mémoire.
+- `js/tram-citadis-cabine.js` : pupitre de la Citadis modelée (terminal tactile, cadrans, caméras latérales, manette, essuie-glace) et écrans du salon, redessinés à chaque arrêt.
 - `js/traffic.js` : Signalisation tramway (R17 barre horizontale/verticale, losange orange, « ! » bleu clignotant), voie unique, imprévus (piétons, voitures, travaux, rame en panne, manifestation).
 - `js/accidents.js` : Déraillement (courbe prise trop vite, choc à 20 km/h ou plus), secousses, intervention des pompiers et fenêtre « Game over ». Les rayons et vitesses des courbes sont dans `js/city-trace.js` (`SEUILS`, `courbes`).
 - `js/ui.js` : Contrôles HUD (manipulateur traction/frein tactile et clavier, boutons portes/gong/vue/aide, menus de prise de service, bandeau d'alerte).
@@ -49,4 +56,5 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 - **Gestion mémoire** : Toujours libérer les géométries, matériaux et textures (`dispose()`) lors du changement de profil graphique ou de service.
 - **Vérification systématique** : Après toute modification, tester via un serveur HTTP local (`python -m http.server` ou `npx serve`) et vérifier l'absence totale d'erreurs console (JS, imports ES Modules, WebGPU/WGSL).
 - **Modèles 3D des rames** : dans `modeles/` ; pour en créer ou en modifier un, suivre `.claude/skills/modele-rame-3d/SKILL.md`.
+- **Ne rien changer sans le vouloir** : `node test/empreinte.mjs <dossier du jeu de référence> [eco|standard|ultra]` compare la ligne 1 (objets, conduite, images) à une version de référence.
 - **Numéro de version** : dès que `js/` change, `node test/jeu.mjs` donne le nouveau `?v=` à mettre partout dans `index.html` (sinon les navigateurs mélangent anciens et nouveaux fichiers).

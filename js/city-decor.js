@@ -1,5 +1,6 @@
 /* lieux remarquables et décor */
 import {gameState} from "./state.js";
+import {L1} from "./lignes.js";
 import {souffle,THREE,V} from "./outils.js";
 import {ROUTE,MONDE} from "./donnees.js";
 import {lire,lireCm,ASPHALTE,VOIE,talus,PERIPH,relief,RESEAU,procheReseau,point,tang,cap,arret,iH,iCN,ecartRetour} from "./city-trace.js";
@@ -58,7 +59,7 @@ import {surQuai,decors} from "./city-stations.js";
     for(const c of RESEAU){const v=c.proche(x,z,3.6);if(!v)continue;const p=c.pt(v.s-1),q=c.pt(v.s+1),dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz)||1;
       if(Math.abs(c.pt(v.s).y)<.5&&(Math.abs((dx*ux+dz*uz)/L)<.87||v.d<2))return true;}
     return false;};
-  const d0=gameState.sStop[arret("Duchesse")]-60,d1=gameState.sStop[arret("Médiathèque")]+60;
+  const d0=L1?gameState.sStop[arret("Duchesse")]-60:1e9,d1=L1?gameState.sStop[arret("Médiathèque")]+60:-1e9;
   const VERTS=MONDE.herbe.map(r=>lire(r)).concat(MONDE.bois.map(r=>lire(r)),MONDE.parcs.map(r=>lire(r[0]))).map(r=>({r,x0:Math.min(...r.map(p=>p[0])),x1:Math.max(...r.map(p=>p[0])),z0:Math.min(...r.map(p=>p[1])),z1:Math.max(...r.map(p=>p[1]))}));
   const VCASES=new Map();for(const v of VERTS)for(let i=Math.floor(v.x0/60);i<=Math.floor(v.x1/60);i++)for(let j=Math.floor(v.z0/60);j<=Math.floor(v.z1/60);j++){const k=i*65536+j;(VCASES.get(k)||VCASES.set(k,[]).get(k)).push(v);}
   const auVert=(x,z)=>(VCASES.get(Math.floor(x/60)*65536+Math.floor(z/60))||[]).some(v=>x>=v.x0&&x<=v.x1&&z>=v.z0&&z<=v.z1&&dans(v.r,x,z));
@@ -123,7 +124,7 @@ for(const codes of MONDE.stade){ /* stade de la Beaujoire : gradins, toiture ond
 
 
 /* ---------- Haluchère : grande toiture de bois en V, mât à horloge ---------- */
-(function(){
+if(L1)(function(){
   const s=gameState.sStop[iH],e=ecartRetour(s),mil=(e!==null&&Math.abs(e)<12?e:-3.4)/2,cd=gameState.cote[iH];
   const en=(d,lat,y)=>{const p=point(s+d,VOIE+mil+lat,y);return[p.x,p.y,p.z];};
   const haut=u=>6.3+2.4*Math.pow(Math.abs(u)/11,1.15),fer=0x2b3136;
@@ -164,7 +165,7 @@ for(const codes of MONDE.stade){ /* stade de la Beaujoire : gradins, toiture ond
 })();
 
 /* ---------- pont en arc sur l'Erdre ---------- */
-(function(){
+if(L1)(function(){
   let s0=null,s1=null;
   for(let s=0;s<gameState.sStop[3]+600;s+=2){const p=point(s);if(profEau(p.x,p.z)===9){if(s0===null)s0=s;s1=s;}else if(s0!==null)break;}
   if(s0===null)return;
@@ -189,7 +190,7 @@ for(const codes of MONDE.stade){ /* stade de la Beaujoire : gradins, toiture ond
 })();
 
 /* ---------- quai de Loire sur pilotis, vers Chantiers Navals ---------- */
-(function(){
+if(L1)(function(){
   const q=point(gameState.sStop[iCN]),bas=yEau(4),bois=0x8d6b47;
   for(const e of eaux){if(e.d!==4)continue;
     const nord=(a,b)=>{const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,kx=Math.cos(47.228*Math.PI/180)*111320,x0=(-1.573381+1.555)*kx,z0=(47.228-47.207066)*110540,x1=(-1.561086+1.555)*kx,z1=(47.228-47.211098)*110540,l=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/l,uz=(z1-z0)/l,u=(x-x0)*ux+(z-z0)*uz,v=-(x-x0)*uz+(z-z0)*ux;return u>-70&&u<930&&v<150;};
@@ -211,7 +212,8 @@ for(const codes of MONDE.stade){ /* stade de la Beaujoire : gradins, toiture ond
 
 await souffle(48,'Bords de Loire…');
 /* ---------- bord de Loire entre Gare Maritime et Médiathèque (d'après les vues aériennes) ---------- */
-export const LOIRE=(function(){
+if(!L1)window.BITUME=()=>false;
+export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
   const kx=Math.cos(47.228*Math.PI/180)*111320,XZ=(la,lo)=>[(lo+1.555)*kx,-(la-47.228)*110540];
   const P0=XZ(47.207066,-1.573381),P1=XZ(47.211098,-1.561086);
   let ux=P1[0]-P0[0],uz=P1[1]-P0[1];{const l=Math.hypot(ux,uz);ux/=l;uz/=l;}
@@ -513,12 +515,12 @@ function garer(lots,cx,cz,R,mini,maxi,loin,ecart,dessin){
     pris.push([x,z]);n++;dessin(x,z,Math.atan2(best.b[0]-best.a[0],best.b[1]-best.a[1]),n);
   }
 }
-{const c=point(6150,VOIE-60);garer(MONDE.fer.map(lireCm),c.x,c.z,520,30,16,20,9,(x,z,yaw,n)=>{
+if(L1){const c=point(6150,VOIE-60);garer(MONDE.fer.map(lireCm),c.x,c.z,520,30,16,20,9,(x,z,yaw,n)=>{
   const col=[0x3f4a55,0x26303a,0x8a9298,0x2f4f6f][n%4];
   bloc3("plat",x,2.2,z,2.8,2.6,26,yaw,col);bloc3("plat",x,2.6,z,2.86,.8,24,yaw,0x141a1f);bloc3("plat",x,3.65,z,2.5,.35,25,yaw,0x6f777d);bloc3("plat",x,.6,z,2.4,.6,22,yaw,0x1b1d1f);
 });}
 /* verrières en bandes sur les toits du dépôt de Dalby */
-for(const[h,,code]of MONDE.bat){
+if(L1)for(const[h,,code]of MONDE.bat){
   const r=lire(code),c=centre(r);if(aire(r)<700||Math.hypot(c[0]-DALBY.x,c[1]-DALBY.z)>240)continue;
   surfacePlane("plat",[r],h+.12,0x6f757a);
   let a=r[0],b=r[1],l=0;
@@ -531,7 +533,7 @@ for(const[h,,code]of MONDE.bat){
 }
 
 /* ---------- passerelle piétonne près du dépôt de Dalby ---------- */
-(function(){
+if(L1)(function(){
   const pts=[].concat(...MONDE.passer.map(lire)).filter((p,i,t)=>!i||Math.hypot(p[0]-t[i-1][0],p[1]-t[i-1][1])>.3),H=7.2;
   const autres=MONDE.fer.map(lireCm).concat(voies);
   const libre=(x,z)=>!surLigne(x,z,3)&&!autres.some(v=>v.some(p=>Math.abs(p[0]-x)<2.5&&Math.abs(p[1]-z)<2.5));

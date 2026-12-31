@@ -205,7 +205,7 @@ const reflets=Base=>class extends Base{
   setupDiffuseColor(b){super.setupDiffuseColor(b);if(this.solPart!==undefined&&gameState.SOL)gameState.SOL(b);}
   customProgramCacheKey(){return super.customProgramCacheKey()+"|"+this.lotPBR+(this.solPart!==undefined?"|sol":"");}
 };
-const Standard=reflets(THREE.MeshStandardNodeMaterial),Verni=reflets(THREE.MeshPhysicalNodeMaterial);
+export const Standard=reflets(THREE.MeshStandardNodeMaterial),Verni=reflets(THREE.MeshPhysicalNodeMaterial);
 /* filtre de Sobel sur un relief qui se répète : pentes en x et en y, codées de 0 à 255 autour de 128 */
 function sobel(h,N,force,sortie,c){
   const m=N-1,q=force*N/512;
@@ -282,11 +282,14 @@ const CIEL={rt:null,gen:null};          // reflets : image du ciel, de l'horizon
 export function majReflets(scene){
   if(!jeu)return;CIEL.gen||=new THREE.PMREMGenerator(gameState.rendu);
   CIEL.rt=CIEL.gen.fromScene(scene,0,.1,2000,{size:jeu.nom==="high"?256:128,renderTarget:CIEL.rt});
-  for(const v of jeu.faites.values())if(v.envMap!==CIEL.rt.texture){v.envMap=CIEL.rt.texture;v.needsUpdate=true;}
+  for(const v of[...jeu.faites.values(),...AMIS])if(v.envMap!==CIEL.rt.texture){v.envMap=CIEL.rt.texture;v.needsUpdate=true;}
 }
+/* matières faites ailleurs (rame TFS) qui reçoivent aussi les reflets du ciel */
+export const AMIS=new Set();
+export function refleter(m){m.envMap=CIEL.rt?CIEL.rt.texture:null;m.needsUpdate=true;}
 export function disposeTextures(){
   if(!jeu)return;for(const v of jeu.faites.values())v.dispose();for(const t of Object.values(jeu.tex))t.dispose();
-  CIEL.rt?.dispose();CIEL.gen?.dispose();CIEL.rt=CIEL.gen=null;jeu=null;
+  CIEL.rt?.dispose();CIEL.gen?.dispose();CIEL.rt=CIEL.gen=null;jeu=null;AMIS.forEach(refleter);
 }
 /* la version réaliste d'une matière : mêmes couleurs, image et réglages (partagés, ils continuent de suivre l'heure) */
 function realiste(m){

@@ -1,5 +1,6 @@
 /* heure, météo, éclairage et Noël */
 import {gameState} from "./state.js";
+import {L1} from "./lignes.js";
 import {THREE,T,$,V} from "./outils.js";
 import {MONDE} from "./donnees.js";
 import {lire,lireCm,VOIE,CUT,dansTalus,SOUT,profS,surAxe,relief,tranchee,RES,BR,procheReseau,point,TR,dansTranchee,tang,arret,iH,iCN} from "./city-trace.js";
@@ -12,7 +13,7 @@ import {LOIRE} from "./city-decor.js";
 import {couronnes,PORTEE} from "./city-arbres.js";
 import {reculNez,TOUTES} from "./tram.js";
 import {VUES,dire} from "./tram-conduite.js";
-import {cab,poste,noir,montants} from "./tram-cabine.js";
+import {cab,poste,noir,montants,pluieVitre,enCabine,posteModele} from "./tram-cabine.js";
 import {cv} from "./ui.js";
 import {trafic} from "./traffic.js";
 
@@ -138,7 +139,7 @@ export const amb=(()=>{
   /* ---- lampadaires : le long de la voie, des quais et des rues proches ---- */
   const lampes=[],prises=new Map();
   const libre=(x,z,d,bas)=>!hauteurBati(x,z)&&!profEau(x,z)&&(bas||Math.abs(relief(x,z))<.2)&&!surLigne(x,z,d);
-  const couloirs=[TR.A,TR.B].map(lireCm),surCouloir=(x,z)=>couloirs.some(p=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<2.4)return true;}return false;});
+  const couloirs=TR?[TR.A,TR.B].map(lireCm):[],surCouloir=(x,z)=>couloirs.some(p=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<2.4)return true;}return false;});
   function lampe(x,z,h){if(surCouloir(x,z)||dansTalus(x,z,1.5))return;
     if(enRoute(x,z)){let ok=null;chercher:for(const r of[1,1.8,2.6,3.5,4.5,6])for(let a=0;a<12;a++){const u=x+Math.cos(a*Math.PI/6)*r,v=z+Math.sin(a*Math.PI/6)*r;if(!enRoute(u,v)&&!hauteurBati(u,v)&&!surLigne(u,v,2.6)){ok=[u,v];break chercher;}}
       if(!ok)return;[x,z]=ok;}const k=Math.floor(x/17)+","+Math.floor(z/17);if(prises.has(k))return;prises.set(k,1);lampes.push([x,z,h]);}
@@ -150,11 +151,11 @@ export const amb=(()=>{
         if(procheReseau(x,z,120)&&libre(x,z,3.2))lampe(x,z,6.2);}
       d-=l;}
   }
-  for(const[ch,cle]of[[BR.hA,0],[BR.tA,0]])for(let s=20;s<ch.L;s+=31){const pres2=arretsSur(ch,cle).some(a=>Math.abs(a.s-s)<30),q=ch.pt(s,pres2?6.6:5);if(libre(q.x,q.z,2.8,true))lampe(q.x,q.z,pres2?4.4:6.4);}
+  for(const[ch,cle]of[[BR.hA,0],[BR.tA,0]].filter(b=>b[0]))for(let s=20;s<ch.L;s+=31){const pres2=arretsSur(ch,cle).some(a=>Math.abs(a.s-s)<30),q=ch.pt(s,pres2?6.6:5);if(libre(q.x,q.z,2.8,true))lampe(q.x,q.z,pres2?4.4:6.4);}
   for(const[x,z,h]of LOIRE.lampes)lampe(x,z,h);
   for(let i=4;i<LOIRE.rue.length;i+=6){const a=LOIRE.rue[i-1],b=LOIRE.rue[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;lampe(b[0]-(b[1]-a[1])/l*4.3,b[1]+(b[0]-a[0])/l*4.3,6.2);}
   /* entre Manufacture et Gare Nord : deux rangées régulières le long du boulevard ; rien dans la trémie de la gare */
-  {const trajet=(a,b)=>{const t=[a];let fin=a;for(let n=0;n<40&&fin[0]<b;n++){let mieux=null;for(const[c,w,,code]of MONDE.rues){if(c!==0)continue;const p=lire(code);
+  if(L1){const trajet=(a,b)=>{const t=[a];let fin=a;for(let n=0;n<40&&fin[0]<b;n++){let mieux=null;for(const[c,w,,code]of MONDE.rues){if(c!==0)continue;const p=lire(code);
         for(const q of[p,p.slice().reverse()])if(Math.hypot(q[0][0]-fin[0],q[0][1]-fin[1])<1.5&&q[q.length-1][0]>fin[0]+1&&(!mieux||w>mieux.w))mieux={w,q};}
       if(!mieux)break;t.push(...mieux.q.slice(1));fin=t[t.length-1];}return t;};
     /* un lampadaire tous les 30 m le long d'une ligne, décalé de ec mètres du côté cote (-1 = nord, 1 = sud) */
@@ -270,7 +271,7 @@ export const amb=(()=>{
   gVitre.setAttribute("position",new THREE.Float32BufferAttribute([-1.04,-.36,-1.56, 1.04,-.36,-1.56, .84,.92,-1.0, -1.04,-.36,-1.56, .84,.92,-1.0, -.84,.92,-1.0],3));
   gVitre.setAttribute("uv",new THREE.Float32BufferAttribute([0,0, 1,0, .9,1, 0,0, .9,1, .1,1],2));
   const parebrise=new THREE.Mesh(gVitre,new THREE.MeshBasicMaterial({map:tVitre,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false}));
-  parebrise.renderOrder=5;poste.add(parebrise);parebrise.visible=false;
+  parebrise.renderOrder=5;pluieVitre.add(parebrise);parebrise.visible=false;
   let phase=0,compte=0,attente=0;
   /* grand essuie-glace : une longue lame presque aussi haute que la vitre, qui va d'un montant à l'autre */
   const zv=y=>-1.545+(y+.36)/1.28*.56;   // profondeur du pare-brise à la hauteur y
@@ -297,12 +298,12 @@ export const amb=(()=>{
     const avant=phase,pas=dt*(choix.m==="pluie"?3:1.9);
     if(actif)phase+=pas;
     else if(phase){const suite=phase+pas;phase=Math.floor(suite/6.28319)>Math.floor(phase/6.28319)?0:suite;}  // finit sa course puis se range
-    poserEssuie(balayage(phase));
-    parebrise.visible=actif&&cab.visible;if(!parebrise.visible)return;
+    const p=posteModele(),k=p?-.53:1;if(p)p.essuyer(balayage(phase)*k);else poserEssuie(balayage(phase));
+    parebrise.visible=actif&&enCabine;if(!parebrise.visible)return;
     attente+=dt*(choix.m==="pluie"?170:22);
     for(;attente>=1;attente--)goutte(Math.random()*512,Math.random()*320,choix.m==="pluie"?.9+Math.random()**3*2.6:.8+Math.random()*1.5);
     /* la lame nettoie toute la bande qu'elle vient de traverser */
-    const u0=Math.min(balayage(avant),balayage(phase)),u1=Math.max(balayage(avant),balayage(phase));
+    const u0=Math.min(balayage(avant)*k,balayage(phase)*k),u1=Math.max(balayage(avant)*k,balayage(phase)*k);
     const X=x=>256+x*245,Y=y=>(1-(y+.36)/1.28)*320;
     vx.globalCompositeOperation="destination-out";vx.fillStyle="#000";vx.beginPath();
     vx.moveTo(X(u0*XB-.04),Y(-.36));vx.lineTo(X(u1*XB+.04),Y(-.36));vx.lineTo(X(u1*XT+.04),Y(.89));vx.lineTo(X(u0*XT-.04),Y(.89));vx.closePath();vx.fill();
@@ -340,9 +341,9 @@ export const amb=(()=>{
     fil([m.x,6.8,m.z],[m.x,6.62,m.z]);
     for(const p of[a,b])if(!hauteurBati(p.x,p.z)&&!profEau(p.x,p.z)){fil([p.x,0,p.z],[p.x,7.5,p.z]);}
   }
-  const sDebut=gameState.sStop[arret("Duchesse")]-70,sFin=gameState.sStop[iCN]+60;
+  const sDebut=L1?gameState.sStop[arret("Duchesse")]-70:1e9,sFin=L1?gameState.sStop[iCN]+60:-1e9;   // le centre, décoré sans interruption
   for(let s=sDebut;s<sFin;s+=19)guirlande(s);
-  for(const ch of[BR.hA,BR.tA])for(const a of arretsSur(ch,0))if(RES.st[a.nom])for(const d of[-30,30])guirlande(a.s+d,ch);
+  for(const ch of[BR.hA,BR.tA].filter(c=>c))for(const a of arretsSur(ch,0))if(RES.st[a.nom])for(const d of[-30,30])guirlande(a.s+d,ch);
   gameState.sStop.forEach(s=>{if(s<sDebut||s>sFin)for(const d of[-30,30])guirlande(s+d);});
 
   /* flocons lumineux accrochés aux lampadaires au bord de la voie */
@@ -376,7 +377,7 @@ export const amb=(()=>{
       poseN(BOITE,paquets[i%4],x+Math.cos(a)*rr,c/2,z+Math.sin(a)*rr,yaw,g).scale.set(c,c,c);
       poseN(BOITE,toitB,x+Math.cos(a)*rr,c/2,z+Math.sin(a)*rr,yaw,g).scale.set(c*1.02,c*1.02,c*.16);}
   }
-  for(const[nom,H]of[["Commerce",13],["Duchesse",11],["Bouffay",10],["Gare Nord",11],["Babinière",9],["Jamet",9]]){
+  if(L1)for(const[nom,H]of[["Commerce",13],["Duchesse",11],["Bouffay",10],["Gare Nord",11],["Babinière",9],["Jamet",9]]){
     const e=placeLibre(gameState.sStop[arret(nom)]+14,3.6,[10,-12,13,-16,19,-22,26],110);if(e)sapin(e.p.x,e.p.z,H);
   }
   /* marché de Noël : chalets en bois près de Commerce et de Bouffay */
@@ -392,7 +393,7 @@ export const amb=(()=>{
     for(let k=0;k<=14;k++){const du=-1.7+k*.243;bulbe(p.x+ux*du+fx*1.47,2.27-.12*Math.sin(k/14*Math.PI*3)**2,p.z+uz*du+fz*1.47,GAMME[k%GAMME.length]);}
   }
   let nc=0;
-  for(const[nom,n]of[["Commerce",11],["Bouffay",7],["Duchesse",3]])for(let i=0;i<n;i++){
+  if(L1)for(const[nom,n]of[["Commerce",11],["Bouffay",7],["Duchesse",3]])for(let i=0;i<n;i++){
     const e=placeLibre(gameState.sStop[arret(nom)]-34,2.3,[13,-13,17,-17,22,-22],150);if(e)chalet(e,nc++);
   }
   for(const s of secteurs.values()){

@@ -1,15 +1,16 @@
 /* démarrage : moteur de rendu, chargement des modules dans l'ordre, profil graphique et boucle d'affichage */
-import {gameState} from "./state.js";
-
-(async()=>{
+(async()=>{   // tout s'importe ici : un fichier qui n'arrive pas est signalé à l'écran (voir la fin)
+const {gameState}=await import("./state.js"),{LIGNE_CHOISIE,cleLigne}=await import("./lignes.js");
 const {souffle,THREE,$}=await import("./outils.js");
+document.documentElement.style.setProperty("--vert",LIGNE_CHOISIE.couleur);
+document.title=$("chtitre").textContent="Conduite de la ligne "+LIGNE_CHOISIE.n;$("pastille").textContent=LIGNE_CHOISIE.n;$("aideterminus").textContent=LIGNE_CHOISIE.ouests.join(" ou ");
 await import("./donnees.js");
 const {marque}=await import("./city-trace.js");
 /* ---------- scène ---------- */
 /* coupures récentes de la carte graphique {n, t, partie} : le jeu se relance seul là où il en était, avec un affichage allégé */
 let coupure={n:0};try{const c=JSON.parse(sessionStorage.getItem("tram-coupure"));if(c&&Date.now()-c.t<6e5)coupure=c;}catch(e){}
-const reprise=coupure.partie,reduit=coupure.n>0;const noter=()=>{coupure.t=Date.now();sessionStorage.setItem("tram-coupure",JSON.stringify(coupure));};
-if(reprise){delete coupure.partie;noter();}   // une seule fois : recharger soi-même la page ne rejoue pas la reprise
+const reprise=coupure.partie&&coupure.partie.n===LIGNE_CHOISIE.n?coupure.partie:null,reduit=coupure.n>0;const noter=()=>{coupure.t=Date.now();sessionStorage.setItem("tram-coupure",JSON.stringify(coupure));};
+if(coupure.partie){delete coupure.partie;noter();}   // une seule fois : recharger soi-même la page ne rejoue pas la reprise
 const rendu=new THREE.WebGPURenderer({canvas:$("v"),antialias:true,alpha:false,forceWebGL:coupure.n>1});   // deuxième coupure : on passe à WebGL
 gameState.rendu=rendu;
 /* à fixer avant init() : sinon three.js crée la toile sans lissage des contours */
@@ -23,7 +24,9 @@ rendu.onDeviceLost=info=>{rendu._onDeviceLost(info);if(cartePerdue)return;carteP
   const b=document.createElement("button");b.textContent="Relancer le jeu";b.style.cssText="padding:12px 22px;border:0;border-radius:10px;background:#00935a;color:#fff;font:inherit;cursor:pointer";
   let garde=false;try{if(gameState.enService)coupure.partie=partie();}catch(e){}   // coupure pendant le chargement : rien à reprendre
   coupure.n++;try{noter();garde=true;}catch(e){}
-  const repartir=()=>{try{noter();}catch(e){}location.reload();};   // l'heure est celle de la relance : l'appareil a pu dormir longtemps
+  const repartir=()=>{try{noter();}catch(e){}
+    try{const u=new URL(location.href);u.searchParams.set("ligne",LIGNE_CHOISIE.n);history.replaceState(null,"",u);}catch(e){}   // la même ligne, même si une autre a été choisie dans un autre onglet
+    location.reload();};   // l'heure est celle de la relance : l'appareil a pu dormir longtemps
   b.onclick=repartir;v.appendChild(b);document.body.appendChild(v);
   if(!garde||coupure.n>3)return;                // trois relances de suite : on laisse la main
   v.firstChild.textContent="L'affichage a été interrompu par l'appareil. Le jeu reprend tout seul…";
@@ -43,7 +46,7 @@ const {ANISO,CALQUES,zones,detectGraphicsProfile,choisirMatieres}=await import("
 await import("./city.js");
 const {gens,TABLES}=await import("./city-stations.js");
 const {signaux,PORTEE,trierZones}=await import("./city-arbres.js");
-const {INFOS,TOUTES,FLOTTE,rameSuivante,animerRetros,placer}=await import("./tram.js");
+const {TOUTES,FLOTTE,rameSuivante,animerRetros,placer}=await import("./tram.js");
 const {E,partir,pas}=await import("./tram-conduite.js");
 const {cab,touches,chaufferCabine}=await import("./tram-cabine.js");
 const {cadrer,commandes,majVue,enPause,placerAvis,hud,taille}=await import("./ui.js");
@@ -51,9 +54,10 @@ const {son}=await import("./audio.js");
 await import("./tram-voyageurs.js");
 const {trafic}=await import("./traffic.js");
 const {amb}=await import("./city-ambiance.js");
-const {animerPortes,choisirRame,listeRames,changerCabine,Q,NORDS,OUESTS,choisirTrajet}=await import("./tram-service.js");
+const {animerPortes,choisirRame,listeRames,changerCabine,Q,choisirTrajet}=await import("./tram-service.js");
 const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
 await import("./accidents.js");
+const {choisirTFS}=await import("./tram-tfs.js");
 
 const TACTILE=matchMedia("(pointer:coarse)").matches;gameState.TACTILE=TACTILE;
 /* profil graphique : éco (batterie), standard ou ultra ; « auto » le choisit d'après la carte graphique */
@@ -68,9 +72,10 @@ function choisirProfil(){const p=profil();gameState.eco=p==="eco";plafond=p==="u
 choisirProfil();
 const mesure={attente:3000,parfait:0,echecs:[],fenetre:{n:0,bons:0,ms:0}};
 function demarrer(d){
-  listeRames();choisirRame(d&&INFOS[d.r]?d.r:gameState.rame.type);
-  {let t=d&&d.tr;if(!t)try{t=localStorage.getItem("tram-trajet");}catch(e){}choisirTrajet(t||NORDS[0]+"|"+OUESTS[0]+"|1");}
-  preparerMenu();if(!d||!d.s)ouvrirMenu(0);else gameState.enService=true;
+  listeRames();choisirRame(d&&FLOTTE.joueur[d.r]?d.r:gameState.rame.type);
+  {let t=d&&d.tr;if(!t)try{t=localStorage.getItem(cleLigne("tram-trajet"));}catch(e){}choisirTrajet(t||"");}
+  let page=0;try{page=+sessionStorage.getItem("tram-menu")||0;sessionStorage.removeItem("tram-menu");}catch(e){}   // on vient de changer de ligne
+  preparerMenu();if(!d||!d.s)ouvrirMenu(page);else gameState.enService=true;
   E.auto=true;partir(d&&d.k>=0&&d.k<gameState.dernier?d.k:0,d&&d.sens?d.sens:gameState.sens);
   if(d&&d.s){Object.assign(E,d.e,{fini:false,secours:0},d.e.deraille&&{deraille:false,v:0});commandes(E.auto);if(E.manoeuvre)gameState.entrerGare();}
   function dessinerImage(){rendu.render(scene,camera);}
@@ -96,7 +101,7 @@ const NIVEAUX=[{r:2,v:1,fps:60},{r:1.5,v:1,fps:60},{r:1.2,v:1,fps:60},{r:1,v:.8,
 const ECOS=[{r:1.25,v:1,fps:30},{r:1,v:.8,fps:30},{r:.85,v:.65,fps:30}];
 const qualite=()=>gameState.eco?ECOS[niveauEco]:NIVEAUX[gameState.niveau];
 let leger=false,decorPret=false,matVoulue=null;
-function matieres(nom){matVoulue=nom;if(decorPret)choisirMatieres(nom,[scene,...TOUTES.map(r=>r.groupe)],amb.miroir).then(()=>{mesure.attente=3000;});}
+function matieres(nom){matVoulue=nom;if(decorPret)choisirMatieres(nom,[scene,...TOUTES.map(r=>r.groupe)],amb.miroir).then(()=>choisirTFS(nom)).then(()=>{mesure.attente=3000;});}
 function appliquerQualite(){
   const q=qualite();PORTEE.q=q.v;rendu.setPixelRatio(Math.min(devicePixelRatio,q.r)*(gameState.eco&&devicePixelRatio<1.5?.75:1));taille();   // écran de densité 1 : les plafonds ne changent rien, l'éco réduit donc l'image
   /* en auto, les ombres sont la première chose retirée quand l'appareil peine vraiment */
@@ -148,7 +153,7 @@ $("graph").onclick=()=>{const l=Object.keys(CHOIX_GRAPH);choixGraph=l[(l.indexOf
   leger=false;choisirProfil();mesure.echecs=[];mesure.parfait=0;mesure.attente=2000;appliquerQualite();};
 appliquerQualite();
 await souffle(98,'Mise en service…');
-const partie=()=>({tr:gameState.nord+"|"+gameState.ouest+"|"+gameState.sens,r:gameState.rame.type,sens:gameState.sens,s:E.s,k:E.k,e:{...E}});
+const partie=()=>({n:LIGNE_CHOISIE.n,tr:gameState.nord+"|"+gameState.ouest+"|"+gameState.sens,r:gameState.rame.type,sens:gameState.sens,s:E.s,k:E.k,e:{...E}});
 window.claude?.hot?.snapshot(partie);
 /* 1 et 2 : une fois le décor posé, on ne recalcule plus ce qui ne bouge jamais, on saute les groupes cachés,
    et chaque lot d'objets répétés reçoit sa vraie sphère englobante pour être écarté quand il est hors champ */
