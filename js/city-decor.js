@@ -4,7 +4,7 @@ import {L1} from "./lignes.js";
 import {souffle,THREE,V} from "./outils.js";
 import {ROUTE,MONDE,LIEUX} from "./donnees.js";
 import {couvert,lire,lireCm,ASPHALTE,VOIE,talus,PERIPH,relief,RESEAU,procheReseau,point,tang,cap,arret,iH,iCN,ecartRetour} from "./city-trace.js";
-import {BOITE,trottoir,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire} from "./textures.js";
+import {BOITE,trottoir,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire,zones} from "./textures.js";
 import {yEau,eaux,profEau,surTremie,PASSAGES} from "./city-sol.js";
 import {surFerG,voies,surLigne,enRoute,distVoie} from "./city-voies.js";
 import {declarer,hauteurBati,panneau,poser} from "./city-batiments.js";
@@ -479,8 +479,8 @@ export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
     for(let k=0;k<12;k++){const u=81+hasard()*13,v=vc+s*(rb+hasard()*3.4);buisson(u,v,.4+hasard()*.5,[0x6a7a34,0xa08a4a,0x52753a][hasard()*3|0]);}}
 
   const feuillage=new THREE.MeshLambertMaterial({color:0xffffff}),peint=new THREE.MeshLambertMaterial({color:0xffffff}),boule=new THREE.IcosahedronGeometry(1,1);
-  inst(BOITE,troncs,feuillage);inst(boule,houppiers,feuillage);inst(new THREE.IcosahedronGeometry(1,0),buissons,feuillage);
-  inst(new THREE.CylinderGeometry(1,1,1,10),pieux,peint);
+  inst(BOITE,troncs,feuillage,700);inst(boule,houppiers,feuillage,700);inst(new THREE.IcosahedronGeometry(1,0),buissons,feuillage,520);
+  inst(new THREE.CylinderGeometry(1,1,1,10),pieux,peint,700);
   /* la rue, pour la circulation et l'éclairage */
   const rue=[];for(let u=98;u<=812;u+=6)rue.push(W(u,vR(u)));
   return{lampes,couronnes,rue,W,loc};
@@ -540,11 +540,14 @@ if(L1)(function(){
     troncon(a,f,H,.1);poutre([a[0],0,a[1]],[a[0],H-.3,a[1]],.7,0xb5b1a7);
   }
 })();
-export function inst(geo,liste,m){
+/* portee : range par cases de 200 m, chacune masquée au-delà de cette distance */
+export function inst(geo,liste,m,portee){
+  if(portee){const cases=new Map(),n=v=>Math.floor(v/200);for(const e of liste){const k=n(e.p.x)+","+n(e.p.z);(cases.get(k)||cases.set(k,[]).get(k)).push(e);}
+    for(const l of cases.values()){const o=inst(geo,l,m),{x,z}=l[0].p;if(o)zones.push({o,x:(n(x)+.5)*200,z:(n(z)+.5)*200,R:portee});}return;}
   if(geo.type==="IcosahedronGeometry")liste=liste.filter(e=>e.p.y>9||!ASPHALTE(e.p.x,e.p.z,Math.min(.9,e.w*.5))&&!surFerG(e.p.x,e.p.z,Math.min(2.4,e.w*.7)+.6));
   else liste=liste.filter(e=>!(e.w<.5&&e.h>1.2&&e.p.y<4&&surFerG(e.p.x,e.p.z,2)));
   if(!liste.length)return;
   const im=new THREE.InstancedMesh(geo,m,liste.length),o=new THREE.Object3D(),c=new THREE.Color();
   liste.forEach((e,i)=>{o.position.copy(e.p);o.rotation.set(0,e.r||0,0);o.scale.set(e.w,e.h,e.l);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.set(e.c))});
-  im.frustumCulled=false;gameState.scene.add(im);
+  im.frustumCulled=false;gameState.scene.add(im);return im;
 }

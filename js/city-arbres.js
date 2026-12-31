@@ -125,7 +125,7 @@ if(L1){ /* l'esplanade de Bouffay à Médiathèque : dallage chaud, pelouses, ma
       if((u/4.5|0)%2===0){arbre(m[0],m[1]);}else massif(m[0],m[1],COUL[(u/9|0)%COUL.length]);}
     for(const[x,z]of[[-462,1935],[-330,1846]]){poutre([x,0,z],[x,3.6,z],.14,0x4a5056);poser(panneau("P  GLORIETTE",4.4,1.1,"#1d4f9c","#ffffff"),x,4.1,z,yaw);}
   }
-  inst(new THREE.IcosahedronGeometry(1,0),fleurs,mb);inst(new THREE.IcosahedronGeometry(1,0),buis,mb);
+  inst(new THREE.IcosahedronGeometry(1,0),fleurs,mb,520);inst(new THREE.IcosahedronGeometry(1,0),buis,mb,520);
 }
 
   { // bois : houppiers serrés, géométrie légère
