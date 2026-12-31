@@ -6,8 +6,35 @@ import {V} from "./outils.js";
 /* ---------- données réelles (© contributeurs OpenStreetMap) ---------- */
 const decode=(a,k)=>{const o=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([x/k,y/k]);}return o;};
 export const lire=a=>decode(a,10),lireCm=a=>decode(a,100);   // contours en décimètres, voies en centimètres
+/* le cours John Kennedy, de la sortie du tunnel de Gare Nord au giratoire Carnot : absent des données générées, qui finissaient par un demi-tour (© contributeurs OpenStreetMap) */
+{const coder=p=>{let x=0,y=0;return p.flatMap(q=>{const u=Math.round(q[0]*10),v=Math.round(q[1]*10),d=[u-x,v-y];x=u;y=v;return d;});};
+  const AXE=[[800,1178.8],[795.2,1182],[763.5,1201],[751.1,1207.6],[725.9,1222.7],[711.6,1231],[705.6,1235.1],[702.4,1238.1],[700,1241.7],[698.4,1245.8],[697.3,1249.1],[696.6,1253.1],[696.6,1257]];
+  /* l'axe décalé de o mètres : + à droite en allant vers le giratoire */
+  const bord=o=>AXE.map((p,i)=>{const a=AXE[Math.max(0,i-1)],b=AXE[Math.min(AXE.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);return[p[0]-dz/L*o,p[1]+dx/L*o];});
+  const F=ROUTE.files,i=n=>ROUTE[n].findIndex(r=>{const c=n==="axes"?r[2]:r,p=lire(c);return p.some(q=>Math.hypot(q[0]-800.2,q[1]-1179.3)<4)&&!p.some(q=>q[1]>1185);});
+  const axe=ROUTE.axes[i("axes")][2];axe.push(...coder([lire(axe).pop(),...AXE.slice(1),[698.5,1264.7]]).slice(2));
+  ROUTE.sol=ROUTE.sol.filter(an=>!lire(an[0]).every(q=>q[0]>796&&q[0]<801&&q[1]>1174&&q[1]<1183));
+  ROUTE.sol.push([coder([...bord(3.5),[691.9,1260.5],[690.6,1264.7],[694,1263.1],[699.2,1261.4],[706.4,1261.3],[702.6,1259.9],[700.7,1258.4],...bord(-3.5).reverse()])]);
+  ROUTE.trot.push([coder([...bord(3.5),[691.9,1260.5],[690.6,1264.7],[689.4,1263.4],[690.3,1259.8],...bord(5.2).reverse()])],
+    [coder([...bord(-3.5),[700.7,1258.4],[702.6,1259.9],[706.4,1261.1],[706.6,1259.4],[703.6,1258.4],[702.2,1257.6],...bord(-5.2).reverse()])]);
+  ROUTE.rives.splice(i("rives"),1,coder([[847.7,1150.2],[825.6,1160.2],...bord(3.1),[692.3,1260.4],[690.9,1265]]),coder([[828.7,1165.7],[804.2,1180.2],...bord(-3.1).slice(1),[700.3,1258.6],[702.4,1260.2],[706.3,1261.5]]));
+  /* l'anneau de rive du giratoire s'ouvre au débouché du cours */
+  const k=ROUTE.rives.findIndex(r=>lire(r).some(q=>q[0]===699.3&&q[1]===1261.4)),r=lire(ROUTE.rives[k]),n=x=>r.findIndex(q=>q[0]===x&&q[1]<1266&&q[1]>1261);
+  ROUTE.rives[k]=coder([...r.slice(n(690.9)),...r.slice(1,n(706.3)+1)]);
+  /* le trottoir de l'anneau aussi : deux morceaux, de part et d'autre */
+  {const k=ROUTE.trot.findIndex(a=>lire(a[0]).some(q=>q[0]===699&&q[1]===1259.2)),t=lire(ROUTE.trot[k][0]),n=x=>t.findIndex(q=>q[0]===x);
+    ROUTE.trot.splice(k,1,[coder([...t.slice(0,n(706.6)+1),...t.slice(n(706.4))])],[coder(t.slice(n(689.4),n(690.6)+1))]);}
+  let reste=2;const t=lire(ROUTE.tirets);
+  for(let j=1;j<AXE.length;j++){const a=AXE[j-1],b=AXE[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=d=>[a[0]+(b[0]-a[0])*d/L,a[1]+(b[1]-a[1])*d/L];for(;reste<L;reste+=7)t.push(m(reste),m(Math.min(L,reste+3)));reste-=L;}
+  ROUTE.tirets=coder(t);
+  /* les files 397 (vers le giratoire) et 398 (vers le tunnel), puis leurs raccords à l'anneau */
+  F[397][0]=coder([...lire(F[397][0]),...bord(1.6).slice(1)]);F[398][0]=coder([...bord(-1.6).slice(1).reverse(),...lire(F[398][0])]);
+  F[1349]=[coder([[695,1257],[694.7,1260.5],[693.8,1264],[692.4,1267.2],[690.4,1269.7]]),[737,738],1];
+  F[414][1].push(F.length);F.push([coder([[702.4,1264.3],[700.8,1263.6],[699.4,1262],[698.5,1259.8],[698.2,1257]]),[398],1]);
+}
 const ASPH=new Map();
-for(const an of ROUTE.sol){const r=an.map(a=>decode(a,10)),x=r[0].map(p=>p[0]),z=r[0].map(p=>p[1]),k=Math.floor((Math.min(...x)+Math.max(...x))/400)+","+Math.floor((Math.min(...z)+Math.max(...z))/400);(ASPH.get(k)||ASPH.set(k,[]).get(k)).push(r);}
+for(const an of ROUTE.sol){const r=an.map(a=>decode(a,10)),x=r[0].map(p=>p[0]),z=r[0].map(p=>p[1]);
+  for(let i=Math.floor(Math.min(...x)/200);i<=Math.floor(Math.max(...x)/200);i++)for(let j=Math.floor(Math.min(...z)/200);j<=Math.floor(Math.max(...z)/200);j++){const k=i+","+j;(ASPH.get(k)||ASPH.set(k,[]).get(k)).push(r);}}
 export function dansAsphalte(x,z){const l=ASPH.get(Math.floor(x/200)+","+Math.floor(z/200));if(!l)return false;
   return l.some(an=>{const k=an.cad||(an.cad=gameState.cadreDe(an.flat()));if(x<k[0]||x>k[1]||z<k[2]||z>k[3])return false;let c=false;for(const r of an)for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;});}
 function auDessusDuVide(x,z){if(!(x>-5320&&x<-4990&&z>590&&z<1290))return false;const d=(p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};return x>-5320&&x<-4990&&z>590&&z<1290&&d(FRACHON.trou)&&!d(FRACHON.pont[0]);}

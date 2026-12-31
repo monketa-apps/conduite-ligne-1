@@ -200,7 +200,7 @@ for(const f of PERIPH.files){
   const pt=(s,o,y)=>{const sur=u=>{let i=1;while(i<T.p.length-1&&T.cum[i]<u)i++;const a=T.p[i-1],b=T.p[i],t=(u-T.cum[i-1])/(T.cum[i]-T.cum[i-1]);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];};
     const a=sur(Math.max(0,s-2)),b=sur(Math.min(total,s+2)),c=sur(s),dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);return[c[0]-dz/L*o,y,c[1]+dx/L*o];};
   const bande2=(s0,s1,o1,o2,y0,y1,col)=>quad("plat",pt(s0,o1,y0),pt(s0,o2,y0),pt(s1,o2,y1),pt(s1,o1,y1),col);
-  const bornes=[0,T.a-T.R,T.a,T.b,T.b+T.R,total];
+  const tubes=[],bornes=[0,T.a-T.R,T.a,T.b,T.b+T.R,total];
   for(let k=1;k<bornes.length;k++){const n=Math.max(1,Math.ceil((bornes[k]-bornes[k-1])/3));
     for(let i=0;i<n;i++){
       const s0=bornes[k-1]+(bornes[k]-bornes[k-1])*i/n,s1=bornes[k-1]+(bornes[k]-bornes[k-1])*(i+1)/n,h0=profS(s0),h1=profS(s1),y0=-.03-h0,y1=-.03-h1,dedans=(s0+s1)/2>T.a&&(s0+s1)/2<T.b,creuse=h0>.03||h1>.03;
@@ -216,8 +216,11 @@ for(const f of PERIPH.files){
           if(Math.max(h0,h1)>.6){const m=c*(T.hw+.15);poutre(pt(s0,m,1.15),pt(s1,m,1.15),.08,0x3f6b4a);poutre(pt(s0,m,.45),pt(s0,m,1.15),.07,0x3f6b4a);}}
       }
       if(dedans)quad("plat",pt(s0,-T.hw,-.8),pt(s0,T.hw,-.8),pt(s1,T.hw,-.8),pt(s1,-T.hw,-.8),0x2f302c);
+      if(dedans&&i%3===1)for(const o of[-2,2])tubes.push(pt(s0,o-.12,-.86),pt(s0,o+.12,-.86),pt(s1,o+.12,-.86),pt(s0,o-.12,-.86),pt(s1,o+.12,-.86),pt(s1,o-.12,-.86));
     }
   }
+  /* les tubes lumineux au plafond du tunnel, allumés jour et nuit */
+  gameState.scene.add(new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position",new THREE.Float32BufferAttribute(tubes.flat(),3)),new THREE.MeshBasicMaterial({color:0xfff0cf,side:THREE.DoubleSide})));
   const hw=T.hw+.3;
   for(const[s,sens]of[[T.a,-1],[T.b,1]]){
     quad("plat",pt(s,-hw,-.8),pt(s,hw,-.8),pt(s,hw,.55),pt(s,-hw,.55),0xb7b3a9);

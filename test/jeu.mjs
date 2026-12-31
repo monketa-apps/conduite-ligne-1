@@ -64,6 +64,19 @@ const essais={
       return mal;});
     assert.deepEqual(r,[],"arrêts sans quai le long de la rame");
   },
+  async "la route du tunnel de Gare Nord va jusqu'au giratoire Carnot"(){
+    const p=await ouvrir(),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{ROUTE:{files}}=await mod("donnees"),{lire,ASPHALTE,profTunnel}=await mod("city-trace"),F=files.map(([c,suites,genre])=>({p:lire(c),suites,genre})),mal=[];
+      const tunnel=F.map((f,i)=>i).filter(i=>F[i].p.some((a,k)=>k&&[.2,.5,.8].some(t=>{const b=F[i].p[k-1];return profTunnel(b[0]+(a[0]-b[0])*t,b[1]+(a[1]-b[1])*t)>5;})&&Math.abs(a[0]-F[i].p[k-1][0])>Math.abs(a[1]-F[i].p[k-1][1])));
+      const anneau=q=>Math.hypot(q[0]-702.5,q[1]-1280.4)<17;
+      if(tunnel.length!==2)mal.push("files du tunnel : "+tunnel);
+      for(const i of tunnel){const apres=F[i].suites.map(j=>F[j]),avant=F.filter(f=>f.suites.includes(i)),bouts=apres.map(f=>f.p.at(-1)).concat(avant.map(f=>f.p[0]));
+        if(!bouts.some(anneau))mal.push(i+" n'atteint pas le giratoire");if(apres.concat(avant).some(f=>f.genre===2))mal.push(i+" finit en demi-tour");
+        for(const f of apres)if(Math.hypot(f.p[0][0]-F[i].p.at(-1)[0],f.p[0][1]-F[i].p.at(-1)[1])>.3)mal.push(i+" coupée");
+        for(const q of F[i].p)if(q[0]<795&&!ASPHALTE(...q))mal.push("sans chaussée en "+q);}
+      return mal;});
+    assert.deepEqual(r,[]);
+  },
   async "rames sous 25 000 triangles"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const m=document.querySelector("script[type=importmap]"),v=JSON.parse(m.textContent).imports["./js/tram.js"];const{TOUTES}=await import(new URL(v,location));
       return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
