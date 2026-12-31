@@ -57,7 +57,8 @@ const {amb}=await import("./city-ambiance.js");
 const {animerPortes,choisirRame,listeRames,changerCabine,Q,choisirTrajet}=await import("./tram-service.js");
 const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
 await import("./accidents.js");
-const {choisirTFS}=await import("./tram-tfs.js"),{choisirCitadis}=await import("./tram-citadis.js");
+const {choisirTFS}=await import("./tram-tfs.js"),{choisirCitadis}=await import("./tram-citadis.js"),{choisirVoitures,majVoitures,preparerVoitures}=await import("./voitures.js");
+await preparerVoitures();
 
 const TACTILE=matchMedia("(pointer:coarse)").matches;gameState.TACTILE=TACTILE;
 /* profil graphique : éco (batterie), standard ou ultra ; « auto » le choisit d'après la carte graphique */
@@ -78,7 +79,7 @@ function demarrer(d){
   preparerMenu();if(!d||!d.s)ouvrirMenu(page);else gameState.enService=true;
   E.auto=true;partir(d&&d.k>=0&&d.k<gameState.dernier?d.k:0,d&&d.sens?d.sens:gameState.sens);
   if(d&&d.s){Object.assign(E,d.e,{fini:false,secours:0},d.e.deraille&&{deraille:false,v:0});commandes(E.auto);if(E.manoeuvre)gameState.entrerGare();}
-  function dessinerImage(){rendu.render(scene,camera);}
+  function dessinerImage(){majVoitures(PORTEE.v*PORTEE.q);rendu.render(scene,camera);}
   let prec=performance.now();
   (function boucle(now){
     if(now-prec<1000/(enPause()?20:qualite().fps)-3){requestAnimationFrame(boucle);return;}if(cartePerdue){son.maj(true);return;}if(now>prec)mesurer(now-prec);gameState.instant=now;
@@ -101,7 +102,7 @@ const NIVEAUX=[{r:2,v:1,fps:60},{r:1.5,v:1,fps:60},{r:1.2,v:1,fps:60},{r:1,v:.8,
 const ECOS=[{r:1.25,v:1,fps:30},{r:1,v:.8,fps:30},{r:.85,v:.65,fps:30}];
 const qualite=()=>gameState.eco?ECOS[niveauEco]:NIVEAUX[gameState.niveau];
 let leger=false,decorPret=false,matVoulue=null;
-function matieres(nom){matVoulue=nom;if(decorPret)choisirMatieres(nom,[scene,...TOUTES.map(r=>r.groupe)],amb.miroir).then(()=>nom===matVoulue&&choisirCitadis(nom)).then(()=>nom===matVoulue&&choisirTFS(nom)).then(()=>{mesure.attente=3000;});}   // un choix dépassé par un autre s'arrête là
+function matieres(nom){matVoulue=nom;if(decorPret)choisirMatieres(nom,[scene,...TOUTES.map(r=>r.groupe)],amb.miroir).then(()=>nom===matVoulue&&choisirVoitures(nom)).then(()=>nom===matVoulue&&choisirCitadis(nom)).then(()=>nom===matVoulue&&choisirTFS(nom)).then(()=>{mesure.attente=3000;});}   // un choix dépassé par un autre s'arrête là
 gameState.surRame=()=>{if(decorPret&&matVoulue)choisirCitadis(matVoulue);};
 function appliquerQualite(){
   const q=qualite();PORTEE.q=q.v;rendu.setPixelRatio(Math.min(devicePixelRatio,q.r)*(gameState.eco&&devicePixelRatio<1.5?.75:1));taille();   // écran de densité 1 : les plafonds ne changent rien, l'éco réduit donc l'image
@@ -180,7 +181,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(d=>demarrer(d||reprise)):demar
 /* vitres et objets transparents double face dessinés en une passe, comme en r128 */
 scene.traverse(o=>{for(const m of[].concat(o.material||[]))if(m.transparent&&m.side===THREE.DoubleSide)m.forceSinglePass=true;});
 /* la caméra et les secteurs sont en place avant la compilation : elle prépare ce que montre la première image */
-cadrer();trierZones(camera.position.y);
+cadrer();trierZones(camera.position.y);majVoitures(1);
 try{await rendu.compileAsync(scene,camera);}catch(e){console.warn(e);}
 document.getElementById("chargement").remove();
 /* la cabine et ses rétroviseurs sont préparés pendant que le menu est affiché, par petits morceaux */

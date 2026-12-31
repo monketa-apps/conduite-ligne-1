@@ -10,6 +10,7 @@ import {majVue} from "./ui.js";
 import {son} from "./audio.js";
 import {ouvrirMenu} from "./ui-menu.js";
 import {dehors} from "./traffic.js";
+import {suivre as habiller} from "./voitures.js";
 
 export const DUREE_SECOURS=120;   // immobilisation après un choc avec une personne (s)
 const borne=(v,m=0,M=1)=>Math.max(m,Math.min(M,v)),doux=u=>1-(1-borne(u))**3,hasard=(a,b)=>a+Math.random()*(b-a);
@@ -92,18 +93,12 @@ function projeter(){
 /* ---------- les pompiers ---------- */
 let S=null,convoi=null;
 function creerConvoi(){
-  const camion=new THREE.Group(),rouge=0xc4161c,BLEU=new THREE.MeshBasicMaterial({color:0x2f7dff}),PHARE=new THREE.MeshBasicMaterial({color:0xfff6d8}),bleus=[];
-  boite(camion,2.3,.3,7,0,.6,0,0x22262a);boite(camion,2.35,1.9,1.9,0,1.7,-2.5,rouge);boite(camion,2.35,2.1,4.7,0,1.8,1.1,rouge);
-  boite(camion,2.1,.8,.06,0,2.05,-3.46,0x14222c);for(const c of[-1,1]){boite(camion,.05,.7,1.1,c*1.18,2.1,-2.6,0x14222c);boite(camion,.05,.35,6.7,c*1.19,1.05,0,0xf2e63a);
-    for(const z of[-.2,1.1,2.4])boite(camion,.05,1,1.1,c*1.19,2.05,z,0xaab2b8);
-    for(const z of[-2.3,1.9]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,16),new THREE.MeshLambertMaterial({color:0x141516}));r.rotation.z=Math.PI/2;r.position.set(c*1.03,.48,z);camion.add(r);}
-    boite(camion,.4,.2,.06,c*.8,.95,-3.46,PHARE);bleus.push(boite(camion,.45,.22,.35,c*.75,2.78,-2.5,BLEU));boite(camion,.08,.08,4.6,c*.3,3.05,1.1,0xc9ced2);}
-  for(let i=0;i<8;i++)boite(camion,.6,.06,.08,0,3.05,-1+i*.6,0xc9ced2);
+  const camion=new THREE.Group();habiller(camion,0,"pompiers");
   const hommes=Array.from({length:4},()=>{const g=new THREE.Group();
     boite(g,.3,.7,.24,0,.35,0,0x1b2233);boite(g,.46,.7,.3,0,1.05,0,0x1b2233);boite(g,.48,.08,.32,0,.9,0,0xf2e63a);boite(g,.48,.08,.32,0,1.2,0,0xf2e63a);
     boite(g,.25,.26,.25,0,1.53,0,0xd8a98a);boite(g,.36,.16,.4,0,1.72,0,0xd9dde0);return g;});
   const brancard=new THREE.Group();boite(brancard,.6,.08,2,0,.85,0,0xff7a1a);boite(brancard,.5,.2,1.7,0,1,.1,0xf4f4f4);
-  convoi={camion,hommes,brancard,bleus,tous:[camion,...hommes,brancard]};
+  convoi={camion,hommes,brancard,tous:[camion,...hommes,brancard]};
   for(const g of convoi.tous){g.visible=false;gameState.scene.add(g);gameState.lotir(g,[g]);}
 }
 /* s : abscisse de la personne à secourir ; cacher : appelé quand elle est sur le brancard */
@@ -115,12 +110,11 @@ function secourir(s,cacher){
 }
 /* le camion arrive et repart par notre voie, la seule place toujours libre devant la rame */
 function intervenir(dt){
-  const e=DUREE_SECOURS-E.secours,{camion,hommes,brancard,bleus}=convoi,c=S.c;S.t+=dt;
+  const e=DUREE_SECOURS-E.secours,{camion,hommes,brancard}=convoi,c=S.c;S.t+=dt;
   if(E.secours<=0){if(!S.charge)S.cacher();for(const g of convoi.tous)g.visible=false;S=null;dire("PCC : intervention terminée, vous pouvez repartir.",6);return;}
   if(e>6&&!S.sirene){S.sirene=true;son.sirene();}
   const loin=e<16?1-doux((e-8)/8):e>108?((e-108)/12)**2:0,sc=E.s+8.5+75*loin;
   camion.visible=e>8;camion.position.copy(point(sc));camion.rotation.y=cap(tang(sc))+Math.PI;
-  bleus.forEach((b,i)=>{b.visible=(S.t*3+i*.5)%1<.5;});
   const depart=E.s+5.5,retour=e>85;
   if(retour&&!S.charge){S.charge=true;S.cacher();}
   hommes.forEach((g,i)=>{

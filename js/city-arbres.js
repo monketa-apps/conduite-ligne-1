@@ -10,6 +10,7 @@ import {surFerG,surLigne,distVoie} from "./city-voies.js";
 import {hauteurBati,panneau,poser} from "./city-batiments.js";
 import {surQuai,gens,decors} from "./city-stations.js";
 import {LOIRE,inst} from "./city-decor.js";
+import {garerVoiture} from "./voitures.js";
 
 /* ---------- alignements d'arbres taillés, boulevard de Stalingrad ---------- */
 export const haies=[];
@@ -105,18 +106,17 @@ if(L1){ /* l'esplanade de Bouffay à Médiathèque : dallage chaud, pelouses, ma
     for(let a=0;a<6.28;a+=.5){const x=cx+Math.cos(a)*4,z=cz+Math.sin(a)*4;if(libre(x,z,1))massif(x,z,0xd6453f);}
     if(libre(cx,cz,1.5))arbre(cx,cz);}
   /* parking Gloriette : bitume, places tracées, voitures, arbres en rang et panneau P */
-  {const teintes=[0xb7babd,0xf1f1ee,0x2a2d31,0x8f2b26,0x27496f,0x6d7176,0xd8d8d4,0x3c5a46],ux=.83,uz=-.558;
+  {const ux=.83,uz=-.558;
     surfacePlane("aire",[GLO],-.021,0x565a5f);
     for(let i=0;i<GLO.length;i++)trait([GLO[i],GLO[(i+1)%GLO.length]],.5,.02,0xd9d5c8,"aire");
     const W_=(u,v)=>[-483+ux*u-uz*v,1942+uz*u+ux*v],yaw=Math.atan2(-uz,ux);
-    for(const v of[-1,4,8,13,18,23,28,33].filter((_,i)=>true)){
+    for(const v of[-1,3.65,8.3,13,18,23,28,33]){
       const rangArbre=v===13||v===28;
       for(let u=2;u<215;u+=rangArbre?9:2.8){const[x,z]=W_(u,v);
         if(![[0,0],[2.2,0],[-2.2,0],[0,2.4],[0,-2.4]].every(([a,b])=>dans(GLO,x+a,z+b))||ASPHALTE(x,z,2.5)||distVoie(x,z)<5)continue;
         if(rangArbre){quad("parc",[x-1.4,-.012,z-1.4],[x-1.4,-.012,z+1.4],[x+1.4,-.012,z+1.4],[x+1.4,-.012,z-1.4],0x74a547);arbre(x,z);continue;}
         trait([[x-ux*1.4+uz*2.3,z-uz*1.4-ux*2.3],[x-ux*1.4-uz*2.3,z-uz*1.4+ux*2.3]],.12,-.008,0xe8e8e2,"aire");
-        if(h()<.3)continue;const c=teintes[h()*teintes.length|0];
-        bloc3("plat",x,.62,z,1.7,.62,3.9,yaw,c);bloc3("plat",x,1.15,z,1.55,.46,2,yaw,0x1f2a33);bloc3("plat",x,1.42,z,1.5,.08,1.8,yaw,c);}
+        if(h()<.3)continue;const k=h()*8|0;garerVoiture(x,0,z,yaw+(k&1)*Math.PI,k);}
     }
     /* une bande plantée borde le parking côté Loire */
     for(let u=0;u<170;u+=4.5){const f=k=>[-456+141*k,1961-103*k],k=u/174.6,k2=(u+4.5)/174.6,p=f(k),q=f(k2),N=(c,d)=>[c[0]+.59*d,c[1]+.81*d];

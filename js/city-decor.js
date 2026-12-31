@@ -9,6 +9,7 @@ import {yEau,eaux,profEau,surTremie,PASSAGES} from "./city-sol.js";
 import {surFerG,voies,surLigne,enRoute,distVoie} from "./city-voies.js";
 import {declarer,hauteurBati,panneau,poser} from "./city-batiments.js";
 import {surQuai,decors} from "./city-stations.js";
+import {garerVoiture} from "./voitures.js";
 
 /* ---------- haies taillées, parkings, terrains de sport et stade de la Beaujoire ---------- */
 { /* haies */
@@ -83,7 +84,6 @@ import {surQuai,decors} from "./city-stations.js";
   }
 }
 { /* parkings : bitume, places marquées et voitures en rang */
-  const teintes=[0xb7babd,0xf1f1ee,0x2a2d31,0x8f2b26,0x27496f,0x6d7176,0xd8d8d4,0x3c5a46];
   let g=4021;const h=()=>(g=(g*48271)%2147483647)/2147483647;let total=0;
   for(const codes of MONDE.parkings){
     const rings=codes.map(lire),r=rings[0];surfacePlane("aire",rings,-.026,0x55585c);
@@ -97,9 +97,7 @@ import {surQuai,decors} from "./city-stations.js";
         if(![[0,0],[2,0],[-2,0],[0,2],[0,-2]].every(([a,b])=>dedans(x+a,z+b))||procheReseau(x,z,4)||hauteurBati(x,z))continue;
         trait([[x-ux*1.3+uz*2.3,z-uz*1.3-ux*2.3],[x-ux*1.3-uz*2.3,z-uz*1.3+ux*2.3]],.1,-.02,0xd9d9d4,"aire");
         if(h()>.55||total>2600)continue;total++;
-        const yaw=Math.atan2(-uz,ux),c=teintes[h()*teintes.length|0];
-        bloc3("plat",x,.62,z,1.7,.62,3.9,yaw,c);bloc3("plat",x,1.15,z,1.55,.46,2,yaw,0x1f2a33);bloc3("plat",x,1.42,z,1.5,.08,1.8,yaw,c);
-        for(const d of[-1.25,1.25])bloc3("plat",x-uz*d,.3,z+ux*d,1.8,.52,.6,yaw,0x141516);
+        const k=h()*8|0;garerVoiture(x,-.02,z,Math.atan2(-uz,ux)+(k&1)*Math.PI,k);   // une sur deux garée en marche arrière
       }
     }
   }
@@ -273,16 +271,7 @@ export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
   const buissons=[],buisson=(u,v,r,c)=>{const q=W(u,v);if(distVoie(q[0],q[1])<r+1.25){hasard();return;}buissons.push({p:V(q[0],r*.55,q[1]),w:r,h:r*.75,l:r,r:hasard()*6,c});};
 
   /* ---- voitures et car garés ---- */
-  const caisses=[],vitres=[],toits=[],roues=[];
-  const teintes=[0xf2f2ef,0xe4e4e2,0x6d7278,0x222428,0x9aa1a7,0xc0392b,0x2b5fa8,0xf4f4f2,0x3a4048,0x3f7d5a];
-  function auto(u,v,cap,col,fourgon){   // cap : 0 le long du quai, PI/2 perpendiculaire
-    const q=W(u,v),yaw=YU+cap,co=Math.cos(yaw),si=Math.sin(yaw);
-    const at=(dx,y,dz,w,h,l,c)=>({p:V(q[0]+dx*co+dz*si,y,q[1]-dx*si+dz*co),w,h,l,r:yaw,c});
-    caisses.push(at(0,.68,0,1.78,.62,fourgon?4.7:4.1,col));
-    vitres.push(at(0,1.23,fourgon?1.15:-.25,1.6,.5,fourgon?1.3:2.1,0x1b2a35));
-    toits.push(at(0,fourgon?1.45:1.52,fourgon?-.55:-.3,fourgon?1.8:1.62,fourgon?1:.1,fourgon?3.2:1.6,col));
-    for(const x of[-.82,.82])for(const z of[-1.35,1.35])roues.push(at(x,.31,z,.24,.62,.62,0x141516));
-  }
+  const auto=(u,v,cap,k,fourgon)=>{const q=W(u,v);garerVoiture(q[0],0,q[1],YU+cap,k,fourgon?"camionnette":undefined);};   // cap : 0 le long du quai, PI/2 perpendiculaire
   const surRue=(u,v,d=3.4)=>{const q=W(u,v);return MONDE.rues.some(r=>{if(r[0]!==0)return false;const p=r.pts||(r.pts=lire(r[3]));
     for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(q[0]-a[0]-dx*t,q[1]-a[1]-dz*t)<d)return true;}return false;});};
   const libre=(u,v,d)=>{const q=W(u,v);return!hauteurBati(q[0],q[1])&&!profEau(q[0],q[1])&&!surRue(u,v,d);};
@@ -297,7 +286,7 @@ export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
       bloc(u,v-.55,.4,.14,.8,.14,0x2a2e31);
       if(Math.abs(u-340)>4)barre([u,v+.5,.012],[u+1.7,v+5,.012],.11,0xd4d4cc);}
   }
-  for(let u=193;u<503;u+=3.1){if(Math.abs(u-340)<6||hasard()<.28)continue;auto(u,vR(u)+R+3.4,.36,teintes[hasard()*10|0],hasard()<.12);}
+  for(let u=193;u<503;u+=3.1){if(Math.abs(u-340)<6||hasard()<.28)continue;auto(u,vR(u)+R+3.4,.36,hasard()*10|0,hasard()<.12);}
   for(const[a,b]of[[196,232],[252,300],[368,422],[466,500],[550,562]])
     for(let u=a;u<=b;u+=4.6){const v=vP(u)-1.2;arbre(u,v+(hasard()-.5),2.3+hasard()*.9,2.2);buisson(u+2.3,v,1.1,0x52753a);}
 
@@ -305,17 +294,14 @@ export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
   const dalle=(u0,u1,v0,v1,col,y=-.012)=>nappe(u0,u1,typeof v0==="function"?v0:()=>v0,typeof v1==="function"?v1:()=>v1,y,col,"route");
   dalle(-24,100,u=>Math.max(38,rails(u)[1]+9),u=>(bord(u)??120)-12.5,0x5d6065,-.031);
   for(const[dv,u0,u1]of[[16.5,-22,70],[23,-22,74],[35,-18,56],[41.5,-14,40]])
-    for(let u=u0;u<u1;u+=2.75){const v=(bord(u)??120)-dv;if(v<36||!libre(u,v,3.6))continue;
-      rect(u-1.45,u-1.29,v-2.5,v+2.5,-.018,0xe8e8e2);rect(u-1.37,u+1.37,v-2.56,v-2.42,-.018,0xe8e8e2);if(hasard()<.74&&(Math.abs(u-48)>10.5||Math.abs(v-((bord(48)??95)-29))>6.5))auto(u,v,Math.PI/2+(hasard()-.5)*.05,teintes[hasard()*10|0],hasard()<.08);}
-  {const u=48,v=(bord(48)??95)-29,a=-.35,q=W(u,v),yaw=YU+a,co=Math.cos(yaw),si=Math.sin(yaw);   // le car de tourisme
-    const b=(dz,y,w,h,l,c,dx=0)=>bloc3("plat",q[0]+dx*co+dz*si,y,q[1]-dx*si+dz*co,w,h,l,yaw,c);
-    b(0,1.05,2.55,1.2,12,0xb53a2a);b(0,2.2,2.5,1.1,11.6,0x1d2b36);b(0,2.95,2.55,.42,12,0xc4432c);b(-3,3.25,1.8,.18,2.4,0xd8d8d2);b(0,1.5,2.58,.22,12.02,0xe9a92a);
-    for(const z of[-4.2,3.3,4.6])for(const x of[-1.22,1.22])b(z,.5,.3,1,1,0x141516,x);}
+    for(let u=u0;u<u1;u+=2.75){const v=(bord(u)??120)-dv;if(v<36||!libre(u,v,3.6)||dv===35&&u>41)continue;   // le bout de cette rangée est la place du car
+      rect(u-1.45,u-1.29,v-2.5,v+2.5,-.018,0xe8e8e2);rect(u-1.37,u+1.37,v-2.56,v-2.42,-.018,0xe8e8e2);if(hasard()<.74)auto(u,v,Math.PI/2+(hasard()-.5)*.05,hasard()*10|0,hasard()<.08);}
+  {const v=u=>(bord(u)??120)-35.3,m=48.9,a=Math.atan2(v(56)-v(42),14),co=Math.cos(a),si=Math.sin(a),q=W(m,(v(42)+v(56))/2);   // le car de tourisme : une longue place au bout de la rangée, peinte au sol comme les autres
+    const R=(x0,x1,y0,y1)=>quad("lit",...[[x0,y0],[x0,y1],[x1,y1],[x1,y0]].map(([x,y])=>P(m+x*co-y*si,(v(42)+v(56))/2+x*si+y*co,-.018)),0xe8e8e2);
+    for(const y of[-1.95,1.79])R(-7.3,7.3,y,y+.16);for(const x of[-7.3,7.14])R(x,x+.16,-1.95,1.95);
+    garerVoiture(q[0],0,q[1],YU-a,0,"car");}
   for(const[a,b]of[[-20,-4],[14,34],[50,72],[86,98]])for(let u=a;u<=b;u+=4.4){const v=(bord(u)??110)-9.5-hasard()*1.5;arbre(u,v,2.2+hasard()*1.3,1.8);buisson(u+2,v+1.4,1.2,hasard()<.3?0x8a6a3c:0x52753a);}
 
-  {const u=48,v=(bord(48)??95)-29,q=W(u,v),yaw=YU-.35,co=Math.cos(yaw),si=Math.sin(yaw);   // l'emplacement du car, peint en jaune
-    const B=(dx,dz)=>[q[0]+dx*co+dz*si,.03,q[1]-dx*si+dz*co];
-    for(const[m,n]of[[[-2.3,-7.2],[2.3,-7.2]],[[2.3,-7.2],[2.3,7.2]],[[2.3,7.2],[-2.3,7.2]],[[-2.3,7.2],[-2.3,-7.2]]])poutre(B(...m),B(...n),.24,0xf2c53a);}
   {const bordP=u=>Math.max(38,rails(u)[1]+9);                 // bordure claire, entrées et panneaux P
     
     for(const[u,v]of[[-20,bordP(-20)+1],[40,bordP(40)+1],[96,bordP(96)+1]]){const q=W(u,v);poutre([q[0],0,q[1]],[q[0],3.8,q[1]],.16,0x4a5056);
@@ -494,7 +480,6 @@ export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
 
   const feuillage=new THREE.MeshLambertMaterial({color:0xffffff}),peint=new THREE.MeshLambertMaterial({color:0xffffff}),boule=new THREE.IcosahedronGeometry(1,1);
   inst(BOITE,troncs,feuillage);inst(boule,houppiers,feuillage);inst(new THREE.IcosahedronGeometry(1,0),buissons,feuillage);
-  inst(BOITE,caisses,peint);inst(BOITE,toits,peint);inst(BOITE,vitres,peint);inst(BOITE,roues,peint);
   inst(new THREE.CylinderGeometry(1,1,1,10),pieux,peint);
   /* la rue, pour la circulation et l'éclairage */
   const rue=[];for(let u=98;u<=812;u+=6)rue.push(W(u,vR(u)));
