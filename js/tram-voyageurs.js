@@ -1,9 +1,9 @@
 /* voyageurs à bord et à la descente */
 import {gameState} from "./state.js";
-import {THREE,reglage,V} from "./outils.js";
+import {THREE,V} from "./outils.js";
 import {MONDE} from "./donnees.js";
 import {DEMI,VOIE,point} from "./city-trace.js";
-import {eclairer,BOITE} from "./textures.js";
+import {garnir,clarte} from "./personnages.js";
 import {personne} from "./city-stations.js";
 import {FLOTTE} from "./tram.js";
 import {E} from "./tram-conduite.js";
@@ -26,42 +26,20 @@ gameState.bord=(()=>{
     const libres=places.filter(p=>!(p.i===r.vue.i&&p.z>r.vue.z-1.8)).sort((a,b)=>a.rang-b.rang);
     return{places,portes,libres};
   }
-  const teintes=[0xb0413e,0x2f5d8a,0x444a52,0xd09a3c,0x6d4c7d,0x2e6b57,0xc9c4b8,0x1f2a44],peaux=[0xd8a98a,0xc68e6c,0xe8c1a4,0x8d5a3b,0xb0785a],cheveux=[0x2b1d14,0x5a3a22,0x151515,0xb8935a,0x8a8a8a];
-  const blanc=new THREE.MeshLambertMaterial({color:0xffffff}),jambe=new THREE.MeshLambertMaterial({color:0x2a2e35});
-  const couleur=new THREE.Color(),o=new THREE.Object3D();
-  /* éclairés de l'intérieur, pour rester lisibles derrière les vitres teintées, de jour comme de nuit */
-  const clarte=reglage(.34);
-  for(const m of[blanc,jambe])eclairer(m,clarte);
-  function garnir(r,liste){
-    return r.MODS.map((m,i)=>{
-      const ici=liste.filter(p=>p.i===i);if(!ici.length)return null;
-      const faire=(mat2,n)=>{const im=new THREE.InstancedMesh(BOITE,mat2,n);im.frustumCulled=false;r.mods[i].add(im);return im;};
-      const torse=faire(blanc,ici.length),tete=faire(blanc,ici.length),poil=faire(blanc,ici.length),jambes=faire(jambe,ici.length);
-      const poser2=(im,k,x,y,z,w,h,l,ry)=>{o.position.set(x,y,z);o.scale.set(w,h,l);o.rotation.set(0,ry||0,0);o.updateMatrix();im.setMatrixAt(k,o.matrix);};
-      ici.forEach((p,k)=>{
-        const ry=p.travers?Math.PI/2:0,av=p.travers?0:-p.d;    // sens du regard
-        const h=p.y;
-        if(p.assis){poser2(torse,k,p.x,1.38+h,p.z,.31,.56,.22);poser2(tete,k,p.x,1.82+h,p.z,.25,.27,.25);poser2(poil,k,p.x,1.99+h,p.z-av*.02,.27,.09,.27);poser2(jambes,k,p.x,1.13+h,p.z+av*.16,.27,.14,.4);}
-        else{poser2(torse,k,p.x,1.57+h,p.z,.37,.68,.23,ry);poser2(tete,k,p.x,2.05+h,p.z,.23,.25,.23,ry);poser2(poil,k,p.x,2.2+h,p.z,.25,.09,.25,ry);poser2(jambes,k,p.x,.89+h,p.z,.27,.68,.19,ry);}
-        torse.setColorAt(k,couleur.set(teintes[Math.random()*teintes.length|0]));tete.setColorAt(k,couleur.set(peaux[Math.random()*peaux.length|0]));
-        poil.setColorAt(k,couleur.set(cheveux[Math.random()*cheveux.length|0]));
-      });
-      return[torse,tete,poil,jambes];
-    });
-  }
+  /* les places d'une rame, dans l'ordre où elles se remplissent ; éclairées de l'intérieur, lisibles derrière les vitres teintées */
+  const asseoir=(r,liste)=>garnir(liste.map(p=>({hote:r.mods[p.i],x:p.x,y:p.y+.55,z:p.z,assis:p.assis,yaw:p.travers?p.d*Math.PI/2:p.d>0?Math.PI:0})));
   const par={};
   for(const t of Object.keys(FLOTTE.joueur)){
-    const r=FLOTTE.joueur[t],q=placesDe(r);par[t]={portes:q.portes,libres:q.libres,chez:garnir(r,q.libres)};
+    const r=FLOTTE.joueur[t],q=placesDe(r);par[t]={portes:q.portes,libres:q.libres,chez:asseoir(r,q.libres)};
     /* quelques voyageurs dans la rame croisée */
-    const f=FLOTTE.face[t];garnir(f,placesDe(f).places.filter(()=>Math.random()<.22));
+    const f=FLOTTE.face[t];asseoir(f,placesDe(f).places.filter(()=>Math.random()<.22));
   }
-  for(const r of Object.values(FLOTTE.autres))garnir(r,placesDe(r).places.filter(()=>Math.random()<.22));
+  for(const r of Object.values(FLOTTE.autres))asseoir(r,placesDe(r).places.filter(()=>Math.random()<.22));
   let montre=-1;
   function montrer(n){
     const{libres,chez}=par[gameState.rame.type];
     n=Math.max(0,Math.min(libres.length,Math.round(n)));if(n===montre)return;montre=n;
-    const nb=gameState.rame.MODS.map(()=>0);for(let k=0;k<n;k++)nb[libres[k].i]++;
-    chez.forEach((l,i)=>{if(l)for(const im of l){im.count=nb[i];im.visible=nb[i]>0;}});
+    chez.n=n;
   }
 
   /* ceux qui descendent : ils sortent par les portes, gagnent le fond du quai et s'éloignent */

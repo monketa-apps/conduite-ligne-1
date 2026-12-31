@@ -1,4 +1,5 @@
 /* accidents : déraillement, chocs, intervention des pompiers et fin de partie */
+import {personnage} from "./personnages.js";
 import {gameState} from "./state.js";
 import {THREE,$,V} from "./outils.js";
 import {VOIE,relief,point,tang,cap} from "./city-trace.js";
@@ -94,9 +95,7 @@ function projeter(){
 let S=null,convoi=null;
 function creerConvoi(){
   const camion=new THREE.Group();habiller(camion,0,"pompiers");
-  const hommes=Array.from({length:4},()=>{const g=new THREE.Group();
-    boite(g,.3,.7,.24,0,.35,0,0x1b2233);boite(g,.46,.7,.3,0,1.05,0,0x1b2233);boite(g,.48,.08,.32,0,.9,0,0xf2e63a);boite(g,.48,.08,.32,0,1.2,0,0xf2e63a);
-    boite(g,.25,.26,.25,0,1.53,0,0xd8a98a);boite(g,.36,.16,.4,0,1.72,0,0xd9dde0);return g;});
+  const hommes=Array.from({length:4},()=>{const g=new THREE.Group();personnage(g,{modele:"pompier",dos:true});return g;});
   const brancard=new THREE.Group();boite(brancard,.6,.08,2,0,.85,0,0xff7a1a);boite(brancard,.5,.2,1.7,0,1,.1,0xf4f4f4);
   convoi={camion,hommes,brancard,tous:[camion,...hommes,brancard]};
   for(const g of convoi.tous){g.visible=false;gameState.scene.add(g);gameState.lotir(g,[g]);}
@@ -124,9 +123,8 @@ function intervenir(dt){
     const bs=(retour?depart:S.s)+rang*(retour?1:.7),bl=(retour?2.1:2.6)+cote,ds=bs-g.s,dl=bl-g.l,n=Math.hypot(ds,dl),pas=Math.min(n,2.4*dt),marche=n>.05;
     if(marche&&e>17){g.s+=ds/n*pas;g.l+=dl/n*pas;}
     const p=point(g.s,VOIE+c*g.l);g.position.copy(p);
-    const accroupi=!marche&&!retour;g.scale.y=accroupi?.68:1;
-    g.position.y+=marche?Math.abs(Math.sin(S.t*8+i))*.05:0;
-    g.rotation.y=cap(tang(g.s))+(accroupi?c*cote*Math.PI:ds<0?Math.PI:0);g.rotation.x=accroupi?-.18-.1*Math.sin(S.t*4+i):0;
+    const accroupi=!marche&&!retour;g.userData.perso.pose=accroupi?"accroupi":retour?"brancard":"debout";
+    g.rotation.y=cap(tang(g.s))+(accroupi?c*cote*Math.PI:ds<0?Math.PI:0);
   });
   brancard.visible=retour&&hommes[0].visible;
   if(brancard.visible){const m=(hommes[0].s+hommes[2].s)/2;brancard.position.copy(point(m,VOIE+c*(hommes[0].l+hommes[1].l)/2));brancard.rotation.y=cap(tang(m));}

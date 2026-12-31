@@ -8,7 +8,7 @@ import {mat,BOITE,boite} from "./textures.js";
 import {profEau,DESSINS,fond} from "./city-sol.js";
 import {REELS,traversee,distVoie,voisins} from "./city-voies.js";
 import {hauteurBati,panneau} from "./city-batiments.js";
-import {personne} from "./city-stations.js";
+import {personnage} from "./personnages.js";
 import {signaux} from "./city-arbres.js";
 import {toile,FLOTTE,panneNouvelle,placer} from "./tram.js";
 import {E,entre,limite,limiteVoie,dire,attendre} from "./tram-conduite.js";
@@ -21,7 +21,6 @@ for(const r of Object.values(FLOTTE.panne))for(const[i,s]of[[0,-1],[r.MODS.lengt
   feuxPanne.push(boite(r.mods[i],.3,.2,.1,x,y,s*(r.MODS[i].len/2+(y>2?-(r.type==="citadis"?1.7:r.nl*.75):.05)),FEU_PANNE));
 feuxPanne.forEach(o=>o.userData.vif=o.userData.panne=true);
 const ORANGE=new THREE.MeshBasicMaterial({color:0xffa31a});
-const PHARE=new THREE.MeshBasicMaterial({color:0xfff6d8});
 /* côté opposé à l'autre voie */
 export function dehors(s){const p=point(s),r=gameState.retour.proche(p.x,p.z,30);if(!r)return 1;const q=gameState.retour.pt(r.s);return point(s,VOIE+3).distanceToSquared(q)>point(s,VOIE-3).distanceToSquared(q)?1:-1;}
 const CHOC_FORT=20/3.6;   // à partir de 20 km/h d'écart, un choc avec une voiture ou une rame fait dérailler
@@ -50,7 +49,7 @@ gameState.evt=(()=>{
     ev.hote=trafic.inviter(voie,{modele:ev.modele,g:ev.g,x:ev.g.position.x,z:ev.g.position.z,hx,hz});
   }
   function pieton(ev){
-    const g=ev.g=groupe(ev.s),p=ev.objet=personne();boite(p,.09,.15,.03,.14,1.3,-.2,PHARE);p.position.set(-4.6*ev.cote,0,0);p.rotation.y=Math.PI/2*ev.cote;g.add(p);ev.lat=-4.6;
+    const g=ev.g=groupe(ev.s),p=ev.objet=new THREE.Group();personnage(p,{pose:"telephone",ephemere:true});p.position.set(-4.6*ev.cote,0,0);p.rotation.y=Math.PI/2*ev.cote;g.add(p);ev.lat=-4.6;
   }
   function travaux(ev){
     const g=ev.g=new THREE.Group();gameState.scene.add(g);ev.feux=[];ev.ouvriers=[];
@@ -67,8 +66,7 @@ gameState.evt=(()=>{
       boite(h,.2,.09,.2,0,.32,0,0xf4f4f4);boite(h,.4,.05,.4,0,.03,0,0x2a2e35);}
     for(let i=0;i<5;i++){const d=ev.L*(.16+i*.17)+hasard(-2,2),lat=Math.min(hasard(2.8,3.7),Math.abs(d-ev.L*.55)<3.4?2.8:9);if(!degage(ev.s+d,lat*c))continue;
       const h=pose(ev.s+d,lat),w=new THREE.Group();h.add(w);
-      boite(w,.3,.7,.22,0,.35,0,0x33404f);boite(w,.46,.68,.3,0,1.04,0,0xff7a1a);boite(w,.48,.1,.32,0,.98,0,0xe6f04a);boite(w,.25,.27,.25,0,1.53,0,0xd8a98a);boite(w,.36,.15,.36,0,1.72,0,i%2?0xffffff:0xffd21f);
-      const manche=boite(w,.05,1.15,.05,.34,.75,-.2,0x8a5a34);manche.rotation.x=.5;w.rotation.y=hasard(-3,3);ev.ouvriers.push({w,phase:i*1.7});}
+      personnage(w,{modele:"ouvrier",pose:"travail",ephemere:true});w.rotation.y=hasard(-3,3);ev.ouvriers.push({w,phase:i*1.7});}
     if(degage(ev.s+ev.L*.55,4.3*c))habillerVoiture(pose(ev.s+ev.L*.55,4.2),0,"pelle");
     const rond=(txt,fin)=>{const t=toile(128,128,x=>{x.fillStyle="#fff";x.beginPath();x.arc(64,64,62,0,7);x.fill();x.strokeStyle=fin?"#333":"#d8261c";x.lineWidth=fin?6:14;x.beginPath();x.arc(64,64,54,0,7);x.stroke();
       x.fillStyle="#111";x.font="700 62px Arial";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,64,68);});
@@ -81,37 +79,34 @@ gameState.evt=(()=>{
   }
   function manif(ev){
     const g=ev.g=groupe(ev.s),c=ev.cote=dehors(ev.s+8),N=84;
-    const blanc=new THREE.MeshLambertMaterial({color:0xffffff}),noirJ=new THREE.MeshLambertMaterial({color:0x2a2e35});
-    const faire=m=>{const im=new THREE.InstancedMesh(BOITE,m,N);im.frustumCulled=false;g.add(im);return im;};
-    ev.im=[faire(noirJ),faire(blanc),faire(blanc)];
-    const couleur=new THREE.Color(),vives=[0xe0b000,0xd8261c,0x2f5d8a,0x444a52,0x2e8b57,0x6d4c7d,0xe8e8e6];
-    ev.gens=Array.from({length:N},(_,i)=>{const bord2=Math.random()<.2;
+    const vives=[0xe0b000,0xd8261c,0x2f5d8a,0x444a52,0x2e8b57,0x6d4c7d,0xe8e8e6];
+    ev.gens=Array.from({length:N},()=>{const bord2=Math.random()<.2;
       const x=c*(bord2?hasard(2.2,4.6):hasard(-2.1,2.1)),z=-hasard(0,17);
-      ev.im[1].setColorAt(i,couleur.set(vives[Math.random()*vives.length|0]));ev.im[2].setColorAt(i,couleur.set([0xd8a98a,0xc68e6c,0xe8c1a4,0x8d5a3b][Math.random()*4|0]));
-      return{x,z,but:c*hasard(3.3,6),retard:hasard(0,6),phase:hasard(0,7)};});
+      const o=new THREE.Group();g.add(o);
+      return{o,perso:personnage(o,{pose:"manif",ephemere:true}),face:hasard(-.35,.35),x,z,but:c*hasard(3.3,6),retard:hasard(0,6),phase:hasard(0,7)};});
     /* banderoles unies et drapeaux, sans slogan */
-    ev.porte=[];
+    ev.porte=[];let porteurs=0;
+    /* un manifestant tient chaque hampe et s'écarte avec elle */
+    const tenir=(q,x,z)=>{const p=ev.gens[porteurs++];p.perso.pose="porte";p.face=0;p.x=q.x+x+.08;p.z=z-.36;p.but=q.but+x+.08;p.retard=q.retard;};
     const banderole=(x,z,teinte)=>{const b=new THREE.Group();b.position.set(x,0,z);g.add(b);
       for(const u of[-1.15,1.15])boite(b,.05,2.5,.05,u,1.25,0,0x8a5a34);boite(b,2.3,.7,.04,0,2.2,0,teinte);boite(b,2.3,.12,.05,0,2.2,0,0xf4f4f4);
-      ev.porte.push({o:b,x,but:c*hasard(4,5),retard:hasard(1,4)});};
+      const q={o:b,x,but:c*hasard(4,5),retard:hasard(1,4)};ev.porte.push(q);for(const u of[-1.15,1.15])tenir(q,u,z);};
     banderole(-.4*c,.3,0xf2b705);banderole(.5*c,-6,0xd8261c);banderole(-.2*c,-12,0x2f5d8a);
-    for(let i=0;i<9;i++){const b=new THREE.Group(),x=c*hasard(-2,2);b.position.set(x,0,-hasard(1,17));g.add(b);
-      boite(b,.04,2.7,.04,0,1.6,0,0x8a5a34);boite(b,.62,.42,.03,.31,2.74,0,vives[i%3]);ev.porte.push({o:b,x,but:c*hasard(3.5,6),retard:hasard(0,5)});}
+    for(let i=0;i<9;i++){const b=new THREE.Group(),x=c*hasard(-2,2),z=-hasard(1,17);b.position.set(x,0,z);g.add(b);
+      boite(b,.04,2.7,.04,0,1.6,0,0x8a5a34);boite(b,.62,.42,.03,.31,2.74,0,vives[i%3]);const q={o:b,x,but:c*hasard(3.5,6),retard:hasard(0,5)};ev.porte.push(q);tenir(q,0,z);}
   }
-  const o=new THREE.Object3D();
   function bougerFoule(ev,dt){
     if(ev.disperse)ev.td+=dt;
     let reste=0;
-    ev.gens.forEach((p,i)=>{
+    ev.gens.forEach(p=>{
+      const avant=p.x;
       if(ev.disperse&&ev.td>p.retard&&Math.abs(p.x-p.but)>.05)p.x+=Math.sign(p.but-p.x)*Math.min(1.3*dt,Math.abs(p.but-p.x));
       if(p.x*ev.cote<2.2)reste++;
       if(p.chute)p.chute=Math.min(1,p.chute+dt/.6);   // renversée par la rame : couchée au bord de la voie
-      const saut=p.chute?0:Math.abs(Math.sin(ev.t*3+p.phase))*.06,a=(p.chute||0)*Math.PI/2,si=Math.sin(a),co=Math.cos(a),k=p.parti?0:1;
-      const mettre=(n,y,w,h,l)=>{o.position.set(p.x+ev.cote*si*y,co*y+.18*si+saut,p.z);o.rotation.z=-ev.cote*a;o.scale.set(w*k,h*k,l*k);o.updateMatrix();ev.im[n].setMatrixAt(i,o.matrix);};
-      mettre(0,.33,.3,.66,.22);mettre(1,1.01,.43,.72,.28);mettre(2,1.53,.26,.28,.26);
+      const a=(p.chute||0)*Math.PI/2,{o}=p;o.visible=!p.parti;o.position.set(p.x,.18*Math.sin(a),p.z);if(p.chute)p.perso.pose="chute";
+      o.rotation.set(0,p.chute?0:p.x!==avant&&p.perso.pose!=="porte"?Math.sign(p.x-avant)*1.4:p.face,-ev.cote*a);
     });
-    for(const im of ev.im)im.instanceMatrix.needsUpdate=true;
-    for(const b of ev.porte)if(ev.disperse&&ev.td>b.retard&&Math.abs(b.x-b.but)>.05){b.x+=Math.sign(b.but-b.x)*Math.min(1.5*dt,Math.abs(b.but-b.x));b.o.position.x=b.x;}
+    for(const b of ev.porte)if(ev.disperse&&ev.td>b.retard&&Math.abs(b.x-b.but)>.05){b.x+=Math.sign(b.but-b.x)*Math.min(1.3*dt,Math.abs(b.but-b.x));b.o.position.x=b.x;}
     return reste;
   }
 
@@ -239,7 +234,7 @@ gameState.evt=(()=>{
         const c=ev.cote;
         if(ev.blesse){
           const u=ev.blesse=Math.min(1,ev.blesse+dt/.7),p=ev.objet;
-          p.position.set(ev.lat0+(2.6*ev.bord-ev.lat0)*u,.2*u+Math.sin(Math.PI*u)*.5,-ev.jet*u);p.rotation.z=Math.PI/2*u;
+          p.position.set(ev.lat0+(2.6*ev.bord-ev.lat0)*u,.2*u+Math.sin(Math.PI*u)*.5,-ev.jet*u);p.rotation.z=Math.PI/2*u;p.userData.perso.pose="chute";
           if(!(E.secours>0)){fin(ev,"");jeter(ev);}
           continue;}
         const longe=d<1&&d>-LRAME-1&&ev.lat<=-1.55;   // il attend que la rame soit passée
@@ -249,7 +244,7 @@ gameState.evt=(()=>{
           if(ev.attente>.8||ev.gong&&(ev.gong+=dt)>1.6||ev.t>16)ev.part=true;
         }else if(!longe)ev.lat+=2.5*dt;
         if(d<.8&&d>-1.5&&Math.abs(ev.lat)<1.5&&E.v>.3){choc(ev,"");continue;}
-        ev.objet.position.set(ev.lat*c,Math.abs(Math.sin(ev.t*7))*(ev.part||ev.lat<0?.05:0),0);
+        ev.objet.position.set(ev.lat*c,0,0);
         if(ev.lat>4.6){fin(ev,"Piéton évité");ev.lat=9;}
       }else if(ev.type==="voiture"){
         for(const f of ev.feux)f.visible=allume&&!ev.hote;
@@ -267,7 +262,7 @@ gameState.evt=(()=>{
           if(ev.x*Math.abs(ev.avant[0])>6){ev.g.visible=false;ev.libre=true;fin(ev,"Voie dégagée");}else if(!ev.choc&&d<0&&d>-3&&E.v>.3&&ev.x<3.5)choc(ev,"Voiture heurtée");}
       }else if(ev.type==="travaux"){
         for(const f of ev.feux)f.visible=allume;
-        for(const w of ev.ouvriers)w.w.rotation.x=Math.max(0,Math.sin(ev.t*3+w.phase))*.22;
+        for(const w of ev.ouvriers)w.w.userData.perso.effort=Math.max(0,Math.sin(ev.t*3+w.phase))*.22;
         if(E.s>ev.s&&E.s<ev.s+ev.L+LRAME&&E.v*3.6>18.5)ev.faute=true;
         if(E.s>ev.s+ev.L+LRAME)fin(ev,ev.faute?"":"Vitesse respectée dans les travaux");
       }else if(ev.type==="manif"){
