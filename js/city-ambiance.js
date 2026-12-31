@@ -4,7 +4,7 @@ import {L1} from "./lignes.js";
 import {THREE,T,$,V} from "./outils.js";
 import {MONDE} from "./donnees.js";
 import {lire,lireCm,COROLLES,VOIE,CUT,dansTalus,SOUT,profS,surAxe,relief,tranchee,RES,BR,procheReseau,point,TR,dansTranchee,tang,arret,iH,iCN} from "./city-trace.js";
-import {KCAB,KDED,dedans_,mat,verre,BOITE,boite,SOLTEX,MAT,zones,NEIGE,MOUILLE,updateWeatherMaterials,majReflets} from "./textures.js";
+import {KCAB,KDED,dedans_,mat,verre,BOITE,POTEAUX,boite,SOLTEX,MAT,zones,NEIGE,MOUILLE,updateWeatherMaterials,majReflets} from "./textures.js";
 import {profEau} from "./city-sol.js";
 import {surLigne,enRoute} from "./city-voies.js";
 import {hauteurBati} from "./city-batiments.js";
@@ -173,7 +173,7 @@ export const amb=(()=>{
     lampes.push(...rangee(boulevard,8,x=>x<1112?SOUT.hw+.9:4,-1),...rangee(sud,23,x=>2.3,1));
     window.__lampesGN=[boulevard.length,lampes.length];
   }
-  const lots=new Map(),zLampes=[];
+  const lots=new Map(),zLampes=[],DEBOUT=new THREE.Matrix4();
   for(const l of lampes){const k=Math.floor(l[0]/220)+","+Math.floor(l[1]/220);(lots.get(k)||lots.set(k,[]).get(k)).push(l);}
   const plat=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
   for(const liste of lots.values()){
@@ -188,6 +188,11 @@ export const amb=(()=>{
     const pts=points(halo,HALO);gr.add(pts);gr.userData={tac,pts};
     let cx=0,cz=0;for(const l of liste){cx+=l[0]/n;cz+=l[1]/n;}
     gameState.scene.add(gr);zones.push({o:gr,x:cx,z:cz,R:650});zLampes.push(gr);
+    /* renversé par une rame : le lampadaire bascule et s'éteint */
+    const m0=[pot,tet,tac].map(m=>m.instanceMatrix.array.slice()),A=new THREE.Matrix4(),RIEN=new THREE.Matrix4().makeScale(0,0,0),lueur=pts.geometry.attributes.ipos;
+    liste.forEach(([x,z,h],i)=>{const y=tranchee(x,z);POTEAUX.push({x,y,z,butee:()=>1.52,poser(M){const debout=M.equals(DEBOUT);
+      [pot,tet,tac].forEach((m,k)=>{A.fromArray(m0[k],i*16);m.setMatrixAt(i,k<2?A.premultiply(M):debout?A:RIEN);m.instanceMatrix.needsUpdate=true;});
+      if(lueur){lueur.setY(i,debout?y+h:-90);lueur.needsUpdate=true;}}});});
   }
   retoucher(MAT_POT,1);
   { /* appliques sur les murs de la tranchée, sous le boulevard */

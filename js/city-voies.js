@@ -4,7 +4,7 @@ import {L1} from "./lignes.js";
 import {souffle} from "./outils.js";
 import {MONDE,LIEUX} from "./donnees.js";
 import {lire,lireCm,ASPHALTE,couvert,VOIE,CUT,dansTalus,talus,dansPartage,RESEAU,procheReseau,point,arret,iG,iH,sCentre0,ecartRetour} from "./city-trace.js";
-import {quad,poutre,bande,trait} from "./textures.js";
+import {quad,poutre,poteau,bande,trait} from "./textures.js";
 
 /* ---------- voies ---------- */
 const FERG=new Map();
@@ -128,9 +128,10 @@ for(let s=15;s<gameState.LONG;s+=33){
   const e=ecartRetour(s),entre=e!==null&&Math.abs(e)>2.9&&Math.abs(e)<9,off=cote?cote[2]:entre?e/2:(e!==null&&e<0&&e>=-2.9?e-1.8:-2.4);
   const p=mat_hors_route(gameState.aller,s,off,0),a=point(s,VOIE),b=point(s,VOIE+(entre?e:0));if(!p)continue;
   if(CUT&&Math.hypot(p.x-CUT.x,p.z-CUT.z)<CUT.plat)continue;   // sous le pont, pas de poteau
-  if(!L1){matHaubane(p,a,b,entre);continue;}
-  poutre([p.x,p.y,p.z],[p.x,p.y+6.6,p.z],.18,0x343b3d);
-  poutre([a.x,a.y+5.9,a.z],[entre?b.x:p.x,(entre?b.y:p.y)+5.9,entre?b.z:p.z],.07,0x343b3d);
+  poteau(p,()=>{
+    if(!L1)return matHaubane(p,a,b,entre);
+    poutre([p.x,p.y,p.z],[p.x,p.y+6.6,p.z],.18,0x343b3d);
+    poutre([a.x,a.y+5.9,a.z],[entre?b.x:p.x,(entre?b.y:p.y)+5.9,entre?b.z:p.z],.07,0x343b3d);});
 }
 
 await souffle(26,'Bâtiments…');

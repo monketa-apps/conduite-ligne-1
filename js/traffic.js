@@ -751,7 +751,8 @@ export const trafic=await(async()=>{
   itineraire();
   const essai=plan=>{const a=autos[0];retirer(a);a.essai=true;const l=plan[0];a.file=chemin(l,plan.slice(1));a.d=0;a.v=0;a.file.autos.push(a);prolonger(a.file,0);return true;};
   const suivi=()=>{const a=autos[0];if(!a.file)return null;const p=position(a.file,a.d);return{x:p.x,y:p.y,z:p.z,v:a.v,d:a.d,L:a.file.L,der:a.file.der,reste:a.file.plan.length,fige:a.fige||0};};
-  return{essai,suivi,devantRame,enlever,voitures:()=>autos.filter(a=>a.file).map(a=>{const p=position(a.file,a.d),v=position(a.file,a.d+2),w=position(a.file,a.d-2),dx=v.x-w.x,dz=v.z-w.z,l=Math.hypot(dx,dz)||1;return[p.x,p.y,p.z,dx/l,dz/l,a.demi];}),sortie,inviter,retirerInvite,itineraire,maj,groupe,mats2,demande,demandeEnFace,traversees:()=>carrefours,feux:()=>poteaux.map(q=>({x:q.x,z:q.z,ux:q.ux,uz:q.uz,etat:q.c.etat,sa:q.c.sa,sr:q.c.sr})),etat:()=>({files:files.length,km:Math.round(files.reduce((s,f)=>s+f.L,0)/100)/10,
+  const aPortee=(x,z,R)=>autos.concat(invites).filter(a=>a.file).map(a=>({a,p:ici(a)})).filter(({p})=>Math.hypot(p.x-x,p.z-z)<R);   // véhicules à portée d'une rame déraillée
+  return{essai,suivi,devantRame,enlever,aPortee,voitures:()=>autos.filter(a=>a.file).map(a=>{const p=position(a.file,a.d),v=position(a.file,a.d+2),w=position(a.file,a.d-2),dx=v.x-w.x,dz=v.z-w.z,l=Math.hypot(dx,dz)||1;return[p.x,p.y,p.z,dx/l,dz/l,a.demi];}),sortie,inviter,retirerInvite,itineraire,maj,groupe,mats2,demande,demandeEnFace,traversees:()=>carrefours,feux:()=>poteaux.map(q=>({x:q.x,z:q.z,ux:q.ux,uz:q.uz,etat:q.c.etat,sa:q.c.sa,sr:q.c.sr})),etat:()=>({files:files.length,km:Math.round(files.reduce((s,f)=>s+f.L,0)/100)/10,
     croisements:carrefours.length,roulent:autos.filter(a=>a.file).length,
     arretees:autos.filter(a=>a.file&&a.v<.3).length,
     /* contrôle : voiture sur une voie en même temps que la rame */

@@ -4,7 +4,7 @@ import {LIGNE_CHOISIE,L1} from "./lignes.js";
 import {souffle,THREE,alea} from "./outils.js";
 import {LIGNE,MONDE,LIEUX} from "./donnees.js";
 import {lire,COROLLES,DEMI,VOIE,talus,RES,BR,PARTAGES,RESEAU,point,tang,cap,arret,iC,iH,iN,iCN,versRetour} from "./city-trace.js";
-import {boite,tri,quad,surfacePlane,parois,bloc3,poutre,tour,bande,dans,centre} from "./textures.js";
+import {boite,tri,quad,surfacePlane,parois,bloc3,poutre,poteau,tour,bande,dans,centre} from "./textures.js";
 import {enRoute,distVoie,mat_hors_route} from "./city-voies.js";
 import {personnage} from "./personnages.js";
 import {hauteurBati,panneau,poser,lesToits} from "./city-batiments.js";
@@ -243,8 +243,8 @@ for(const[ch,autre]of[[BR.tA,BR.hR],[BR.hA,BR.tR]].filter(b=>b[0])){
     const p=mat_hors_route(ch,s,off,0),b=entre?ch.pt(s,e):p;
     if(!p)continue;
     if(hauteurBati(p.x,p.z))continue;
-    poutre([p.x,p.y,p.z],[p.x,p.y+6.6,p.z],.18,0x2f3a36);
-    poutre([p0.x,p0.y+5.9,p0.z],[b.x,b.y+5.9,b.z],.07,0x2f3a36);
+    poteau(p,()=>{poutre([p.x,p.y,p.z],[p.x,p.y+6.6,p.z],.18,0x2f3a36);
+      poutre([p0.x,p0.y+5.9,p0.z],[b.x,b.y+5.9,b.z],.07,0x2f3a36);});
   }
 }
 /* ---- stations ---- */
@@ -268,7 +268,7 @@ function gareNouvelle(chs,pos,nom){
   const en=(d,lat,y)=>{const p=ch.pt(sr+d,cd*lat,y);return[p.x,p.y,p.z];};
   const nomme=(d,lat,y)=>{const t=en(d,lat,y);if(distVoie(t[0],t[2])<1.6)return;poser(panneau(nom,3.4,.44,LIGNE_CHOISIE.couleur,"#ffffff"),t[0],t[1],t[2],capCh(ch,sr+d)-cd*Math.PI/2,decor);};
   const autreVoie=(d,lat)=>{const p=ch.pt(sr+d,cd*lat);return RESEAU.some(c=>{if(c===ch)return false;const r=c.proche(p.x,p.z,1.7);return !!r;});};
-  const mats=(ds,lat,h,col,e)=>{for(const d of ds){if(autreVoie(d,lat))continue;poutre(en(d,lat,.34),en(d,lat,h),e,col);}};
+  const mats=(ds,lat,h,col,e)=>{for(const d of ds){if(autreVoie(d,lat))continue;poteau(ch.pt(sr+d,cd*lat,.34),()=>poutre(en(d,lat,.34),en(d,lat,h),e,col));}};
   const gardeCorps=lat=>{for(let d=-22;d<22;d+=2){if((d>-16&&d<-6)||(d>5&&d<15))continue;const a=en(d,lat,.34),b=en(d+2,lat,.34);
     poutre(a,[a[0],a[1]+1,a[2]],.06,0x17191b);poutre([a[0],a[1]+1,a[2]],[b[0],b[1]+1,b[2]],.06,0x17191b);poutre([a[0],a[1]+.5,a[2]],[b[0],b[1]+.5,b[2]],.04,0x17191b);}};
   if(nom==="Mendès France - Bellevue"){ /* toits sombres ondulés, forêt de grands mâts clairs, jardinières et pins */

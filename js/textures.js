@@ -133,6 +133,10 @@ for(const[k,f]of Object.entries({parc:"sol",route:"sol",aire:"sol",lit:"sol",pas
 laque.userData.pbr="tramBody";verre.userData.pbr="tramGlass";
 export const lots=new Map(),zones=[],teinte=new THREE.Color();
 const UV0=[.05,.05];
+/* poteaux qu'une rame déraillée peut renverser : chacun retient où sont ses triangles dans la géométrie groupée (voir l'assemblage dans city-arbres.js)
+   { x, y, z, poser(M) : le dessine déplacé par la matrice M, butee(dx, dz) : angle où il touche le sol } */
+export const POTEAUX=[];let enCours=null;
+export function poteau(p,dessin){enCours=[];dessin();POTEAUX.push({x:p.x,y:p.y,z:p.z,l:enCours});enCours=null;}
 export function tri(m,a,b,c,col,ua=UV0,ub=UV0,uc=UV0){
   if(gameState.CALQUE==="off")return;
   const k=(gameState.CALQUE||"")+m+":"+Math.floor(a[0]/250)+","+Math.floor(a[2]/250);
@@ -140,7 +144,7 @@ export function tri(m,a,b,c,col,ua=UV0,ub=UV0,uc=UV0){
   let L=lots.get(k);if(!L)lots.set(k,L={m,p:[],c:[],u:[],g:[],cal:gameState.CALQUE});
   const e=Math.max(a[1],b[1],c[1])-Math.min(a[1],b[1],c[1]),q=e<Math.max(.5,.25*large_)?genreSol(m,col):0;
   teinte.set(col);
-  const pose=(a,b,c,ua,ub,uc)=>{L.g.push(q,q,q);
+  const pose=(a,b,c,ua,ub,uc)=>{if(enCours)enCours.push([L,L.p.length]);L.g.push(q,q,q);
     L.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
     for(let i=0;i<3;i++)L.c.push(teinte.r,teinte.g,teinte.b);
     L.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);};

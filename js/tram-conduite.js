@@ -104,7 +104,7 @@ const VMAX=70/3.6;   // vitesse maximale des rames, en m/s
 export function pas(dt){
   if(E.fini)return;
   if(E.deraille){dt/=gameState.mult;gameState.accident.maj(dt);gameState.trafic.maj(dt);   // l'accident se voit à vitesse réelle, même en temps accéléré
-    if(gameState.retour.pt(gameState.sCroise).distanceToSquared(point(E.s))>6400)gameState.majCroise(dt);return;}
+    return;}
   E.t+=dt;majSignaux(dt);
   if(E.auto){E.cmd=pilote();$("levier").value=Math.round(E.cmd*100);}
   if(E.fini)return;

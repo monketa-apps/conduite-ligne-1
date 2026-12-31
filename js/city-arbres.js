@@ -4,7 +4,7 @@ import {L1} from "./lignes.js";
 import {souffle,THREE,V,alea} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
 import {lire,lireCm,ASPHALTE,VOIE,dansTalus,SOUT,profS,surAxe,profTunnel,PERIPH,PARVIS,BR,procheReseau,point,TR,trMil,trXZ,dansTranchee,tang,arret,versRetour,ecartRetour} from "./city-trace.js";
-import {CALQUES,MAT,lots,zones,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire} from "./textures.js";
+import {CALQUES,MAT,lots,zones,tri,quad,surfacePlane,bloc3,poutre,POTEAUX,tour,trait,dans,centre,aire} from "./textures.js";
 import {yEau,profEau,parcs,bois,DESSINS} from "./city-sol.js";
 import {surFerG,surLigne,distVoie} from "./city-voies.js";
 import {hauteurBati,panneau,poser} from "./city-batiments.js";
@@ -260,7 +260,7 @@ await souffle(60,'Assemblage…');
     g.setAttribute("color",new THREE.Float32BufferAttribute(L.c,3));
     g.setAttribute("genre",new THREE.Float32BufferAttribute(L.g,1));
     if(L.m==="mur")g.setAttribute("uv",new THREE.Float32BufferAttribute(L.u,2));
-    g.computeVertexNormals();g.computeBoundingSphere();
+    g.computeVertexNormals();g.computeBoundingSphere();g.userData.L=L;
     const cle=L.m+"|"+(L.cal||"");if(!parMatiere.has(cle))parMatiere.set(cle,{L,l:[]});parMatiere.get(cle).l.push(g);
   }
   for(const{L,l}of parMatiere.values()){
@@ -269,11 +269,23 @@ await souffle(60,'Assemblage…');
     /* petit lot : le dessiner en entier coûte moins que de renvoyer sa liste à la carte graphique à chaque image */
     b.perObjectFrustumCulled=b.sortObjects||l.reduce((n,g)=>n+g.attributes.position.count,0)>6000;(L.cal?CALQUES[L.cal]:gameState.scene).add(b);
     for(const g of l){
-      const id=b.addInstance(b.addGeometry(g)),S=g.boundingSphere;let vu=true;
+      const no=b.addGeometry(g),id=b.addInstance(no),S=g.boundingSphere;let vu=true;
       zones.push({o:{get visible(){return vu;},set visible(v){if(v!==vu){vu=v;b.setVisibleAt(id,v);}},traverse(){}},x:S.center.x,z:S.center.z,R:900+S.radius});
+      g.userData.L.place={tampon:b.geometry.attributes.position,debut:b.getGeometryRangeAt(no).vertexStart*3};
       g.dispose();
     }
   }
+}
+/* chaque poteau retrouve ses sommets dans les lots */
+for(const P of POTEAUX.splice(0)){
+  const l=[];for(const[L,n]of P.l){if(!L.place)continue;const{tampon,debut}=L.place,d=l[l.length-1];if(d&&d.tampon===tampon&&d.debut+d.n===debut+n)d.n+=9;else l.push({tampon,debut:debut+n,n:9});}
+  for(const m of l)m.p=m.tampon.array.slice(m.debut,m.debut+m.n);
+  const S=l.flatMap(m=>Array.from({length:m.n/3},(_,i)=>V(...m.p.subarray(i*3,i*3+3))));delete P.l;
+  if(!S.some(s=>s.y<P.y+1))continue;   // fût non dessiné : il tombait sur la chaussée
+  const v=V(0,0,0);
+  P.poser=M=>{for(const m of l){for(let i=0;i<m.n;i+=3)v.fromArray(m.p,i).applyMatrix4(M).toArray(m.tampon.array,m.debut+i);m.tampon.addUpdateRange(m.debut,m.n);m.tampon.needsUpdate=true;}};
+  P.butee=(dx,dz)=>S.reduce((a,s)=>s.y>P.y+1?Math.min(a,Math.atan2(s.y-P.y-.1,(s.x-P.x)*dx+(s.z-P.z)*dz)):a,1.52);   // un bras tourné vers la chute l'arrête avant l'horizontale
+  POTEAUX.push(P);
 }
 lots.clear();gameState.scene.add(CALQUES.on,CALQUES.off);
 for(const d of decors.concat(gens))zones.push({o:d.g,x:d.c.x,z:d.c.z,R:d.R});
