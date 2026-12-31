@@ -59,7 +59,7 @@ const {animerPortes,choisirRame,listeRames,changerCabine,Q,choisirTrajet}=await 
 if(LIGNE_CHOISIE.n===2)await import("./circulation.js");
 const {ouvrirMenu,preparerMenu}=await import("./ui-menu.js");
 await import("./accidents.js");
-const {choisirTFS}=await import("./tram-tfs.js"),{choisirCitadis}=await import("./tram-citadis.js"),{choisirVoitures,majVoitures,preparerVoitures}=await import("./voitures.js"),{choisirPersonnages,majPersonnages}=await import("./personnages.js");
+const {choisirTFS}=await import("./tram-tfs.js"),{choisirCitadis}=await import("./tram-citadis.js"),{choisirVoitures,majVoitures,preparerVoitures}=await import("./voitures.js"),{choisirPersonnages,majPersonnages}=await import("./personnages.js"),{majVegetation,choisirVegetation}=await import("./vegetation.js");
 await preparerVoitures();
 
 const TACTILE=matchMedia("(pointer:coarse)").matches;gameState.TACTILE=TACTILE;
@@ -81,7 +81,7 @@ function demarrer(d){
   preparerMenu();if(!d||!d.s)ouvrirMenu(page);else gameState.enService=true;
   E.auto=true;partir(d&&d.k>=0&&d.k<gameState.dernier?d.k:0,d&&d.sens?d.sens:gameState.sens);
   if(d&&d.s){Object.assign(E,d.e,{fini:false,secours:0},d.e.deraille&&{deraille:false,v:0});commandes(E.auto);if(E.manoeuvre)gameState.entrerGare();}
-  function dessinerImage(){majVoitures(PORTEE.v*PORTEE.q);majPersonnages(PORTEE.v*PORTEE.q);const droite=pencher(camera);rendu.render(scene,camera);droite();}
+  function dessinerImage(){majVoitures(PORTEE.v*PORTEE.q);majPersonnages(PORTEE.v*PORTEE.q);majVegetation(PORTEE.v*PORTEE.q);const droite=pencher(camera);rendu.render(scene,camera);droite();}
   let prec=performance.now();
   (function boucle(now){
     if(now-prec<1000/(enPause()?20:qualite().fps)-3){requestAnimationFrame(boucle);return;}if(cartePerdue){son.maj(true);return;}if(now>prec)mesurer(now-prec);gameState.instant=now;
@@ -111,7 +111,7 @@ function appliquerQualite(){
   /* en auto, les ombres sont la première chose retirée quand l'appareil peine vraiment */
   const p=choixGraph==="auto"&&gameState.niveau>1&&profil()==="ultra"?"standard":profil();
   $("graph").textContent="Graphismes : "+CHOIX_GRAPH[choixGraph]+(choixGraph==="auto"?" ("+CHOIX_GRAPH[p].split(" ")[0]+")":"");
-  ombres(p==="ultra"&&!reduit);
+  ombres(p==="ultra"&&!reduit);choisirVegetation(p==="ultra");
   /* matières réalistes : retirées pour de bon, en auto, sur un appareil qui peine (jusqu'au prochain choix du joueur) */
   if(reduit||choixGraph==="auto"&&(LOGICIEL||gameState.niveau>2))leger=true;
   matieres(p==="eco"||leger?"low":p==="ultra"?"high":"medium");
@@ -183,7 +183,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(d=>demarrer(d||reprise)):demar
 /* vitres et objets transparents double face dessinés en une passe, comme en r128 */
 scene.traverse(o=>{for(const m of[].concat(o.material||[]))if(m.transparent&&m.side===THREE.DoubleSide)m.forceSinglePass=true;});
 /* la caméra et les secteurs sont en place avant la compilation : elle prépare ce que montre la première image */
-cadrer();trierZones(camera.position.y);majVoitures(1);majPersonnages(1);
+cadrer();trierZones(camera.position.y);majVoitures(1);majPersonnages(1);majVegetation(1);
 try{await rendu.compileAsync(scene,camera);}catch(e){console.warn(e);}
 document.getElementById("chargement").remove();
 /* la cabine et ses rétroviseurs sont préparés pendant que le menu est affiché, par petits morceaux */

@@ -143,6 +143,13 @@ const essais={
       return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
     assert.ok(r.length>=12);for(const[t,n]of r)assert.ok(n>2000&&n<25000,t+" : "+n+" triangles");
   },
+  async "végétation : distances par profil"(){   // l'Ultra porte plus loin ; loin de tout, plus rien n'est dessiné
+    const p=await ouvrir(),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const V=await mod("vegetation"),{gameState}=await mod("state"),{couronnes}=await mod("city-arbres"),avant=gameState.camera,c=gameState.camera=avant.clone();
+      const compter=(x,z,ultra)=>{c.position.set(x,3,z);c.updateMatrixWorld();V.choisirVegetation(ultra);V.majVegetation(1);return Object.values(V.comptesVegetation().formes).reduce((a,b)=>a+b,0);};
+      const[x,,z]=couronnes[0],l=[compter(x,z,false),compter(x,z,true),compter(1e5,1e5,true)];gameState.camera=avant;V.choisirVegetation(false);return l;});
+    assert.ok(r[0]>0&&r[1]>r[0]&&r[2]===0,JSON.stringify(r));
+  },
   async "rames TFS modelées"(){   // chaque profil a son fichier ; toutes les TFS le reçoivent, et le précédent est libéré ; au dépôt, une seule TFS, fondue par matière
     const p=await ouvrir();await p.waitForFunction(()=>__jeu.FLOTTE.joueur.tfs.modele,null,{timeout:60000});   // le jeu a fini son propre choix
     for(const[profil,max]of[["low",31000],["medium",65000],["low",31000]]){

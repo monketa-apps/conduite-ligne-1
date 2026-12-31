@@ -4,12 +4,13 @@ import {L1} from "./lignes.js";
 import {souffle,THREE,V} from "./outils.js";
 import {ROUTE,MONDE,LIEUX} from "./donnees.js";
 import {couvert,lire,lireCm,ASPHALTE,VOIE,talus,PERIPH,relief,RESEAU,procheReseau,point,tang,cap,arret,iH,iCN,ecartRetour} from "./city-trace.js";
-import {BOITE,trottoir,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire,zones} from "./textures.js";
+import {trottoir,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire} from "./textures.js";
 import {yEau,eaux,profEau,surTremie,PASSAGES} from "./city-sol.js";
 import {surFerG,voies,surLigne,enRoute,distVoie} from "./city-voies.js";
 import {declarer,hauteurBati,panneau,poser} from "./city-batiments.js";
 import {surQuai,decors} from "./city-stations.js";
 import {garerVoiture} from "./voitures.js";
+import {planter,planterArbre} from "./vegetation.js";
 
 /* ---------- haies taillées, parkings, terrains de sport et stade de la Beaujoire ---------- */
 { /* haies */
@@ -18,7 +19,8 @@ import {garerVoiture} from "./voitures.js";
       const n=Math.ceil(L/3);
       for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*(k+.5)/n,z=a[1]+(b[1]-a[1])*(k+.5)/n;
         if(procheReseau(x,z,2.2)||hauteurBati(x,z)||Math.abs(relief(x,z))>.2)continue;
-        bloc3("plat",x,.5,z,.8,1,L/n+.1,Math.atan2(b[0]-a[0],b[1]-a[1]),0x3f6b2f);}}}
+        const r=Math.atan2(b[0]-a[0],b[1]-a[1]),l=L/n+.1;if([0,-.45,.45].some(k=>ASPHALTE(x+k*l*Math.sin(r),z+k*l*Math.cos(r))))continue;
+        planter("haie",{p:V(x,.5,z),w:.8,h:1,l,r,c:0x3f6b2f},"boite","boite");}}}
 }
 { /* voirie : lignes blanches sur les rues ; aucun passage ni cheminement en travers des rues et des voies */
   const BLANC=0xe9e9e2,voies=[],G=new Map(),C=30;
@@ -263,12 +265,13 @@ export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
   rect(338,342,vR(340)+R,bord(340)-6,.003,0xb59a72,"aire");
 
   /* ---- arbres ---- */
-  const troncs=[],houppiers=[],couronnes=[],verts=[0x41652d,0x4c7533,0x567f38,0x3c5c2a,0x648a3c];
+  const couronnes=[],verts=[0x41652d,0x4c7533,0x567f38,0x3c5c2a,0x648a3c];
   const arbre=(u,v,w=2.6,h=3)=>{const q=W(u,v);if(hauteurBati(q[0],q[1])||profEau(q[0],q[1])||surLigne(q[0],q[1],3.5))return;
-    troncs.push({p:V(q[0],h/2,q[1]),w:.3,h,l:.3,c:0x6a5440});couronnes.push([q[0],h+w*.7,q[1],w]);
+    const houppiers=[];couronnes.push([q[0],h+w*.7,q[1],w]);
     houppiers.push({p:V(q[0],h+w*.62,q[1]),w,h:w*.86,l:w,r:hasard()*6,c:verts[hasard()*5|0]});
-    for(let k=0;k<2;k++)houppiers.push({p:V(q[0]+(hasard()-.5)*w*1.1,h+w*(.35+hasard()*.5),q[1]+(hasard()-.5)*w*1.1),w:w*.62,h:w*.55,l:w*.62,r:hasard()*6,c:verts[hasard()*5|0]});};
-  const buissons=[],buisson=(u,v,r,c)=>{const q=W(u,v);if(distVoie(q[0],q[1])<r+1.25){hasard();return;}buissons.push({p:V(q[0],r*.55,q[1]),w:r,h:r*.75,l:r,r:hasard()*6,c});};
+    for(let k=0;k<2;k++)houppiers.push({p:V(q[0]+(hasard()-.5)*w*1.1,h+w*(.35+hasard()*.5),q[1]+(hasard()-.5)*w*1.1),w:w*.62,h:w*.55,l:w*.62,r:hasard()*6,c:verts[hasard()*5|0]});
+    planterArbre({p:V(q[0],h/2,q[1]),w:.3,h,l:.3,c:0x6a5440},houppiers);};
+  const buisson=(u,v,r,c)=>{const q=W(u,v);if(distVoie(q[0],q[1])<r+1.25){hasard();return;}const e={p:V(q[0],r*.55,q[1]),w:r,h:r*.75,l:r,r:hasard()*6,c};r<.3?planter("fleur",e,"facettes","losange"):planter("buisson",e);};
 
   /* ---- voitures et car garés ---- */
   const auto=(u,v,cap,k,fourgon)=>{const q=W(u,v);garerVoiture(q[0],0,q[1],YU+cap,k,fourgon?"camionnette":undefined);};   // cap : 0 le long du quai, PI/2 perpendiculaire
@@ -478,9 +481,8 @@ export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
     for(let i=1;i<pts.length-1;i++)tri("parc",P(pts[0][0],pts[0][1],.012),P(pts[i][0],pts[i][1],.012),P(pts[i+1][0],pts[i+1][1],.012),0x8a8a4c);
     for(let k=0;k<12;k++){const u=81+hasard()*13,v=vc+s*(rb+hasard()*3.4);buisson(u,v,.4+hasard()*.5,[0x6a7a34,0xa08a4a,0x52753a][hasard()*3|0]);}}
 
-  const feuillage=new THREE.MeshLambertMaterial({color:0xffffff}),peint=new THREE.MeshLambertMaterial({color:0xffffff}),boule=new THREE.IcosahedronGeometry(1,1);
-  inst(BOITE,troncs,feuillage,700);inst(boule,houppiers,feuillage,700);inst(new THREE.IcosahedronGeometry(1,0),buissons,feuillage,520);
-  inst(new THREE.CylinderGeometry(1,1,1,10),pieux,peint,700);
+  const peint=new THREE.MeshLambertMaterial({color:0xffffff});
+  inst(new THREE.CylinderGeometry(1,1,1,10),pieux,peint);
   /* la rue, pour la circulation et l'éclairage */
   const rue=[];for(let u=98;u<=812;u+=6)rue.push(W(u,vR(u)));
   return{lampes,couronnes,rue,W,loc};
@@ -540,14 +542,10 @@ if(L1)(function(){
     troncon(a,f,H,.1);poutre([a[0],0,a[1]],[a[0],H-.3,a[1]],.7,0xb5b1a7);
   }
 })();
-/* portee : range par cases de 200 m, chacune masquée au-delà de cette distance */
-export function inst(geo,liste,m,portee){
-  if(portee){const cases=new Map(),n=v=>Math.floor(v/200);for(const e of liste){const k=n(e.p.x)+","+n(e.p.z);(cases.get(k)||cases.set(k,[]).get(k)).push(e);}
-    for(const l of cases.values()){const o=inst(geo,l,m),{x,z}=l[0].p;if(o)zones.push({o,x:(n(x)+.5)*200,z:(n(z)+.5)*200,R:portee});}return;}
-  if(geo.type==="IcosahedronGeometry")liste=liste.filter(e=>e.p.y>9||!ASPHALTE(e.p.x,e.p.z,Math.min(.9,e.w*.5))&&!surFerG(e.p.x,e.p.z,Math.min(2.4,e.w*.7)+.6));
-  else liste=liste.filter(e=>!(e.w<.5&&e.h>1.2&&e.p.y<4&&surFerG(e.p.x,e.p.z,2)));
+function inst(geo,liste,m){
+  liste=liste.filter(e=>!(e.w<.5&&e.h>1.2&&e.p.y<4&&surFerG(e.p.x,e.p.z,2)));
   if(!liste.length)return;
   const im=new THREE.InstancedMesh(geo,m,liste.length),o=new THREE.Object3D(),c=new THREE.Color();
   liste.forEach((e,i)=>{o.position.copy(e.p);o.rotation.set(0,e.r||0,0);o.scale.set(e.w,e.h,e.l);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.set(e.c))});
-  im.frustumCulled=false;gameState.scene.add(im);return im;
+  im.frustumCulled=false;gameState.scene.add(im);
 }
