@@ -5,7 +5,7 @@ import {souffle,THREE} from "./outils.js";
 import {MONDE,LIEUX} from "./donnees.js";
 import {lire,point,iC,iH,iN} from "./city-trace.js";
 import {MODERNE,quad,surfacePlane,parois,bloc3,poutre,tour,dans,centre,aire} from "./textures.js";
-import {facade,gonfler as gonfle,mitoyen,murCache} from "./facades.js";
+import {croixHopital,facade,gonfler as gonfle,mitoyen,murCache} from "./facades.js";
 import {yEau,profEau} from "./city-sol.js";
 import {peniche} from "./city-peniches.js";
 import {RELIEF,SOCLE,altitude} from "./relief.js";
@@ -69,6 +69,7 @@ for(const[n,r,h,st,a]of ordinaires){
   parois("mur",r,0,h,col,h>=14||a>900?MODERNE:true,cache(h));
   if(a<260&&h<9)comble(r,h,h+2.2,2.6,toit);else surfacePlane("plat",[r],h,toit);
 }SOCLE.h=null;
+if(LIEUX.chu){declarer(LIEUX.chu.contour,LIEUX.chu.h);croixHopital(LIEUX.chu);}
 /* texte peint sur un panneau */
 const DOS_PANNEAU=new THREE.MeshBasicMaterial({color:0x6b7176});
 const texPanneaux=new Map();

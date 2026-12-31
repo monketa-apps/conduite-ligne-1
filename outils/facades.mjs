@@ -13,8 +13,8 @@ const contour=w=>w&&w.nodes.every(i=>N.has(i))?w.nodes.slice(0,-1).map(i=>xz(N.g
 const osm=[];
 for(const w of W.values())if(w.tags?.building){const r=contour(w);if(r)osm.push([w.tags,r]);}
 for(const e of R)if(e.tags?.building)for(const m of e.members)if(m.role==="outer"){const r=contour(W.get(m.ref));if(r)osm.push([e.tags,r]);}
-/* usage en une lettre : a immeuble, h maison, o bureaux, c commerce, i industrie, p public, y non précisé */
-const USAGES={apartments:"a",residential:"a",dormitory:"a",house:"h",detached:"h",semidetached_house:"h",terrace:"h",office:"o",commercial:"o",hotel:"a",retail:"c",supermarket:"c",industrial:"i",warehouse:"i",garage:"i",garages:"i",hospital:"p",school:"p",university:"p",college:"p",public:"p",civic:"p",government:"p"};
+/* usage en une lettre : a immeuble, h maison, o bureaux, c commerce, i industrie, p public, s hôpital, y non précisé */
+const USAGES={apartments:"a",residential:"a",dormitory:"a",house:"h",detached:"h",semidetached_house:"h",terrace:"h",office:"o",commercial:"o",hotel:"a",retail:"c",supermarket:"c",industrial:"i",warehouse:"i",garage:"i",garages:"i",hospital:"s",school:"p",university:"o",college:"p",public:"p",civic:"p",government:"p"};
 const bat=MONDE.bat.map(([h,,c])=>({h,r:lire(c)})),infos={},commerces={};
 const milieux=osm.map(([t,r])=>[t,r,centre(r)]);
 bat.forEach((b,i)=>{const c=centre(b.r);let m=null,d=4;for(const[t,r,q]of milieux){const e=Math.hypot(q[0]-c[0],q[1]-c[1]);if(e<d){d=e;m=t;}}

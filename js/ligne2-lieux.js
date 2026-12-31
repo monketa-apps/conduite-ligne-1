@@ -1,5 +1,6 @@
 /* ligne 2 : ce qui complète la carte, relevé à la main */
 import {MONDE} from "./ligne2-donnees.js";
+import {FACADES} from "./ligne2-facades.js";
 import {SOLS,PONTS,RELIEF} from "./ligne2-sols.js";
 
 const[[[d1,f1]],[[d2,f2],[d3,f3]]]=MONDE.partages;   // en mètres sur chaque voie, de Boissière à Santos Dumont
@@ -10,7 +11,11 @@ const ENROBE=0x5c5c5e,PAVE=0x8b8883,PAVE_BRUN=0x83786c,PAVE_BEIGE=0xa89d8a,PAVE_
   MONDE.rails.push(coder([fin(46).pop(),[-213.8,1678.3],[-231.5,1695.9],[-260.4,1728.8],[-289.1,1758],[-320.1,1784.8],[-353.8,1809.4],[-393,1833.5]]),
     coder([[-390,1835.4],[-349.1,1810.3],[-314.2,1784.3],[-284.6,1758.3],[-258.1,1731],[-230.1,1699.1],[-212.3,1681.2],fin(41)[0]]));}
 if(PONTS)MONDE.tabliers=PONTS;
-export const LIEUX={sols2D:SOLS,altitudes:RELIEF,tranchee:null,talus:null,tremie:null,periph:null,parvis:null,corolles:null,
+/* le CHU (Hôtel-Dieu) : la carte n'en donne que l'emprise ; le socle a trois étages, la croix treize, 42 m (photo de Wikimedia Commons, article de Wikipédia) */
+MONDE.bat[4131][0]=10.2;
+export const LIEUX={facades:FACADES,
+  chu:{h:42,pignons:[0,3,6,9],contour:[[63,1823],[79,1826],[65,1912],[125,1922],[121.7,1941.7],[51,1929.6],[33,2039],[15.2,2036],[33.2,1926.6],[-13.3,1918.7],[-10,1899],[49,1909]]},
+  sols2D:SOLS,altitudes:RELIEF,tranchee:null,talus:null,tremie:null,periph:null,parvis:null,corolles:null,
   /* rue des Renards : les deux sens partagés, avec leur terre-plein à plots, puis le seul sens vers Pont-Rousseau */
   partages:[{voie:"aller",autre:"retour",zones:[[d1,f1,d1+28,f1-28,d1,f1]]},{voie:"retour",autre:"aller",zones:[[0,0,0,0,d2,f2],[0,0,0,0,d3,f3]]}],
   /* Orvault : la liaison entre les deux voies de l'arrière-gare fait partie des voies relevées */

@@ -15,8 +15,8 @@ export function altitude(x,z){
   const u=borne((x-R.x)/R.pas,R.nx),v=borne((z-R.z)/R.pas,R.nz),i=Math.floor(u),j=Math.floor(v),k=j*R.nx+i,p=u-i,q=v-j,a=H[k],d=H[k+R.nx+1];
   return p>=q?a+p*(H[k+1]-a)+q*(d-H[k+1]):a+q*(H[k+R.nx]-a)+p*(d-H[k+R.nx]);
 }
-/* socle d'un bâtiment : ses étages restent de niveau, à la hauteur h ; null ailleurs */
-export const SOCLE={h:null};
+/* socle d'un bâtiment : ses étages restent de niveau, à la hauteur h ; null ailleurs. net : y se compte depuis ce niveau, même au pied (js/facades.js) */
+export const SOCLE={h:null,net:false};
 
 /* recoupe un triangle de sol le long des plis du terrain ; un sommet : [x, y, z, u, v] */
 const FAMILLES=R&&[p=>(p[0]-R.x)/R.pas,p=>(p[2]-R.z)/R.pas,p=>(p[0]-R.x-p[2]+R.z)/R.pas],BORNES=R&&[[0,R.nx-1],[0,R.nz-1],[1-R.nz,R.nx-1]];

@@ -115,11 +115,11 @@ const fenetresAllumees=()=>toileFacade(x=>{
 function coucheFacade(){return T.int(T.floor(T.uv().x.div(1024).add(.01)));}
 /* façades de l'éco, en 512 : couleur, et fenêtres allumées dans l'alpha */
 function murEco(){
-  const N=512,d=new Uint8Array(N*N*4*6),nuit=fenetresAllumees(),jour=facade();
-  for(let k=0;k<6;k++){const o=k*N*N*4;
+  const N=512,d=new Uint8Array(N*N*4*7),nuit=fenetresAllumees(),jour=facade();
+  for(let k=0;k<7;k++){const o=k*N*N*4;
     if(k<2){for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=((N-1-y)*N+x)*4,j=o+(y*N+x)*4;for(let c=0;c<3;c++)d[j+c]=jour[i+c];d[j+3]=nuit[i];}}
     else{const g=facadePBR(N,k,false);let e;do e=g.next();while(!e.done);const[a,b]=e.value;d.set(a,o);for(let i=0;i<a.length;i+=4)d[o+i+3]=b[i+2];}}
-  const t=texDonnees(d,N,6);ANISO.liste.push(t);
+  const t=texDonnees(d,N,7);ANISO.liste.push(t);
   const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x000000}),a=T.texture(t,T.uv().div(8)).depth(coucheFacade());
   m.colorNode=T.vec4(a.rgb,1);m.emissiveNode=T.materialEmissive.mul(T.vec3(1,.8,.44)).mul(a.a);return m;
 }
@@ -146,7 +146,7 @@ export function tri(m,a,b,c,col,ua=UV0,ub=UV0,uc=UV0){
     L.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);};
   if(!RELIEF)return pose(a,b,c,ua,ub,uc);
   if(SOCLE.h!==null){ // étages de niveau ; le pied du mur suit le terrain, enterré de 1,2 m
-    const n=(p,u)=>{const d=SOCLE.h-altitude(p[0],p[2]);return p[1]>.02?[[p[0],p[1]+d,p[2]],u]:[[p[0],-1.2,p[2]],u===UV0?u:[u[0],(-1.2-d)/3.2]];},A=n(a,ua),B=n(b,ub),C=n(c,uc);
+    const n=(p,u)=>{const d=SOCLE.h-altitude(p[0],p[2]);return SOCLE.net||p[1]>.02?[[p[0],p[1]+d,p[2]],u]:[[p[0],-1.2,p[2]],u===UV0?u:[u[0],(-1.2-d)/3.2]];},A=n(a,ua),B=n(b,ub),C=n(c,uc);
     return pose(A[0],B[0],C[0],A[1],B[1],C[1]);}
   if(Math.max(a[1],b[1],c[1])<1.2)decouper([[...a,...ua],[...b,...ub],[...c,...uc]],(a,b,c)=>pose(a,b,c,a.slice(3),b.slice(3),c.slice(3)));
   else pose(a,b,c,ua,ub,uc);
@@ -166,7 +166,7 @@ export function deborder(r,i,cache){
   return[cache((i+n-1)%n)?[a[0]-x,a[1]-z]:a,cache((i+1)%n)?[b[0]+x,b[1]+z]:b];
 }
 /* STYLES : couches de la peinture des façades, choisies par u (1024 par couche) */
-export const STYLES={ancien:0,bureaux:1,enduit:2,residence:3,hangar:4,rdc:5};
+export const STYLES={ancien:0,bureaux:1,enduit:2,residence:3,hangar:4,rdc:5,hopital:6};
 export function parois(m,r,y0,y1,col,fenetres,cache){
   let u=fenetres===MODERNE?MODERNE:0;
   for(let i=0;i<r.length;i++){
@@ -249,7 +249,7 @@ function sobel(h,N,force,sortie,c){
 function*facadePBR(N,couche,normales){
   const moderne=couche===1;
   const E=N/512,toile=()=>{const c=typeof document==="undefined"?new OffscreenCanvas(N,N):document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d",{willReadFrequently:true});x.scale(E,E);return x;};
-  const C=toile(),R=toile();let g=[12345,777,4242,9091,3131,5757][couche];const h=()=>(g=(g*48271)%2147483647)/2147483647;
+  const C=toile(),R=toile();let g=[12345,777,4242,9091,3131,5757,6464][couche];const h=()=>(g=(g*48271)%2147483647)/2147483647;
   /* chaque élément est peint deux fois : sa couleur, puis relief (rouge), rugosité (vert) et lumière (bleu) */
   const p=(col,x,y,w,l,haut,rug=.88,lum=0)=>{C.fillStyle=col;C.fillRect(x,y,w,l);R.fillStyle="rgb("+[haut*255,rug*255,lum*255].map(Math.round)+")";R.fillRect(x,y,w,l);};
   const gris=(v,t=[1,1,1])=>"rgb("+t.map(k=>Math.round(Math.min(1,v*k)*255))+")";
@@ -316,6 +316,16 @@ function*facadePBR(N,couche,normales){
       else{p("#8d9498",u+6,v+16,52,48,.35,.6);for(let y=17;y<64;y+=6)p("#b9bfc1",u+7,v+y,50,5.2,.5,.55);}
       v=448;p("#d5d9db",u,v,64,64,.5);p("#5b6369",u+2,v+6,60,58,.4,.4);const l=eclaire()||.6;for(const X of[3.5,23.5,43.5])vitre(u+X,v+8,17.5,54,l);p("#eceeee",u,v,64,6,.8);   /* bureaux : rez-de-chaussée vitré */
       if(i%4===0){p("#30363a",u+21,v+8,22,56,.3,.4);vitre(u+23,v+14,8.4,50,l);vitre(u+32.6,v+14,8.4,50,l);}}
+  }else if(couche===6){                                                                                        /* CHU : béton clair, fenêtres étroites et serrées entre des nervures ; rez-de-chaussée vitré en bas, entrée aux travées 0 et 1 */
+    p("#f3f1ea",0,0,512,512,.5);
+    for(let j=0;j<7;j++)for(let i=0;i<8;i++){const u=i*64,v=j*64,l=eclaire();
+      p("#dcd9d0",u,v+61,64,3,.62);p("#a8a69f",u,v+60.2,64,.8,.35);
+      for(const X of[4,25.4,46.8]){p("#4a5157",u+X,v+12,13.4,37,.28);vitre(u+X+1,v+13,11.4,35,l);p("#e9e7df",u+X+1,v+24,11.4,1.4,.45,.6);
+        if(h()<.35)p("#e6e2d6",u+X+1,v+13,11.4,6+h()*16,.33,.7,l*.5);p("#fbfaf5",u+X-3.6,v+9,3.2,43,.72);p("#d4d1c7",u+X-.6,v+49,14.6,1.6,.7);}}
+    for(let i=0;i<8;i++){const u=i*64,v=448;p("#e6e3da",u,v,64,64,.55);p("#f8f7f2",u,v,64,7,.75);p("#8f9092",u,v+57,64,7,.6);
+      if(i<2)continue;p("#4c5357",u+5,v+14,54,40,.3,.4);const l=eclaire();for(const X of[6.5,24.5,42.5])vitre(u+X,v+15.5,15,37,l);}
+    p("#4c5357",6,452,116,60,.3,.4);for(const X of[8,36.5,65.5,94])vitre(X,470,26.5,40,.8);p("#2563a8",3,451,122,16,.85,.5);
+    C.fillStyle="#fff";R.fillStyle="rgb(225,130,200)";for(const X of[C,R]){X.font="700 11px Arial, sans-serif";X.textAlign="center";X.textBaseline="middle";X.fillText("CHU DE NANTES",64,459.5,112);}
   }else{
     for(let j=0;j<32;j++)for(let i=-1;i<16;i++)p(gris(.93+h()*.07,[1,.985,.95]),i*32+(j&1)*16+.35,j*16+.35,31.3,15.3,.5+h()*.03);   /* pierres de tuffeau */
     C.globalCompositeOperation="destination-over";C.fillStyle="#cfc6b2";C.fillRect(0,0,512,512);C.globalCompositeOperation="source-over";
@@ -346,8 +356,8 @@ function*peindre(N,haut){
   if(haut){o.n1=new Uint8Array(N*N*4);o.n2=new Uint8Array(N*N*4);for(const[k,c,f]of[[0,0,14],[1,2,20],[2,0,14],[3,2,20]]){sobel(s.ch[k],N,f,k<2?o.n1:o.n2,c);yield;}}
   /* les couches de façades l'une derrière l'autre : f, couleur et rugosité ; e, pentes et lumières, ou les lumières seules (un octet au lieu de quatre) quand il n'y a pas de relief.
      1024 points dans tous les profils : à 2048, elles prendraient à elles seules 256 Mo de mémoire graphique */
-  const F=1024,P=F*F;o.f=new Uint8Array(P*4*6);o.e=new Uint8Array(P*(haut?4:1)*6);
-  for(let k=0;k<6;k++){const[c,d]=yield*facadePBR(F,k,haut);o.f.set(c,k*c.length);if(haut)o.e.set(d,k*d.length);else for(let i=0;i<P;i++)o.e[k*P+i]=d[i*4+2];yield;}
+  const F=1024,P=F*F;o.f=new Uint8Array(P*4*7);o.e=new Uint8Array(P*(haut?4:1)*7);
+  for(let k=0;k<7;k++){const[c,d]=yield*facadePBR(F,k,haut);o.f.set(c,k*c.length);if(haut)o.e.set(d,k*d.length);else for(let i=0;i<P;i++)o.e[k*P+i]=d[i*4+2];yield;}
   return o;
 }
 const TAILLES={medium:1024,high:2048};
@@ -438,7 +448,7 @@ export async function choisirMatieres(nom,racines,ciel){
   const tour=++demande;choisirMatieres.vers=nom;let tex=null;
   if(nom!=="low"){
     const o=await fabriquer(nom,tour);if(!o||tour!==demande)return;
-    tex={};for(const k in o)tex[k]=k==="f"||k==="e"?texDonnees(o[k],1024,6):texDonnees(o[k],TAILLES[nom]);
+    tex={};for(const k in o)tex[k]=k==="f"||k==="e"?texDonnees(o[k],1024,7):texDonnees(o[k],TAILLES[nom]);
   }else{ouvrier?.terminate();ouvrier=null;}
   disposeTextures();choisirMatieres.vers=null;
   if(tex){jeu={nom,tex,faites:new Map(),id:nom+tour};majReflets(ciel);}

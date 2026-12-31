@@ -149,6 +149,8 @@ const essais={
       mitoyen(a,12);mitoyen(b,9);
       return{murs:[murCache(b,3,9),murCache(a,1,12),murCache(a,0,12)],perdus:Object.entries(FACADES.commerces).filter(([n,l])=>!FACADES.infos[n]||l.some(c=>c[0]>=lire(MONDE.bat[n][2]).length)).length};});
     assert.deepEqual(r,{murs:[true,false,false],perdus:0});
+    const{FACADES:F}=await import("../js/ligne2-facades.js"),{MONDE:M}=await import("../js/ligne2-donnees.js");   // ligne 2 : le CHU est bien le CHU, chaque commerce a son mur
+    assert.equal(F.infos[4131][0],"s");assert(Object.entries(F.commerces).every(([n,l])=>F.infos[n]&&l.every(c=>c[0]<M.bat[n][2].length/2)));
   },
   async "végétation : distances par profil"(){   // l'Ultra porte plus loin ; loin de tout, plus rien n'est dessiné
     const p=await ouvrir(),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
