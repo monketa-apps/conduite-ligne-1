@@ -104,13 +104,17 @@ const essais={
       __jeu.choisirTrajet("Beaujoire|François Mitterrand|1");E.auto=false;const zones=courbes(gameState.aller).map(z=>[z.r,z.vmax]),virage=courbes(gameState.aller).find(z=>z.vmax===25);
       /* roule à vitesse constante jusqu'à l'accident, au plus 20 s */
       const rouler=(type,s,kmh)=>{__jeu.partir(0,1);evt.forcer(type,s,{dir:[1,0]});E.s=s-45;E.k=gameState.sStop.findIndex(x=>x>s+60);E.servi=true;
-        for(let i=0;i<1200&&!E.deraille&&!E.secours&&!evt.liste().some(e=>e.choc);i++){E.v=kmh/3.6;pas(1/60);}return E.deraille?"déraille":E.secours?"secours":evt.liste().some(e=>e.choc)?"choc":"rien";};
-      const o={seuils,zones,lent:rouler("travaux",virage.a,25),vite:rouler("travaux",virage.a,45)};
+        for(let i=0;i<1200&&!E.deraille&&!E.secours&&!evt.liste().some(e=>e.choc);i++){E.v=(typeof kmh==="function"?kmh(E.s):kmh)/3.6;pas(1/60);}return E.deraille?"déraille":E.secours?"secours":evt.liste().some(e=>e.choc)?"choc":"rien";};
+      /* dans la courbe : points perdus jusqu'à 10 km/h de trop, déraillement au milieu seulement, rien si on a freiné avant ou accéléré après */
+      const milieu=(virage.a+virage.b)/2,courbe=v=>{const q=rouler("travaux",virage.a,v);return[q,E.score,E.s-milieu];};
+      const o={seuils,zones,c25:courbe(25),c35:courbe(35),c36:courbe(36),freine:courbe(s=>s<milieu-3?45:35),sortie:courbe(s=>s<milieu+3?35:45),lent:rouler("travaux",virage.a,25),vite:rouler("travaux",virage.a,45)};
       for(let i=0;i<600&&!document.getElementById("perte").open;i++)pas(1/30);o.fenetre=document.getElementById("perte").open;document.getElementById("recommencer").click();o.apres=[E.deraille,document.getElementById("perte").open,E.v];
       for(const t of["voiture","panne"])for(const v of[17,23])o[t+v]=rouler(t,4362,v);
       for(const t of["manif","pieton"]){o[t]=rouler(t,4362,20);while(E.v>0)pas(1/60);E.cmd=1;const s=E.s;let d=0;while(E.secours>0){pas(.05);d+=.05;}o[t+"Attente"]=Math.round(d);o[t+"Bouge"]=E.s-s;}
       return o;});
     assert.deepEqual(r.seuils,[10,15,15,25,25,40,40,99]);assert.ok(r.zones.length>5&&r.zones.every(z=>z[0]>30),"rayons plausibles : "+JSON.stringify(r.zones));
+    assert.ok(r.c25[0]==="rien"&&r.c35[0]==="rien"&&r.c35[1]<r.c25[1],"10 km/h de trop : des points en moins "+JSON.stringify([r.c25,r.c35]));
+    assert.ok(r.c36[0]==="déraille"&&r.c36[2]>=0&&r.c36[2]<1,"déraille au milieu : "+r.c36);assert.deepEqual([r.freine[0],r.sortie[0]],["rien","rien"]);
     assert.deepEqual([r.lent,r.vite,r.fenetre,r.apres],["rien","déraille",true,[false,false,0]]);
     assert.deepEqual([r.voiture17,r.voiture23,r.panne17,r.panne23],["choc","déraille","choc","déraille"]);
     for(const t of["manif","pieton"])assert.ok(r[t]==="secours"&&r[t+"Attente"]===120&&r[t+"Bouge"]<.2,t+" : "+JSON.stringify(r));

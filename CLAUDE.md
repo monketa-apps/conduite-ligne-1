@@ -57,7 +57,7 @@ Le code est découpé en modules ES autonomes (~300 à 1 000 lignes max chacun) 
 - `js/city-peniches.js` : péniches habitées de l'Erdre, dessinées à la place des « bâtiments » relevés sur l'eau.
 - `outils/retouches.py` : points de contour retirés de la carte à la demande (avancée de la rive droite, bout de route du quai de l’Erdre) ; `outils/osm.py` les applique.
 - `js/circulation.js` : ligne 2 seulement. Trams des lignes 1 et 3 au centre, croisées de Commerce et de la rue de Feltre (premier arrivé, premier servi), quais de deux rames. Les autres modules l'appellent par `gameState.circ?.`, absent sur la ligne 1.
-- `js/accidents.js` : Déraillement (courbe prise trop vite, choc à 20 km/h ou plus), secousses, intervention des pompiers et fenêtre « Game over ». Les rayons et vitesses des courbes sont dans `js/city-trace.js` (`SEUILS`, `courbes`).
+- `js/accidents.js` : Déraillement (plus de 10 km/h au-dessus de la limite au milieu d'une courbe, contrôlé dans `js/tram-conduite.js`, choc à 20 km/h ou plus), secousses, intervention des pompiers et fenêtre « Game over ». Les rayons et vitesses des courbes sont dans `js/city-trace.js` (`SEUILS`, `courbes`).
 - `js/ui.js` : Contrôles HUD (manipulateur traction/frein tactile et clavier, boutons portes/gong/vue/aide, menus de prise de service, bandeau d'alerte).
 - `js/main.js` : Initialisation asynchrone de `WebGPURenderer`, détection du profil matériel, gestion du redimensionnement et boucle `setAnimationLoop`.
 
