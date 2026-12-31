@@ -42,7 +42,7 @@ function basculer(d,t0){if(d!==gameState.sens)installer(d,t0);}
 const faces=new Map();
 function afficherDestinations(){
   const nous=gameState.sens===1?gameState.ouest:gameState.nord,eux=gameState.sens===1?gameState.nord:gameState.ouest;
-  for(const r of TOUTES){const dest=r.role==="face"?eux:nous;
+  for(const r of TOUTES){const dest=r.dests?r.dests[gameState.sens-1]:r.role==="face"?eux:nous;
     for(const nez of r.nez){
       nez.userData.dest=dest;
       if(nez.userData.girouette)nez.material=girouetteTFS(dest,r.type==="citadis");
@@ -127,10 +127,10 @@ function majCroise(dt){
     Q.ouv+=Math.max(-dt/1.4,Math.min(dt/1.4,(Q.t>.6&&Q.t<DUREE_QUAI-2.5?1:0)-Q.ouv));
     if(Q.t>DUREE_QUAI&&Q.ouv<.01){
       if(Q.i<der){Q.quai=false;Q.i++;}
-      else if(gameState.retour.pt(gameState.sCroise).distanceTo(point(E.s))>260){rameSuivante();placerCroise(versRetour(E.s+450));}
+      else if(gameState.retour.pt(gameState.sCroise).distanceTo(point(E.s))>260){rameSuivante();placerCroise(gameState.circ?gameState.circ.tour(versRetour(E.s+450)):versRetour(E.s+450));}
     }
   }else{
-    const m=repereContre(Q.i),d=m-gameState.sCroise,lui=trafic.devantRame(gameState.retour,gameState.sCroise),but=Math.min(11,(courbeEn(gameState.retour,gameState.sCroise,15)||{vmax:99}).vmax/3.6,Math.sqrt(1.6*Math.max(0,d))+.25,lui?Math.sqrt(lui.v*lui.v+1.6*Math.max(0,lui.d-8)):99);
+    const m=repereContre(Q.i)-(gameState.circ?gameState.circ.recul(Q.i,gameState.sCroise):0),d=m-gameState.sCroise,lui=trafic.devantRame(gameState.retour,gameState.sCroise),but=Math.min(11,(courbeEn(gameState.retour,gameState.sCroise,15)||{vmax:99}).vmax/3.6,Math.sqrt(1.6*Math.max(0,d))+.25,lui?Math.sqrt(lui.v*lui.v+1.6*Math.max(0,lui.d-8)):99,gameState.circ?gameState.circ.frein(gameState.sCroise):99);
     Q.v+=Math.max(-2.5*dt,Math.min(.9*dt,but-Q.v));
     gameState.sCroise+=Math.min(Q.v*dt,Math.max(0,d));
     if(m-gameState.sCroise<.3&&Q.i<=der){gameState.sCroise=m;Q.v=0;Q.quai=true;Q.t=0;embarquer();}

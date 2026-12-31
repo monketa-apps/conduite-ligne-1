@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {L1} from "./lignes.js";
 import {souffle,THREE} from "./outils.js";
-import {MONDE} from "./donnees.js";
+import {MONDE,LIEUX} from "./donnees.js";
 import {lire,point,iC,iH,iN} from "./city-trace.js";
 import {MODERNE,quad,surfacePlane,parois,bloc3,poutre,tour,dans,centre,aire} from "./textures.js";
 import {yEau} from "./city-sol.js";
@@ -30,6 +30,7 @@ MONDE.bat.forEach(([h,st,code],n)=>{
   if(L1&&!gare&&st===2&&a>2500&&Math.hypot(c[0]-gareN.x,c[1]-gareN.z)<110){gare=r;declarer(r,12);return;}
   if(L1&&!relais&&a>1500&&Math.hypot(c[0]-662,c[1]+3505)<45){relais=r;declarer(r,11);return;}
   declarer(r,h);
+  if((LIEUX.modeles||[]).some(([x,z,d])=>Math.hypot(c[0]-x,c[1]-z)<d))return;   // modelé à la main
   if(L1){const q=MONDE.res.spec[n],ro=MONDE.res.st["Romanet"][0];
     if(q==="verre"){parois("mur",r,0,h,0x9fc4d2,MODERNE);for(let y=3.2;y<h;y+=3.2)parois("plat",gonfle(r),y,y+.35,0xe9ecee);surfacePlane("plat",[r],h,0x8b9093);
       parois("plat",r.slice(0,2),2,h-2,0x2f8f7a);return;}
@@ -131,7 +132,7 @@ if(L1)(function(){
 const gareC=L1&&point(gameState.sStop[iC]),haluC=L1&&point(gameState.sStop[iH]);
 export function lesToits(gene){for(const code of MONDE.toits){
   const r=lire(code),c=centre(r),d=p=>p?Math.hypot(c[0]-p.x,c[1]-p.z):1e9;
-  if(d(haluC)<70||d(gareN)<40||gene(c))continue;   // Gare Nord : ses corolles sont dessinées avec la station
+  if(d(haluC)<70||d(gareN)<40||gene(c,code))continue;   // Gare Nord : ses corolles sont dessinées avec la station
   if(d(gareC)<140){ // abris à toit vert de Commerce
     surfacePlane("plat",[r],3.25,0x3f7f63);parois("plat",r,3.05,3.3,0x2e5f4a);
     for(const p of r)poutre([p[0],0,p[1]],[p[0],3.05,p[1]],.1,0x2a3330);

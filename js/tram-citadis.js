@@ -99,10 +99,11 @@ async function habiller(rames,fichier,moi,garee){
 }
 /* appelé à chaque changement de profil graphique (low, medium, high) ou de rame */
 export async function choisirCitadis(niveau){
-  if(!MIENNE)return;const moi=++tour,[autres,voulu]=PLAN[niveau];
+  if(!MIENNE&&!AUTRES.length)return;const moi=++tour,[autres,voulu]=PLAN[niveau];
   /* la 4K occupe environ 1 Go de mémoire graphique : seulement si vous la conduisez, et ni sur un téléphone ni sur un PC de moins de 8 Go */
   const mien=voulu==="ultra"&&(gameState.rame!==MIENNE||gameState.TACTILE||(navigator.deviceMemory||8)<8)?"standard":voulu;
   try{
+    if(!MIENNE){await habiller(AUTRES,"eco",moi);return;}   // ligne 2 : la seule Citadis est celle de la ligne 1, croisée à Commerce
     if(!await habiller(MIENNE.fichier?AUTRES:[MIENNE,...AUTRES],autres,moi))return;
     if(!await habiller([MIENNE],mien,moi))return;
     if(niveau!=="low"&&!await habiller(CITADIS_GAREES,"eco",moi,true))return;       // au dépôt, l'Éco suffit ; sur téléphone, le modèle simple y reste

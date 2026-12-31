@@ -83,6 +83,8 @@ export const gameState={
   majCroise:undefined,
   nord:undefined,
   ouest:undefined,
+  /* circulation.js (ligne 2) */
+  circ:undefined,   // trams des lignes 1 et 3, croisées, quais de deux rames
   /* ui-menu.js */
   enService:undefined,
   /* lots.js */

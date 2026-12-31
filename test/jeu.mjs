@@ -36,6 +36,52 @@ const essais={
       for(let i=0;i<120000&&!E.manoeuvre;i++){pas(.05);vmax=Math.max(vmax,E.v*3.6);if(E.servi&&!vus.includes(E.k))vus.push(E.k);}return{vus:vus.length,total:__jeu.nomsActuels.length,vmax,score:E.score};});
     assert.equal(r.vus,r.total,"toutes les stations sont desservies");assert.ok(r.vmax<=70.5,"70 km/h au plus : "+r.vmax);assert.ok(r.score>0);
   },
+  async "ligne 2 : quai de deux rames et croisée"(){
+    const p=await ouvrir("?ligne=2"),r=await p.evaluate(async()=>{
+      const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{gameState:g}=await import(new URL(imp["./js/state.js"],location)),{reserver}=await import(new URL(imp["./js/circulation.js"],location));
+      const{E,pas,partir}=__jeu,C=g.circ,[T3F,T3D,T1O,T1E]=C.TRAMS,o={};if(document.getElementById("imprevus").textContent.includes("oui"))document.getElementById("imprevus").click();
+      const seul=()=>{for(const t of C.TRAMS){t.actif=false;t.delai=1e9;t.r.groupe.visible=false;}};
+      /* premier arrivé, premier servi ; à égalité le plus proche ; deux voies sans conflit ensemble */
+      const x=C.CROISEES[0],[A,O,W]=[C.L3N,C.L1O,C.L1E],sg=c=>x.sur.get(c).sg,rame=(id,ch,d,plus)=>({id,ch,s:sg(ch)-d,v:0,long:46,quai:false,prochain:1e9,...plus}),pris=()=>[...x.pris.keys()].join();
+      const vider=()=>{x.pris.clear();x.attente.clear();};vider();
+      reserver(x,[rame("a",A,1),rame("b",O,.5)],1);o.egalite=pris();vider();
+      reserver(x,[rame("a",A,1)],1);reserver(x,[rame("a",A,1),rame("b",O,.2)],2);o.premier=pris();vider();
+      reserver(x,[rame("b",O,1),rame("c",W,1)],1);o.ensemble=pris();vider();
+      reserver(x,[rame("a",A,1,{quai:true}),rame("b",O,1)],1);o.portes=pris();
+      reserver(x,[rame("a",A,1),rame("b",O,1)],2);o.attend=pris();reserver(x,[rame("a",A,1),rame("b",O,-90)],3);reserver(x,[rame("a",A,1),rame("b",O,-90)],3);o.libere=pris();vider();
+      /* une rame de la ligne 3 en tête à Hôtel Dieu puis à Commerce : la nôtre s'arrête 2 m derrière et dessert la station une seule fois */
+      for(const[nom,sens]of[["Hôtel Dieu",1],["Commerce",1],["Hôtel Dieu",2],["Commerce",2]]){
+        partir(0,sens);const k=g.noms.indexOf(nom);partir(k-1,sens);seul();E.auto=true;E.servi=true;E.k=k;E.servi=false;E.s=g.sStop[k]-150;E.v=6;
+        const ch=sens===1?C.L3N:C.L3S,m=g.aller.pt(g.sStop[k]+23),s=ch.proche(m.x,m.z,2).s;C.lancer(T3D,ch,s);T3D.quai=true;
+        let arrets=[],ouvert=false,ecart=99;for(let i=0;i<4000&&E.k===k;i++){if(T3D.quai&&!arrets.length)T3D.t=Math.min(T3D.t,5);pas(.05);if(E.portes&&!ouvert)arrets.push(Math.round(g.sStop[k]+23-E.s));ouvert=E.portes;if(T3D.actif&&T3D.quai)ecart=Math.min(ecart,T3D.s-46-(ch.proche(g.aller.pt(E.s).x,g.aller.pt(E.s).z,3)?.s??-99));}
+        o[nom+sens]=[arrets.join(),E.k===k+1,Math.round(ecart),E.score>0];}
+      /* la croisée est prise par la ligne 1 : le pilote attend au signal, sans le franchir ; puis il passe */
+      for(const sens of[1,2]){partir(0,sens);const k=g.noms.indexOf(sens===1?"Hôtel Dieu":"Commerce");partir(k,sens);seul();E.auto=true;const c=x.sur.get(g.aller);
+        const a=x.sur.get(C.L1O);C.lancer(T1O,C.L1O,a.sg+4);let smax=0,score=E.score;
+        for(let i=0;i<2400;i++){T1O.s=a.sg+4;T1O.v=0;pas(.05);smax=Math.max(smax,E.s);}
+        const signal=__jeu.signaux.find(q=>q.croisee&&q.croisee.x===x);o["ferme"+sens]=[smax<=signal.s,signal.stop,E.v<.1,E.portes];
+        for(let i=0;i<3000&&E.s<c.b+60;i++)pas(.05);o["passe"+sens]=[E.s>c.b+50,E.deraille,E.score>=score];}
+      /* signal fermé franchi à la main : la pénalité habituelle */
+      {partir(0,1);partir(g.noms.indexOf("Hôtel Dieu"),1);seul();E.auto=false;const a=x.sur.get(C.L1O);C.lancer(T1O,C.L1O,a.sg+4);const q=__jeu.signaux.find(q=>q.croisee&&q.croisee.x===x);E.servi=true;E.k=g.noms.indexOf("Commerce");E.servi=false;E.s=q.s-3;E.v=3;const s0=E.score;for(let i=0;i<60;i++){T1O.s=a.sg+4;T1O.v=0;E.cmd=.3;pas(.05);}o.franchi=E.score-s0<=-200;}
+      return o;});
+    assert.deepEqual([r.egalite,r.premier,r.ensemble,r.portes,r.attend,r.libere],["b","a","b,c","b","b","a"]);
+    for(const n of["Hôtel Dieu1","Commerce1","Hôtel Dieu2","Commerce2"]){assert.equal(r[n][0],"48",n+" : "+r[n]);assert.ok(r[n][1]&&r[n][2]>=1&&r[n][3],n+" : "+r[n]);}
+    for(const s of[1,2]){assert.deepEqual(r["ferme"+s],[true,true,true,false],"signal fermé, sens "+s);assert.deepEqual(r["passe"+s],[true,false,true],"signal ouvert, sens "+s);}
+    assert.ok(r.franchi,"franchir le signal fermé coûte 200 points");
+  },
+  async "ligne 2 : les trams du centre ne se touchent pas"(){
+    const p=await ouvrir("?ligne=2"),r=await p.evaluate(async()=>{
+      const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,{gameState:g}=await import(new URL(imp["./js/state.js"],location));
+      const{E,pas,partir}=__jeu,C=g.circ,vus=new Set(),chocs=[];if(document.getElementById("imprevus").textContent.includes("oui"))document.getElementById("imprevus").click();
+      const corps=(ch,s,L)=>{const l=[];for(let k=0;k<=L;k+=3)l.push(ch.pt(s-k));return l;};let franchis=0,fin=0;
+      for(const sens of[1,2]){partir(0,sens);partir(sens===1?0:14,sens);C.lancer(C.TRAMS[1],sens===1?C.L3N:C.L3S,60);E.auto=true;const but=sens===1?4300:g.LONG-60;
+        for(let i=0;i<36000&&E.s<but&&!E.fini&&!E.deraille;i++){const avant=E.score;pas(.05);if(avant-E.score===200)franchis++;
+          if(i%10)continue;const l=[["nous",g.aller,E.s,g.rame.long],["en face",g.retour,g.sCroise,g.croise.long],...C.TRAMS.filter(t=>t.actif).map(t=>(vus.add(t.id),[t.id,t.ch,t.s,t.long]))].map(a=>[a[0],corps(a[1],a[2],a[3])]);
+          for(let a=0;a<l.length;a++)for(let b=a+1;b<l.length;b++){if(l[a][1][8].distanceTo(l[b][1][8])>60)continue;if(l[a][1].some(p=>l[b][1].some(q=>p.distanceTo(q)<1.9)))chocs.push(l[a][0]+"/"+l[b][0]+" en "+Math.round(E.s));}}
+        if(E.s>=but||E.fini)fin++;}
+      return{vus:[...vus].sort().join(),chocs:chocs.slice(0,5),franchis,fin};});
+    assert.deepEqual(r,{vus:"l1e,l1o,l3d,l3f",chocs:[],franchis:0,fin:2});
+  },
   async "reprise en station"(){await reprise(3,E=>E.servi&&E.portes&&E.quai>1);},
   async "reprise à l'arrière-gare"(){await reprise(20,E=>E.manoeuvre&&E.v>2);},
   async "courbes et accidents"(){
@@ -173,7 +219,7 @@ const essais={
     const p=await ouvrir("?ligne=2","localStorage.setItem('tram-rame','caf')"),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports;
       const{TOUTES}=await import(new URL(imp["./js/tram.js"],location)),{LIGNES}=await import(new URL(imp["./js/lignes.js"],location)),noms={};
       const{MONDE,LIGNE}=await import(new URL(imp["./js/donnees.js"],location));noms.manif=LIGNES[1].manif.every(n=>LIGNE.stops.some(s=>s.n===n));
-      const{E,pas,partir}=__jeu,o={rame:__jeu.rame.type,types:[...new Set(TOUTES.map(t=>t.type))].sort(),noms,sens:[]};document.getElementById("imprevus").click();partir(0,1);E.auto=true;
+      const{E,pas,partir}=__jeu,o={rame:__jeu.rame.type,types:[...new Set(TOUTES.filter(t=>t.role!=="autre").map(t=>t.type))].sort(),noms,sens:[]};document.getElementById("imprevus").click();partir(0,1);E.auto=true;
       for(const sens of[1,2]){const vus=[];let trop=0,ecart=0;for(let i=0;i<70000&&(sens===1?__jeu.sens===1:!E.fini);i++){pas(.05);
           const l=MONDE.vit[sens-1];let v=50;for(const[s,k]of l)if(s<=E.s)v=k;if(__jeu.sens===sens)trop=Math.max(trop,E.v*3.6-v);
           if(E.servi&&!E.manoeuvre&&!vus.includes(E.k)){vus.push(E.k);ecart=Math.max(ecart,Math.abs(E.s-__jeu.marque(E.k)));}}

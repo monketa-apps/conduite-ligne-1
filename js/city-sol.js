@@ -2,14 +2,19 @@
 import {gameState} from "./state.js";
 import {L1} from "./lignes.js";
 import {souffle,THREE} from "./outils.js";
-import {ROUTE,MONDE,FRACHON} from "./donnees.js";
+import {ROUTE,MONDE,FRACHON,LIEUX} from "./donnees.js";
 import {lire,lireCm,dansAsphalte,ASPHALTE,TALUS,axeT,hTalus,piedT,dansTalus,largT,talus,SOUT,profS,profTunnel,PERIPH,PARVIS,relief,procheReseau,TR,trAL,trMil,trXZ} from "./city-trace.js";
 import {mat,tri,quad,triangles,surfacePlane,parois,poutre,bloc3,trait,cadreDe,dans} from "./textures.js";
 
 /* ---------- sol, eau, parcs, rues ---------- */
 (function(){
   const v=[];
-  for(const rings of MONDE.sol)for(const t of triangles(rings.map(lire)))for(const p of t)v.push(p.x,-.05,p.y);
+  /* un triangle de plusieurs kilomètres perd quelques centimètres de précision tout près de la caméra et passe devant la voie : on le coupe */
+  const long=(a,b)=>!L1&&Math.hypot(a.x-b.x,a.y-b.y)>400,mi=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+  const pose=([a,b,c],n)=>{const l=[Math.hypot(a.x-b.x,a.y-b.y),Math.hypot(b.x-c.x,b.y-c.y),Math.hypot(c.x-a.x,c.y-a.y)],k=l.indexOf(Math.max(...l)),t=k===0?[a,b,c]:k===1?[b,c,a]:[c,a,b];
+    if(n<24&&long(t[0],t[1])){const m=mi(t[0],t[1]);pose([t[0],m,t[2]],n+1);pose([m,t[1],t[2]],n+1);return;}
+    for(const p of[a,b,c])v.push(p.x,-.05,p.y);};
+  for(const rings of MONDE.sol)for(const t of triangles(rings.map(lire)))pose(t,0);
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(v,3));g.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(v.length/3).fill(6),1));g.computeVertexNormals();
   const me=new THREE.Mesh(g,mat(0x85877a,{side:THREE.DoubleSide}).clone());me.material.userData.pbr="sol";me.frustumCulled=false;gameState.scene.add(me);
   {const f=new THREE.PlaneGeometry(14000,11000);f.rotateX(-Math.PI/2);f.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(f.attributes.position.count).fill(6),1));
@@ -25,21 +30,27 @@ export const surPont=(x,z)=>TABLIERS.some(t=>{const k=t.cadre||(t.cadre=cadreDe(
 export const profEau=(x,z)=>{if(surPont(x,z))return 0;for(const e of eaux){const k=e.cadre||(e.cadre=[Math.min(...e.r[0].map(p=>p[0])),Math.max(...e.r[0].map(p=>p[0])),Math.min(...e.r[0].map(p=>p[1])),Math.max(...e.r[0].map(p=>p[1]))]);
   if(x<k[0]||x>k[1]||z<k[2]||z>k[3])continue;if(dans(e.r[0],x,z)&&!e.r.slice(1).some(h=>dans(h,x,z)))return e.d;}return 0;};
 for(const e of eaux){
-  surfacePlane("eau",e.r,yEau(e.d),e.d===5?0x55735a:e.d===4?0x66808c:0x5b7c7c);
+  surfacePlane("eau",e.r,yEau(e.d),!L1&&e.d>=5?0x4a4a34:e.d===5?0x55735a:e.d===4?0x66808c:0x5b7c7c);
   for(const r of e.r)parois("plat",r,yEau(e.d),-.05,e.d===4||e.d===5?0xb3a893:0x6f7352);
 }
+/* béton clair à dessous arqué, joue brune, garde-corps à barreaux serrés (photos de 2014) ; piles relevées dans LIEUX.ponts, en mètres le long de la voie */
 {const sansPont=(x,z)=>{for(const e of eaux)if(dans(e.r[0],x,z)&&!e.r.slice(1).some(h=>dans(h,x,z)))return e.d;return 0;};
-  for(const t of TABLIERS){
-    surfacePlane("aire",t,-.05,0xa7a297);
-    for(const r of t){parois("plat",r,-1.3,-.05,0xc4c0b6);
-      for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/2.5));
-        for(let k=0;k<n;k++){const p=u=>[a[0]+(b[0]-a[0])*u/n,a[1]+(b[1]-a[1])*u/n],u=p(k),v=p(k+1);
-          if(!sansPont(...u)&&!sansPont(...v))continue;
-          poutre([u[0],-.05,u[1]],[u[0],1.05,u[1]],.08,0x2a3330);for(const y of[.5,1.05])poutre([u[0],y,u[1]],[v[0],y,v[1]],y>1?.09:.05,0x2a3330);}}}
-  }
-  /* une pile tous les 32 m, sous l'axe de chaque voie */
-  for(const ch of[gameState.aller,gameState.retour])for(let s=16;s<ch.L;s+=32){const p=ch.pt(s),d=sansPont(p.x,p.z);
-    if(d&&surPont(p.x,p.z)){const q=ch.pt(s+1);bloc3("plat",p.x,yEau(d)/2-.7,p.z,7,-yEau(d)-.6,1.8,Math.atan2(-(q.x-p.x),-(q.z-p.z)),0xb5b1a7);}}
+  TABLIERS.forEach((t,n)=>{
+    const P=(LIEUX.ponts||[])[n]||{piles:[],haut:1.2,fer:0x2a3330};
+    /* sous-face : épaisse sur les piles, mince au milieu des travées */
+    const dessous=(x,z)=>{const v=gameState.aller.proche(x,z,60);if(!v||!P.piles.length)return-1.3;const d=Math.min(...P.piles.map(s=>Math.abs(s-v.s)))/(P.portee/2);return-1.3-P.arc*Math.max(0,1-d)**2;};
+    surfacePlane("aire",t,-.05,0x99958b);
+    for(const r of t)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/2.5));
+      for(let k=0;k<n;k++){const p=u=>[a[0]+(b[0]-a[0])*u/n,a[1]+(b[1]-a[1])*u/n],u=p(k),v=p(k+1),q=(w,y)=>[w[0],y,w[1]];
+        quad("plat",q(u,-.75),q(v,-.75),q(v,.12),q(u,.12),0x8d8173);
+        quad("plat",q(u,dessous(...u)),q(v,dessous(...v)),q(v,-.75),q(u,-.75),0xcfcabd);
+        if(!sansPont(...u)&&!sansPont(...v))continue;
+        for(const[y,h]of[[1.08,.09],[.16,.05]])quad("plat",q(u,y),q(v,y),q(v,y+h),q(u,y+h),P.fer);
+        const m=Math.max(1,Math.round(L/n/.28)),e=.045/(L/n);
+        for(let j=0;j<m;j++){const w=f=>[u[0]+(v[0]-u[0])*f,u[1]+(v[1]-u[1])*f],c=w(j/m),d=w(j/m+e*(j?1:2));quad("plat",q(c,.12),q(d,.12),q(d,1.1),q(c,1.1),P.fer);}}}
+    for(const s of P.piles){const p=gameState.aller.pt(s,-1.6),q=gameState.aller.pt(s+1,-1.6),d=sansPont(p.x,p.z);if(!d)continue;
+      const bas=yEau(d)-.5,h=-1.3-P.arc+.25-bas;bloc3("plat",p.x,bas+h/2,p.z,P.largeur,h,P.epais,Math.atan2(-(q.x-p.x),-(q.z-p.z)),0xb5b1a7);}
+  });
 }
 export const parcs=MONDE.parcs.map(r=>r.map(lire));
 for(const r of parcs)surfacePlane("parc",r,-.04,0x678447);
