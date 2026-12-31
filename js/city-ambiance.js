@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {THREE,T,$,V} from "./outils.js";
 import {MONDE} from "./donnees.js";
-import {lire,lireCm,VOIE,CUT,dansTalus,SOUT,profS,surAxe,relief,tranchee,RES,BR,procheReseau,point,TR,dansTranchee,tang,arret,iH,iCN} from "./city-trace.js";
+import {lire,lireCm,COROLLES,VOIE,CUT,dansTalus,SOUT,profS,surAxe,relief,tranchee,RES,BR,procheReseau,point,TR,dansTranchee,tang,arret,iH,iCN} from "./city-trace.js";
 import {KCAB,KDED,dedans_,mat,verre,BOITE,boite,SOLTEX,MAT,zones,NEIGE,MOUILLE,updateWeatherMaterials,majReflets} from "./textures.js";
 import {profEau} from "./city-sol.js";
 import {surLigne,enRoute} from "./city-voies.js";
@@ -139,7 +139,7 @@ export const amb=(()=>{
   const lampes=[],prises=new Map();
   const libre=(x,z,d,bas)=>!hauteurBati(x,z)&&!profEau(x,z)&&(bas||Math.abs(relief(x,z))<.2)&&!surLigne(x,z,d);
   const couloirs=[TR.A,TR.B].map(lireCm),surCouloir=(x,z)=>couloirs.some(p=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<2.4)return true;}return false;});
-  function lampe(x,z,h){if(surCouloir(x,z)||dansTalus(x,z,1.5))return;
+  function lampe(x,z,h){if(surCouloir(x,z)||dansTalus(x,z,1.5)||COROLLES.flat().some(([u,v,R])=>Math.hypot(x-u,z-v)<R+.3))return;
     if(enRoute(x,z)){let ok=null;chercher:for(const r of[1,1.8,2.6,3.5,4.5,6])for(let a=0;a<12;a++){const u=x+Math.cos(a*Math.PI/6)*r,v=z+Math.sin(a*Math.PI/6)*r;if(!enRoute(u,v)&&!hauteurBati(u,v)&&!surLigne(u,v,2.6)){ok=[u,v];break chercher;}}
       if(!ok)return;[x,z]=ok;}const k=Math.floor(x/17)+","+Math.floor(z/17);if(prises.has(k))return;prises.set(k,1);lampes.push([x,z,h]);}
   for(let s=20;s<gameState.LONG;s+=31){const k=MONDE.st.findIndex(a=>Math.abs(a[0]-s)<30),off=k<0?5:gameState.cote[k]*(MONDE.st[k][2]+3.4),p=point(s,VOIE+off);if(libre(p.x,p.z,2.8,true)&&!dansTranchee(p.x,p.z,1.5))lampe(p.x,p.z,k<0?6.4:4.4);}

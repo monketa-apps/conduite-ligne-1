@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {souffle,THREE,V} from "./outils.js";
 import {ROUTE,MONDE} from "./donnees.js";
-import {lire,lireCm,ASPHALTE,VOIE,talus,PERIPH,relief,RESEAU,procheReseau,point,tang,cap,arret,iH,iCN,ecartRetour} from "./city-trace.js";
+import {couvert,lire,lireCm,ASPHALTE,VOIE,talus,PERIPH,relief,RESEAU,procheReseau,point,tang,cap,arret,iH,iCN,ecartRetour} from "./city-trace.js";
 import {BOITE,trottoir,tri,quad,surfacePlane,bloc3,poutre,tour,trait,dans,centre,aire} from "./textures.js";
 import {yEau,eaux,profEau,surTremie,PASSAGES} from "./city-sol.js";
 import {surFerG,voies,surLigne,enRoute,distVoie} from "./city-voies.js";
@@ -47,10 +47,10 @@ import {surQuai,decors} from "./city-stations.js";
     continu(a[0],a[1],ux,uz,pas,nb,la,.03,(x,z)=>libre(x,z)&&!(window.BITUME&&BITUME(x,z)));};
   for(const code of ROUTE.rives){const p=lire(code);for(let i=1;i<p.length;i++)marque_(p[i-1],p[i],.13);}
   {const p=lire(ROUTE.tirets);for(let i=0;i+1<p.length;i+=2)marque_(p[i],p[i+1],.15);}
-  /* traces de roulement : deux bandes assombries par file de voitures */
+  /* traces de roulement : deux bandes assombries par file de voitures (pas au-dessus du tunnel de Gare Nord) */
   for(const[code,,genre]of ROUTE.files){if(genre)continue;const p=lire(code);
     for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;const ux=dx/L,uz=dz/L,nb=Math.ceil(L/4);
-      for(const o of[-.78,.78])continu(a[0]-uz*o,a[1]+ux*o,ux,uz,L/nb,nb,.46,.05,libre,-.0065,0x393b3e,"aire");}}
+      for(const o of[-.78,.78])continu(a[0]-uz*o,a[1]+ux*o,ux,uz,L/nb,nb,.46,.05,(x,z)=>libre(x,z)&&!(Math.abs(dx)>Math.abs(dz)&&couvert(x,z)),-.0065,0x393b3e,"aire");}}
   gameState.CALQUE=null;
   /* cheminements et trottoirs : seuls restent les tronçons qui ne coupent ni une rue ni les voies */
   const coupe=(x,z,ux,uz)=>{const r=rue(x,z,.5,null,null,null);

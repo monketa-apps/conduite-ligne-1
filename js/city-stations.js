@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {souffle,THREE,alea} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
-import {lire,DEMI,VOIE,talus,RES,BR,PARTAGES,RESEAU,point,tang,cap,arret,iC,iH,iN,iCN,versRetour} from "./city-trace.js";
+import {lire,COROLLES,DEMI,VOIE,talus,RES,BR,PARTAGES,RESEAU,point,tang,cap,arret,iC,iH,iN,iCN,versRetour} from "./city-trace.js";
 import {boite,tri,quad,surfacePlane,parois,bloc3,poutre,tour,bande,dans,centre} from "./textures.js";
 import {enRoute,distVoie,mat_hors_route} from "./city-voies.js";
 import {hauteurBati,panneau,poser,lesToits} from "./city-batiments.js";
@@ -18,10 +18,10 @@ export function personne(){
 const losange=new THREE.CanvasTexture((()=>{const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
   x.translate(64,64);x.rotate(Math.PI/4);x.fillStyle="#fff";x.fillRect(-44,-44,88,88);x.fillStyle="#0b6b42";x.fillRect(-38,-38,76,76);x.rotate(-Math.PI/4);x.fillStyle="#fff";x.font="700 56px Arial";x.textAlign="center";x.textBaseline="middle";x.fillText("T",0,3);return c;})());
 /* abri noir à verrière en gradins (modèle de la Souillarderie) */
-function abri(ch,s,cd,o,nom,groupe,vert){
+function abri(ch,s,cd,o,nom,groupe){
   const av=ch.pt(s+2,0).sub(ch.pt(s-2,0)).normalize(),yaw=cap(av);
   const en=(d,lat,y)=>{const p=ch.pt(s+d,cd*lat,y);return[p.x,p.y,p.z];};
-  const fer=0x191d20,vitre=vert?0x79c7a4:0xa8c8d8,lat=o+1.9;
+  const fer=0x191d20,vitre=0xa8c8d8,lat=o+1.9;
   for(let i=0;i<3;i++){
     const d=-3+i*2.6,y=2.65+i*.17;
     quad("verre",en(d,lat-1.1,y),en(d,lat+.7,y+.12),en(d+2.6,lat+.7,y+.12),en(d+2.6,lat-1.1,y),vitre);
@@ -33,6 +33,21 @@ function abri(ch,s,cd,o,nom,groupe,vert){
   const b=en(0,lat+.25,.8);bloc3("plat",b[0],b[1],b[2],.4,.08,3,yaw,0x52585c);
   const t=en(.2,lat+.5,2.5),n=panneau(nom,3.6,.46,"#007a45","#ffffff");
   poser(n,t[0],t[1],t[2],yaw-cd*Math.PI/2,groupe);
+}
+/* Gare Nord : un pied gris, une corolle blanche, un vitrage vert en équerre et son banc (photos de 2026) */
+function corolles(ch,places,nom,dest,groupe){
+  places.forEach(([x,z,R],i)=>{
+    const s=ch.proche(x,z,15).s,q=ch.pt(s),t=ch.pt(s+1.5).sub(ch.pt(s-1.5)).normalize(),c=Math.sign((z-q.z)*t.x-(x-q.x)*t.z),yaw=cap(t);
+    const en=(d,l,y)=>[x+t.x*d-t.z*c*l,y,z+t.z*d+t.x*c*l];   // d le long de la voie, l en s'en éloignant
+    const blanc=0xf1f1ec,vert=0x1f9a35,cadre=0xc9ccc8;
+    tour(x,z,.19,.19,.34,2.7,0x858785,12);tour(x,z,.19,.62,2.7,3.35,blanc,14);tour(x,z,.62,R,3.35,3.72,blanc,20);tour(x,z,R,R*.93,3.72,3.84,blanc,20);
+    const mur=(a,b)=>{quad("verre",en(...a,.42),en(...b,.42),en(...b,2.45),en(...a,2.45),vert);for(const y of[.4,2.47])poutre(en(...a,y),en(...b,y),.06,cadre);};
+    mur([-2.8,0],[-.2,0]);mur([-2.8,0],[-2.8,-1.3]);
+    const b=en(-1.6,-.4,.82);bloc3("plat",b[0],b[1],b[2],.4,.07,1.8,yaw,0xe4e6e2);for(const d of[-2.4,-.8])poutre(en(d,-.4,.34),en(d,-.4,.8),.07,cadre);
+    const angle=yaw-c*Math.PI/2;
+    poser(panneau(nom,2.5,.32,"#26363a","#ffffff"),...en(-1.5,0,2.68),angle,groupe);poser(panneau(dest,2.5,.2,"#eef0ee","#16201c"),...en(-1.5,0,2.42),angle,groupe);
+    if(i%2===0){const p=en(1.2,0,1.42);bloc3("plat",p[0],p[1],p[2],.12,2,1.7,yaw,0x3a9c96);}   // le plan du réseau
+  });
 }
 /* panneau de Chantiers Navals : le nom sur fond vert, la ligne 1 et ses terminus sur fond blanc */
 function panneauNavals(dest){
@@ -80,10 +95,12 @@ LIGNE.stops.forEach((st,k)=>{
   const special=k===iC?"commerce":k===iH?"haluchere":k===iN?"gare":k===arret("Médiathèque")?"mediatheque":"";
   
   if(k===iCN)demiStation(gameState.aller,s,cd,o,"François Mitterrand / Jamet",decor);
-  else if(special===""||special==="gare"){
-    for(const d of[-12,9])abri(gameState.aller,s+d,cd,o,st.n,decor,special==="gare");
+  else if(special==="gare"){
+    corolles(gameState.aller,COROLLES[0],st.n,"François Mitterrand / Jamet",decor);corolles(gameState.retour,COROLLES[1],st.n,"Beaujoire / Babinière",decor);
+  }else if(special===""){
+    for(const d of[-12,9])abri(gameState.aller,s+d,cd,o,st.n,decor);
     const sr=versRetour(s);
-    for(const d of[-10,11])abri(gameState.retour,sr+d,cd,o,st.n,decor,special==="gare");
+    for(const d of[-10,11])abri(gameState.retour,sr+d,cd,o,st.n,decor);
     for(let d=-22;d<22;d+=2){ // garde-corps noir au fond du quai
       const a=point(s+d,VOIE+cd*(o+3)),b=point(s+d+2,VOIE+cd*(o+3));
       if((d>-16&&d<-6)||(d>5&&d<15))continue;
@@ -91,7 +108,7 @@ LIGNE.stops.forEach((st,k)=>{
     }
   }else if(special==="mediatheque"){ // deux abris face à face, bancs et candélabres (vue satellite)
     const sr=versRetour(s+1.6);
-    abri(gameState.aller,s,cd,o,st.n,decor,false);abri(gameState.retour,sr,cd,o,st.n,decor,false);
+    abri(gameState.aller,s,cd,o,st.n,decor);abri(gameState.retour,sr,cd,o,st.n,decor);
     
     for(const[ch,s0]of[[gameState.aller,s],[gameState.retour,sr]]){
       const en=(d,lat,y)=>{const q=ch.pt(s0+d,cd*lat,y);return[q.x,q.y,q.z];};
@@ -142,7 +159,7 @@ export const TABLES={1:{aller:gameState.aller,retour:gameState.retour,sStop:game
     const decor=new THREE.Group(),foule=new THREE.Group(),pos=gameState.retour.pt(sr);
     gameState.scene.add(decor,foule);decors.push({g:decor,c:pos,R:600});gens.push({g:foule,c:pos,R:260});
     
-    if(quaiAjoute){for(const d of[-10,11])abri(gameState.retour,sr+d,cd,o,nom,decor,false);}
+    if(quaiAjoute){for(const d of[-10,11])abri(gameState.retour,sr+d,cd,o,nom,decor);}
     if(k===iCN)demiStation(gameState.retour,sr,cd,o,"Beaujoire / Babinière",decor);
     const cap2=s=>cap(gameState.retour.pt(s+1.5).sub(gameState.retour.pt(s-1.5)).normalize());
     
@@ -269,7 +286,7 @@ function gareNouvelle(chs,pos,nom){
     }
     mats([-22,-1,22],o+3.2,9,0x8d9499,.2);gardeCorps(o+3.1);
   }else{
-    for(const d of[-12,9])abri(ch,sr+d,cd,o,nom,decor,false);
+    for(const d of[-12,9])abri(ch,sr+d,cd,o,nom,decor);
     gardeCorps(o+3);
     if(nom==="Beaujoire"){
       mats([-24,0,24],o+3.3,7.6,0x1f2a26,.17);
@@ -296,7 +313,7 @@ function gareNouvelle(chs,pos,nom){
 for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.tA],q[0],nom),R:gareNouvelle([BR.hR,BR.tR],q[1],nom)};
 /* ---------- des quais identiques à tous les arrêts ---------- */
 (function(){
-  const DEDANS=1.5,DEHORS=5.1,anciens=quais.splice(0),poses=[],axes=[];
+  const DEDANS=1.5,anciens=quais.splice(0),poses=[],axes=[];
   /* abri à toit vert, comme à Commerce, posé sur le quai */
   function abriVert(ch,s,cd,groupe,nom){
     const en=(d,l,y)=>{const p=ch.pt(s+d,cd*l,y);return[p.x,p.y,p.z];};
@@ -312,7 +329,7 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
     const G=g[sensQ];let ch=null,v=null;
     for(const k of sensQ==="A"?[gameState.aller,BR.hA,BR.tA]:[gameState.retour,BR.hR,BR.tR]){const r=k.proche(G.p.x,G.p.z,6);if(r&&(!v||r.d<v.d)){ch=k;v=r;}}
     if(!ch)continue;
-    const cd=G.cd,double=/^(Commerce|Haluch)/.test(nom),L=double?100:54;
+    const cd=G.cd,double=/^(Commerce|Haluch)/.test(nom),L=double?100:54,DEHORS=/^Gare Nord/.test(nom)?8.4:5.1;   // Gare Nord : le quai va jusque sous les corolles
     /* une rue qui traverse coupe le quai : il glisse alors de l'autre côté */
     const barre=t=>{let n=0;for(let l=1.75;l<DEHORS;l+=.5){const p=ch.pt(v.s+t,cd*l);if(enRoute(p.x,p.z,0))n++;}return n>=4;};
     let a=-L/2,b=L/2;
@@ -343,7 +360,7 @@ for(const[nom,q]of Object.entries(RES.st))GARES[nom]={A:gareNouvelle([BR.hA,BR.t
     if(double){                                          // quais de deux rames : des abris tout du long
       const decor=new THREE.Group();gameState.scene.add(decor);decors.push({g:decor,c:ch.pt(v.s),R:600});
       if(/^Commerce/.test(nom))for(const d of[-36,-13,13,36])abriVert(ch,v.s+d,cd,decor,nom);
-      else for(const d of[-36,-14,10,32])abri(ch,v.s+d,cd,G.o,nom,decor,false);
+      else for(const d of[-36,-14,10,32])abri(ch,v.s+d,cd,G.o,nom,decor);
     }
   }
   /* les quais de la carte loin du tram (bus, gare) restent */

@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {souffle} from "./outils.js";
 import {MONDE} from "./donnees.js";
-import {lire,lireCm,ASPHALTE,VOIE,CUT,dansTalus,talus,dansPartage,RESEAU,procheReseau,point,arret,iG,iH,sCentre0,ecartRetour} from "./city-trace.js";
+import {lire,lireCm,ASPHALTE,couvert,VOIE,CUT,dansTalus,talus,dansPartage,RESEAU,procheReseau,point,arret,iG,iH,sCentre0,ecartRetour} from "./city-trace.js";
 import {quad,poutre,bande,trait} from "./textures.js";
 
 /* ---------- voies ---------- */
@@ -104,7 +104,7 @@ export function mat_hors_route(ch,s,off,dec){const p=ch.pt(s,dec+off);if(!enRout
 const GRILLES=[],VIDE=[];
 export function voisins(x,z,ponts){let g=GRILLES[+!!ponts];
   if(!g){g=GRILLES[+!!ponts]=new Map();for(const r of MONDE.rues){if(r[0]!==0||(!ponts&&r[2]))continue;const p=lire(r[3]);
-    for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],t=[a,b,r[1]/2];
+    for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],t=[a,b,r[1]/2];if(couvert((a[0]+b[0])/2,(a[1]+b[1])/2))continue;
       for(let u=Math.floor((Math.min(a[0],b[0])-20)/40);u<=Math.floor((Math.max(a[0],b[0])+20)/40);u++)
         for(let v=Math.floor((Math.min(a[1],b[1])-20)/40);v<=Math.floor((Math.max(a[1],b[1])+20)/40);v++){const k=u*65536+v;(g.get(k)||g.set(k,[]).get(k)).push(t);}}}}
   return g.get(Math.floor(x/40)*65536+Math.floor(z/40))||VIDE;}

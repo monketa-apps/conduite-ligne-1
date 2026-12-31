@@ -54,6 +54,16 @@ const essais={
     assert.deepEqual([r.voiture17,r.voiture23,r.panne17,r.panne23],["choc","déraille","choc","déraille"]);
     for(const t of["manif","pieton"])assert.ok(r[t]==="secours"&&r[t+"Attente"]===120&&r[t+"Bouge"]<.2,t+" : "+JSON.stringify(r));
   },
+  async "un quai entier à chaque arrêt"(){
+    const p=await ouvrir(),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{GARES,surQuai}=await mod("city-stations"),{enRoute}=await mod("city-voies"),{BR}=await mod("city-trace"),{gameState:g}=await mod("state"),mal=[];
+      for(const[nom,q]of Object.entries(GARES))for(const[sens,voies]of[["A",[g.aller,BR.hA,BR.tA]],["R",[g.retour,BR.hR,BR.tR]]]){
+        if(nom==="Chantiers Navals")continue;   // ses quais sont dessinés à part
+        const{p,cd}=q[sens],[ch,v]=voies.map(c=>[c,c.proche(p.x,p.z,6)]).filter(x=>x[1]).sort((a,b)=>a[1].d-b[1].d)[0];
+        for(let d=-22;d<=22;d++){const a=ch.pt(v.s+d,cd*3);if(!surQuai(a)||enRoute(a.x,a.z,0)){mal.push(nom+" "+sens);break;}}}
+      return mal;});
+    assert.deepEqual(r,[],"arrêts sans quai le long de la rame");
+  },
   async "rames sous 25 000 triangles"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const m=document.querySelector("script[type=importmap]"),v=JSON.parse(m.textContent).imports["./js/tram.js"];const{TOUTES}=await import(new URL(v,location));
       return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
@@ -76,9 +86,9 @@ async function reprise(k,quand){
   for(const c of["k","pax","servi","manoeuvre"])assert.equal(apres[c],avant[c],c);
 }
 const lancer=noms=>Promise.allSettled(noms.map(async n=>{try{await essais[n]();console.log("ok     "+n);}catch(e){console.log("ÉCHEC  "+n+" : "+e.message);throw e;}}));
-const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-2));
+const noms=Object.keys(essais),bilan=await lancer(noms.slice(0,-3));
 for(const c of nav.contexts())await c.close();   // « appareil lent » mesure une durée : seul, sans autre page qui occupe la carte graphique
-for(const n of noms.slice(-2))bilan.push(...await lancer([n]));
+for(const n of noms.slice(-3))bilan.push(...await lancer([n]));
 await nav.close();serveur.close();
 assert.deepEqual(erreurs,[],"erreurs dans la page");
 if(bilan.some(b=>b.status==="rejected"))process.exit(1);

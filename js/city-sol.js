@@ -2,7 +2,7 @@
 import {gameState} from "./state.js";
 import {souffle,THREE} from "./outils.js";
 import {ROUTE,MONDE,FRACHON} from "./donnees.js";
-import {lire,lireCm,dansAsphalte,ASPHALTE,TALUS,axeT,hTalus,piedT,dansTalus,largT,talus,SOUT,profS,profTunnel,PERIPH,relief,procheReseau,TR,trAL,trMil,trXZ} from "./city-trace.js";
+import {lire,lireCm,dansAsphalte,ASPHALTE,TALUS,axeT,hTalus,piedT,dansTalus,largT,talus,SOUT,profS,profTunnel,PERIPH,PARVIS,relief,procheReseau,TR,trAL,trMil,trXZ} from "./city-trace.js";
 import {mat,tri,quad,triangles,surfacePlane,parois,poutre,trait,cadreDe,dans} from "./textures.js";
 
 /* ---------- sol, eau, parcs, rues ---------- */
@@ -72,8 +72,9 @@ function horsTremie(poly){
   return lot;}
 for(let a=-TR.fin;a<TR.fin-.01;a+=3){const b=Math.min(TR.fin,a+3),ma=trMil(a),mb=trMil(b),p=trXZ((a+b)/2,(ma+mb)/2);if(relief(p[0],p[1])>-.05)continue;
   const w=TR.W+.15,q=[trXZ(a,ma-w),trXZ(a,ma+w),trXZ(b,mb+w),trXZ(b,mb-w)];let A=0;for(let k=0;k<4;k++){const u=q[k],v=q[(k+1)%4];A+=u[0]*v[1]-v[0]*u[1];}TREMIE.push(A>0?q:q.reverse());}
-for(const anneaux of ROUTE.trot||[])for(const t of triangles(anneaux.map(lire))){const x=(t[0].x+t[1].x+t[2].x)/3,z=(t[0].y+t[1].y+t[2].y)/3;if(Math.abs(talus(x,z))>.2)continue;
-  for(const m of horsTremie(t.map(v=>[v.x,v.y])))for(let k=2;k<m.length;k++)tri("aire",[m[0][0],-.013,m[0][1]],[m[k-1][0],-.013,m[k-1][1]],[m[k][0],-.013,m[k][1]],0xaca89d);}
+for(const[anneaux,y,col]of(ROUTE.trot||[]).map(a=>[a.map(lire),-.013,0xaca89d]).concat(PARVIS.map(a=>[a,-.011,0x9a958a])))for(const t of triangles(anneaux)){const x=(t[0].x+t[1].x+t[2].x)/3,z=(t[0].y+t[1].y+t[2].y)/3;if(Math.abs(talus(x,z))>.2)continue;
+  for(const m of horsTremie(t.map(v=>[v.x,v.y])))for(let k=2;k<m.length;k++)tri("aire",[m[0][0],y,m[0][1]],[m[k-1][0],y,m[k-1][1]],[m[k][0],y,m[k][1]],col);}
+for(const[,...massifs]of PARVIS)for(const r of massifs)surfacePlane("parc",[r],-.01,0x678447);
 for(const anneaux of ROUTE.sol)for(const t of triangles(anneaux.map(lire))){
   for(const m of horsTremie(t.map(v=>[v.x,v.y])))for(let k=2;k<m.length;k++)tri("route",[m[0][0],-.008,m[0][1]],[m[k-1][0],-.008,m[k-1][1]],[m[k][0],-.008,m[k][1]],0x4e5155);}
 

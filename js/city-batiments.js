@@ -129,13 +129,9 @@ if(relais){
 /* ---------- abris et auvents relevés sur la carte ---------- */
 const gareC=point(gameState.sStop[iC]),haluC=point(gameState.sStop[iH]);
 export function lesToits(gene){for(const code of MONDE.toits){
-  const r=lire(code),c=centre(r),a=aire(r),d=p=>Math.hypot(c[0]-p.x,c[1]-p.z);
-  if(d(haluC)<70||d(gareN)>=130&&gene(c))continue;
-  if(d(gareN)<130){ // corolles blanches du parvis
-    const R=Math.max(1.2,Math.sqrt(a/Math.PI));
-    tour(c[0],c[1],.28,.22,0,2.9,0xf1f1ec,10);tour(c[0],c[1],.22,R*.75,2.9,3.7,0xf1f1ec,10);
-    tour(c[0],c[1],R*.8,R*.86,3.66,3.95,0xf4f4f0,20);
-  }else if(d(gareC)<140){ // abris à toit vert de Commerce
+  const r=lire(code),c=centre(r),d=p=>Math.hypot(c[0]-p.x,c[1]-p.z);
+  if(d(haluC)<70||d(gareN)<40||gene(c))continue;   // Gare Nord : ses corolles sont dessinées avec la station
+  if(d(gareC)<140){ // abris à toit vert de Commerce
     surfacePlane("plat",[r],3.25,0x3f7f63);parois("plat",r,3.05,3.3,0x2e5f4a);
     for(const p of r)poutre([p[0],0,p[1]],[p[0],3.05,p[1]],.1,0x2a3330);
     parois("verre",r.slice(0,2),.4,2.7,0x9fd0bc);
