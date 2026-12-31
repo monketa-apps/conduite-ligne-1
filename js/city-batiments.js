@@ -32,6 +32,9 @@ MONDE.bat.forEach(([h,st,code],n)=>{SOCLE.h=null;
   if(L1&&!gare&&st===2&&a>2500&&Math.hypot(c[0]-gareN.x,c[1]-gareN.z)<110){gare=r;declarer(r,12);return;}
   if(L1&&!relais&&a>1500&&Math.hypot(c[0]-662,c[1]+3505)<45){relais=r;declarer(r,11);return;}
   declarer(r,h);
+  const file=(LIEUX.quaiPeniches||[]).find(([x,z])=>dans(r,x,z));
+  if(file){const m=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    for(let i=0;i<3;i++){const t=i*.345,f=t+.31,[a,b,d,e]=r.map(p=>[p[0]+file[2],p[1]+file[3]]);peniche([m(b,d,t),m(b,d,f-.06),m(m(b,d,f),m(a,e,f),.5),m(a,e,f-.06),m(a,e,t)],n+i);}return;}
   if(!L1&&profEau(c[0],c[1])===5){peniche(r,n);return;}                         // sur l'Erdre, les « bâtiments » de la carte sont des péniches
   if(RELIEF)SOCLE.h=r.reduce((s,p)=>s+altitude(p[0],p[1]),0)/r.length;   // étages de niveau
   if((LIEUX.modeles||[]).some(([x,z,d])=>Math.hypot(c[0]-x,c[1]-z)<d))return;   // modelé à la main

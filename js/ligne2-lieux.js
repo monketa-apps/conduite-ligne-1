@@ -23,6 +23,8 @@ export const LIEUX={sols2D:SOLS,altitudes:RELIEF,tranchee:null,talus:null,tremie
   circulation:{L3N:[[22],[12,7,8,6,10]],L3S:[[11,9,2,3],[26,27]],L1O:[31,45,36,42,46,48],L1E:[49,41,39,37,32],commerce:[-20,1562],feltre:[-128,1324],quaiO:[-137.6,1627.8],quaiE:[-60,1584.2]},
   /* bâtiments modelés dans city-ligne2.js : château d'eau du Bout des Landes, Petite Gare */
   modeles:[[-1964,-3970,25],[423.6,3830,12]],
+  /* long « bâtiment » de la carte au bord de l'eau : trois péniches à la file [x, z, décalage] */
+  quaiPeniches:[[140.6,359.3,-.9,.1]],
   /* revêtement des voies voisines : [x, z, rayon, couleur] ; Commerce et rue de Feltre, Pont-Rousseau */
   autresVoies:[[-60,1480,330,GRANIT],[450,3870,90,DALLE]],
   toitsModeles:[[-108,1615,42]],   // abris de la ligne 1 à Commerce

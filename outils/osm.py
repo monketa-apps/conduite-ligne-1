@@ -12,6 +12,7 @@ from shapely.ops import unary_union,substring,linemerge,polygonize
 from shapely.strtree import STRtree
 from shapely import make_valid
 import shapely
+from retouches import retoucher
 
 N,EXPORT=int(sys.argv[1]),sys.argv[2]
 # ---------- ce que la carte ne dit pas ----------
@@ -406,6 +407,7 @@ MONDE=dict(main=code(v1,100),ret=code(v2,100),st=[q for _,q in S1],st2=[q for _,
   gare=[round(v,2) for v in REPERE],partages=Z,
   **{k:[] for k in("fer","coupe","passer","fosse","creux","ponts","stade")})
 ROUTE=dict(trot=[anneaux(p) for p in polys(trot) if p.area>2],files=[[code(p),s,g] for p,s,g in files],sol=[anneaux(q) for p in polys(route) if p.area>1 for q in cases(p) if q.area>.05],rives=[code(r) for r in rives],tirets=code(tirets))
+retoucher(N,MONDE,ROUTE)
 js=lambda o:json.dumps(o,ensure_ascii=False,separators=(",",":"))
 sortie=re.sub(r"[^/]*$","",sys.argv[0])+"../js/ligne%d-donnees.js"%N
 open(sortie,"w").write("/* ligne %d : produit par outils/osm.py, ne pas modifier à la main. © contributeurs OpenStreetMap (ODbL), horaires Naolib (GTFS) */\n"%N
