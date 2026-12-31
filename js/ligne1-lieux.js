@@ -1,8 +1,10 @@
 /* ligne 1 : ouvrages et arrière-gare, relevés à la main ; toute ligne a son fichier, avec null pour ce qu'elle n'a pas */
 import {MONDE} from "./ligne1-donnees.js";
+import {FACADES} from "./ligne1-facades.js";
 
 const enM=l=>l.map(q=>[q[0]/100,q[1]/100]);
 export const LIEUX={
+  facades:FACADES,   // secteurs où les façades suivent la carte (js/facades.js)
   /* tranchée du tram sous le boulevard Benoît Frachon */
   tranchee:{x:MONDE.tranchee[0],z:MONDE.tranchee[1],plat:14,rampe:110,prof:6.2},
   /* voie en remblai : Pin Sec et Souillarderie */

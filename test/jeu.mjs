@@ -143,6 +143,13 @@ const essais={
       return TOUTES.map(q=>{let n=0;q.groupe.traverse(o=>{if(o.isMesh&&!o.isBatchedMesh){const g=o.geometry;n+=(g.index||g.attributes.position).count/3;}});return[q.type,n];});});
     assert.ok(r.length>=12);for(const[t,n]of r)assert.ok(n>2000&&n<25000,t+" : "+n+" triangles");
   },
+  async "façades"(){   // un mur mitoyen disparaît, un mur sur rue ou plus haut que son voisin reste ; chaque commerce a son mur
+    const p=await ouvrir("?ligne=1"),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
+      const{mitoyen,murCache}=await mod("facades"),{FACADES}=await mod("ligne1-facades"),{MONDE}=await mod("donnees"),{lire}=await mod("city-trace"),X=5e4,a=[[X,0],[X+10,0],[X+10,10],[X,10]],b=[[X+10,0],[X+20,0],[X+20,10],[X+10,10]];
+      mitoyen(a,12);mitoyen(b,9);
+      return{murs:[murCache(b,3,9),murCache(a,1,12),murCache(a,0,12)],perdus:Object.entries(FACADES.commerces).filter(([n,l])=>!FACADES.infos[n]||l.some(c=>c[0]>=lire(MONDE.bat[n][2]).length)).length};});
+    assert.deepEqual(r,{murs:[true,false,false],perdus:0});
+  },
   async "végétation : distances par profil"(){   // l'Ultra porte plus loin ; loin de tout, plus rien n'est dessiné
     const p=await ouvrir(),r=await p.evaluate(async()=>{const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,mod=n=>import(new URL(imp["./js/"+n+".js"],location));
       const V=await mod("vegetation"),{gameState}=await mod("state"),{couronnes}=await mod("city-arbres"),avant=gameState.camera,c=gameState.camera=avant.clone();

@@ -5,6 +5,7 @@ import {souffle,THREE} from "./outils.js";
 import {MONDE,LIEUX} from "./donnees.js";
 import {lire,point,iC,iH,iN} from "./city-trace.js";
 import {MODERNE,quad,surfacePlane,parois,bloc3,poutre,tour,dans,centre,aire} from "./textures.js";
+import {facade,gonfler as gonfle,mitoyen,murCache} from "./facades.js";
 import {yEau,profEau} from "./city-sol.js";
 import {peniche} from "./city-peniches.js";
 import {RELIEF,SOCLE,altitude} from "./relief.js";
@@ -23,9 +24,8 @@ function comble(r,y0,y1,retrait,col){
   for(let i=0;i<r.length;i++){const j=(i+1)%r.length;quad("plat",[r[i][0],y0,r[i][1]],[r[j][0],y0,r[j][1]],[int[j][0],y1,int[j][1]],[int[i][0],y1,int[i][1]],col);}
   surfacePlane("plat",[int],y1,col);
 }
-const gonfle=(r,e=.06)=>{const c=centre(r);return r.map(p=>{const dx=p[0]-c[0],dz=p[1]-c[1],l=Math.hypot(dx,dz)||1;return[p[0]+dx/l*e,p[1]+dz/l*e];});};
 const gareN=L1&&point(gameState.sStop[iN]);
-let gare=null,relais=null,flecheMax=null;
+let gare=null,relais=null,flecheMax=null;const ordinaires=[];
 MONDE.bat.forEach(([h,st,code],n)=>{SOCLE.h=null;
   const r=lire(code),c=centre(r),a=aire(r),alea1=(n*7919)%97;
   if(L1){const kx=Math.cos(47.228*Math.PI/180)*111320,X0=(-1.573381+1.555)*kx,Z0=(47.228-47.207066)*110540,X1=(-1.561086+1.555)*kx,Z1=(47.228-47.211098)*110540,l=Math.hypot(X1-X0,Z1-Z0),ux=(X1-X0)/l,uz=(Z1-Z0)/l,u=(c[0]-X0)*ux+(c[1]-Z0)*uz,v=-(c[0]-X0)*uz+(c[1]-Z0)*ux;if(u>750&&u<800&&v>25&&v<60)return;}
@@ -50,19 +50,25 @@ MONDE.bat.forEach(([h,st,code],n)=>{SOCLE.h=null;
     if(!flecheMax||a>flecheMax.a)flecheMax={a,c,h};
     return;
   }
-  if(st===3){parois("mur",r,0,h,0xa9603f,true);surfacePlane("plat",[r],h,0xaab0b0);return;}
-  if(st===2){const col=[0xbfc4c6,0xa7afb6,0xcfccc4][alea1%3];if(h>=4.5){parois("plat",r,0,1,0x6b7176);parois("mur",r,1,h-.6,col,MODERNE);}else parois("plat",r,0,h-.6,col);parois("plat",gonfle(r),h-.6,h+.15,0x6f777d);surfacePlane("plat",[r],h,0x8b9093);return;}
+  ordinaires.push([n,r,h,st,a]);mitoyen(r,st===2?h-.6:st===1&&h>=8?h-2.4:h,RELIEF?SOCLE.h:0);
+});
+/* une fois tous les voisins connus */
+for(const[n,r,h,st,a]of ordinaires){
+  const alea1=(n*7919)%97,sol=RELIEF?r.reduce((s,p)=>s+altitude(p[0],p[1]),0)/r.length:0,cache=y=>i=>murCache(r,i,y,sol);SOCLE.h=RELIEF?sol:null;
+  if(facade(n,r,h,st,a,comble))continue;
+  if(st===3){parois("mur",r,0,h,0xa9603f,true,cache(h));surfacePlane("plat",[r],h,0xaab0b0);continue;}
+  if(st===2){const col=[0xbfc4c6,0xa7afb6,0xcfccc4][alea1%3];if(h>=4.5){parois("plat",r,0,1,0x6b7176);parois("mur",r,1,h-.6,col,MODERNE,cache(h-.6));}else parois("plat",r,0,h-.6,col);parois("plat",gonfle(r),h-.6,h+.15,0x6f777d);surfacePlane("plat",[r],h,0x8b9093);continue;}
   if(st===1){
     const col=[0xf2e9d4,0xe6dabf,0xf6efe0,0xe2dcd0][alea1%4];
-    if(h>=8){parois("mur",r,0,h-2.4,col,true);parois("plat",gonfle(r),h-2.6,h-2.3,0xcfc4aa);
+    if(h>=8){parois("mur",r,0,h-2.4,col,true,cache(h-2.4));parois("plat",gonfle(r),h-2.6,h-2.3,0xcfc4aa);
       if(a<1200)comble(r,h-2.4,h,1.5,0x4a535f);else{parois("mur",r,h-2.4,h,0x6a7480,true);surfacePlane("plat",[r],h,0x4a535f);}}
-    else{parois("mur",r,0,h,col,true);surfacePlane("plat",[r],h,0x4f5862);}
-    return;
+    else{parois("mur",r,0,h,col,true,cache(h));surfacePlane("plat",[r],h,0x4f5862);}
+    continue;
   }
   const col=[0xe0dcd2,0xcdbfa9,0xebe7dc,0xbcc5c9,0xd9c3ae][alea1%5],toit=[0x8d5a48,0x5c636b,0x74675e][alea1%3];
-  parois("mur",r,0,h,col,h>=14||a>900?MODERNE:true);
+  parois("mur",r,0,h,col,h>=14||a>900?MODERNE:true,cache(h));
   if(a<260&&h<9)comble(r,h,h+2.2,2.6,toit);else surfacePlane("plat",[r],h,toit);
-});SOCLE.h=null;
+}SOCLE.h=null;
 /* texte peint sur un panneau */
 const DOS_PANNEAU=new THREE.MeshBasicMaterial({color:0x6b7176});
 const texPanneaux=new Map();
