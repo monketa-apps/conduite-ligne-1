@@ -18,7 +18,7 @@ import {mat,tri,quad,triangles,surfacePlane,parois,poutre,bloc3,trait,cadreDe,da
   /* avec du relief, le sol compte beaucoup plus de triangles : un morceau par carré de 500 m, pour ne dessiner que ceux qu'on voit */
   const carres=new Map(),pli=t=>decouper(t.map(p=>[p.x,-.05,p.y,0,0]),(...t)=>{const k=Math.floor((t[0][0]+t[1][0]+t[2][0])/1500)+","+Math.floor((t[0][2]+t[1][2]+t[2][2])/1500),w=carres.get(k)||carres.set(k,[]).get(k);for(const p of t)w.push(p[0],p[1],p[2]);});
   for(const rings of MONDE.sol)for(const t of triangles(rings.map(lire)))RELIEF?pli(t):pose(t,0);
-  const matiere=mat(0x85877a,{side:THREE.DoubleSide}).clone();matiere.userData.pbr="sol";
+  const matiere=mat(0x85877a,{side:THREE.DoubleSide}).clone();matiere.userData.pbr="sol";matiere.userData.herbe=true;
   for(const w of RELIEF?carres.values():[v]){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(w,3));g.setAttribute("genre",new THREE.Float32BufferAttribute(new Array(w.length/3).fill(6),1));g.computeVertexNormals();
     const me=new THREE.Mesh(g,matiere);me.frustumCulled=RELIEF;gameState.scene.add(me);}
   {const f=new THREE.PlaneGeometry(14000,11000,RELIEF?70:1,RELIEF?55:1);f.rotateX(-Math.PI/2);

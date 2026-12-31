@@ -3,7 +3,7 @@ import {gameState} from "./state.js";
 import {LIGNE_CHOISIE} from "./lignes.js";
 import {souffle,$,alea} from "./outils.js";
 import {LIGNE,MONDE} from "./donnees.js";
-import {LRAME,point,marque,arret,versRetour,courbeEn} from "./city-trace.js";
+import {LRAME,point,marque,arret,versRetour,courbeEn,courbes} from "./city-trace.js";
 import {signaux,majSignaux} from "./city-arbres.js";
 import {rameSuivante} from "./tram.js";
 
@@ -99,11 +99,12 @@ export function attendre(){   // la rame d'en face patiente à l'entrée de la v
   const q=gameState.retour.pt(gameState.sCroise),r=gameState.aller.proche(q.x,q.z,8);
   return !!(r&&r.s>gameState.unique.b+4&&r.s<gameState.sigTram.uniqueB+12);
 }
+const MARGE_COURBE=10;   // km/h au-dessus de la limite d'une courbe : jusque-là des points en moins, au-delà la rame déraille
 const VMAX=70/3.6;   // vitesse maximale des rames, en m/s
 export function pas(dt){
   if(E.fini)return;
   if(E.deraille){dt/=gameState.mult;gameState.accident.maj(dt);gameState.trafic.maj(dt);   // l'accident se voit à vitesse réelle, même en temps accéléré
-    if(gameState.retour.pt(gameState.sCroise).distanceToSquared(point(E.s))>6400)gameState.majCroise(dt);return;}
+    return;}
   E.t+=dt;majSignaux(dt);
   if(E.auto){E.cmd=pilote();$("levier").value=Math.round(E.cmd*100);}
   if(E.fini)return;
@@ -118,8 +119,9 @@ export function pas(dt){
   E.s+=E.v*dt;
   if(E.a<-1.55&&E.v>1&&!gameState.evt.urgence())E.brusque=true;
   if(E.v*3.6>limite(E.s)+3){E.exces+=dt;if(E.exces>1){E.exces=0;E.score-=5;dire("Trop vite",2);}}
-  const z=courbeEn(gameState.aller,E.s);
-  if(z&&E.v*3.6>z.vmax+3){gameState.accident.derailer("courbe","Courbe de "+Math.round(z.r)+" m de rayon prise à "+Math.round(E.v*3.6)+" km/h : elle est limitée à "+z.vmax+" km/h.",{c:z.c,exces:E.v*3.6-z.vmax});return;}
+  /* tout se joue au milieu de la courbe, sur la vitesse affichée */
+  const kmh=Math.round(E.v*3.6),z=courbes(gameState.aller).find(z=>{const m=(z.a+z.b)/2;return avant<m&&E.s>=m&&kmh>z.vmax+MARGE_COURBE;});
+  if(z){gameState.accident.derailer("courbe","Courbe de "+Math.round(z.r)+" m de rayon prise à "+kmh+" km/h : elle est limitée à "+z.vmax+" km/h, et la rame déraille au-delà de "+(z.vmax+MARGE_COURBE)+" km/h.",{c:z.c,exces:kmh-z.vmax});return;}
   for(const g of signaux)if(g.stop&&avant<g.s&&E.s>=g.s){E.score-=200;dire("Signal d'arrêt franchi");}
   /* portes et voyageurs */
   E.ouv+=Math.max(-dt/1.4,Math.min(dt/1.4,(E.portes?1:0)-E.ouv));

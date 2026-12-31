@@ -97,6 +97,28 @@ const essais={
   },
   async "reprise en station"(){await reprise(3,E=>E.servi&&E.portes&&E.quai>1);},
   async "reprise à l'arrière-gare"(){await reprise(20,E=>E.manoeuvre&&E.v>2);},
+  async "ligne 2 : collisions en chaîne"(){
+    const p=await ouvrir("?ligne=2"),r=await p.evaluate(async()=>{
+      const imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports,m=f=>import(new URL(imp["./js/"+f],location));
+      const{gameState:g}=await m("state.js"),{courbes,versRetour}=await m("city-trace.js"),{placer}=await m("tram.js"),{POTEAUX}=await m("textures.js"),{E,pas,partir}=__jeu;
+      if(document.getElementById("imprevus").textContent.includes("oui"))document.getElementById("imprevus").click();
+      const z=courbes(g.aller).find(z=>Math.abs(z.a-593)<3),mil=(z.a+z.b)/2,plat=g.scene.children.filter(o=>o.isBatchedMesh).map(o=>o.geometry.attributes.position),avant=plat.map(a=>a.array.slice());
+      const change=()=>plat.reduce((n,a,i)=>n+a.array.reduce((s,v,k)=>s+(v!==avant[i][k]),0),0);
+      const poser=()=>{placer(g.rame,E.s,g.aller);placer(g.croise,g.sCroise,g.retour);g.accident.poser();};
+      /* distance entre les axes des caisses des deux rames */
+      const ecart=()=>{const l=r=>r.mods.flatMap((o,i)=>{const L=r.MODS[i].len/2,q=[];for(let k=-L;k<=L;k++)q.push([o.position.x+Math.sin(o.rotation.y)*k,o.position.z+Math.cos(o.rotation.y)*k]);return q;}),B=l(g.croise);return Math.min(...l(g.rame).map(a=>Math.min(...B.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1])))));};
+      partir(0,g.sens);E.auto=false;E.s=mil-20;E.k=g.sStop.findIndex(s=>s>mil+60);E.servi=true;
+      for(let i=0;i<300&&!E.deraille;i++){E.v=58/3.6;g.placerCroise(versRetour(mil)-10);g.sCroise=versRetour(mil)-10;g.Q.quai=false;g.Q.v=8;pas(1/60);}
+      /* une vraie voiture de la circulation, mise sur le passage de la rame */
+      const vrai=g.trafic.aPortee,auto=vrai(E.s,0,1e9)[0],q=g.aller.pt(E.s+5),b=g.aller.pt(E.s+6);let prise=false;
+      g.trafic.aPortee=()=>{if(prise||!auto)return[];return[{a:auto.a,p:{x:q.x,y:q.y,z:q.z,dx:b.x-q.x,dz:b.z-q.z}}];};const ote=g.trafic.enlever;g.trafic.enlever=a=>{prise=true;return ote(a);};
+      let mini=99,n=0;for(;n<600&&!document.getElementById("perte").open;n++){pas(1/60);poser();mini=Math.min(mini,ecart());}
+      g.trafic.aPortee=vrai;g.trafic.enlever=ote;
+      const c=g.accident.bilan(),o={mini,n,rames:c.rames,poteaux:c.poteaux.length,vehicules:c.vehicules,change:change(),roulis:Math.max(...g.croise.mods.map(m=>Math.abs(m.rotation.z))),texte:document.getElementById("perte-txt").textContent,face:g.croise,total:POTEAUX.length};
+      const face=g.croise;document.getElementById("recommencer").click();poser();o.apres=[change(),g.accident.bilan(),Math.max(...face.mods.map(m=>Math.abs(m.rotation.z)))];delete o.face;return o;});
+    assert.ok(r.mini>2.4,"les rames ne se traversent pas : "+JSON.stringify(r));assert.ok(r.rames===1&&r.roulis>.1&&r.texte.includes("autre rame"),"la rame d'en face déraille : "+JSON.stringify(r));
+    assert.ok(r.poteaux>0&&r.change>0&&r.vehicules===1&&r.n<600&&r.total>500,JSON.stringify(r));assert.deepEqual(r.apres,[0,null,0],"tout est remis en place");
+  },
   async "courbes et accidents"(){
     const p=await ouvrir(),r=await p.evaluate(async()=>{const{E,pas,evt}=__jeu,imp=JSON.parse(document.querySelector("script[type=importmap]").textContent).imports;
       const{courbes,vitesseCourbe}=await import(new URL(imp["./js/city-trace.js"],location)),{gameState}=await import(new URL(imp["./js/state.js"],location));
@@ -104,13 +126,17 @@ const essais={
       __jeu.choisirTrajet("Beaujoire|François Mitterrand|1");E.auto=false;const zones=courbes(gameState.aller).map(z=>[z.r,z.vmax]),virage=courbes(gameState.aller).find(z=>z.vmax===25);
       /* roule à vitesse constante jusqu'à l'accident, au plus 20 s */
       const rouler=(type,s,kmh)=>{__jeu.partir(0,1);evt.forcer(type,s,{dir:[1,0]});E.s=s-45;E.k=gameState.sStop.findIndex(x=>x>s+60);E.servi=true;
-        for(let i=0;i<1200&&!E.deraille&&!E.secours&&!evt.liste().some(e=>e.choc);i++){E.v=kmh/3.6;pas(1/60);}return E.deraille?"déraille":E.secours?"secours":evt.liste().some(e=>e.choc)?"choc":"rien";};
-      const o={seuils,zones,lent:rouler("travaux",virage.a,25),vite:rouler("travaux",virage.a,45)};
+        for(let i=0;i<1200&&!E.deraille&&!E.secours&&!evt.liste().some(e=>e.choc);i++){E.v=(typeof kmh==="function"?kmh(E.s):kmh)/3.6;pas(1/60);}return E.deraille?"déraille":E.secours?"secours":evt.liste().some(e=>e.choc)?"choc":"rien";};
+      /* dans la courbe : points perdus jusqu'à 10 km/h de trop, déraillement au milieu seulement, rien si on a freiné avant ou accéléré après */
+      const milieu=(virage.a+virage.b)/2,courbe=v=>{const q=rouler("travaux",virage.a,v);return[q,E.score,E.s-milieu];};
+      const o={seuils,zones,c25:courbe(25),c35:courbe(35),c36:courbe(36),freine:courbe(s=>s<milieu-3?45:35),sortie:courbe(s=>s<milieu+3?35:45),lent:rouler("travaux",virage.a,25),vite:rouler("travaux",virage.a,45)};
       for(let i=0;i<600&&!document.getElementById("perte").open;i++)pas(1/30);o.fenetre=document.getElementById("perte").open;document.getElementById("recommencer").click();o.apres=[E.deraille,document.getElementById("perte").open,E.v];
       for(const t of["voiture","panne"])for(const v of[17,23])o[t+v]=rouler(t,4362,v);
       for(const t of["manif","pieton"]){o[t]=rouler(t,4362,20);while(E.v>0)pas(1/60);E.cmd=1;const s=E.s;let d=0;while(E.secours>0){pas(.05);d+=.05;}o[t+"Attente"]=Math.round(d);o[t+"Bouge"]=E.s-s;}
       return o;});
     assert.deepEqual(r.seuils,[10,15,15,25,25,40,40,99]);assert.ok(r.zones.length>5&&r.zones.every(z=>z[0]>30),"rayons plausibles : "+JSON.stringify(r.zones));
+    assert.ok(r.c25[0]==="rien"&&r.c35[0]==="rien"&&r.c35[1]<r.c25[1],"10 km/h de trop : des points en moins "+JSON.stringify([r.c25,r.c35]));
+    assert.ok(r.c36[0]==="déraille"&&r.c36[2]>=0&&r.c36[2]<1,"déraille au milieu : "+r.c36);assert.deepEqual([r.freine[0],r.sortie[0]],["rien","rien"]);
     assert.deepEqual([r.lent,r.vite,r.fenetre,r.apres],["rien","déraille",true,[false,false,0]]);
     assert.deepEqual([r.voiture17,r.voiture23,r.panne17,r.panne23],["choc","déraille","choc","déraille"]);
     for(const t of["manif","pieton"])assert.ok(r[t]==="secours"&&r[t+"Attente"]===120&&r[t+"Bouge"]<.2,t+" : "+JSON.stringify(r));

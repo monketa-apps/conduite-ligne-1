@@ -133,6 +133,10 @@ for(const[k,f]of Object.entries({parc:"sol",route:"sol",aire:"sol",lit:"sol",pas
 laque.userData.pbr="tramBody";verre.userData.pbr="tramGlass";
 export const lots=new Map(),zones=[],teinte=new THREE.Color();
 const UV0=[.05,.05];
+/* poteaux qu'une rame déraillée peut renverser : chacun retient où sont ses triangles dans la géométrie groupée (voir l'assemblage dans city-arbres.js)
+   { x, y, z, poser(M) : le dessine déplacé par la matrice M, butee(dx, dz) : angle où il touche le sol } */
+export const POTEAUX=[];let enCours=null;
+export function poteau(p,dessin){enCours=[];dessin();POTEAUX.push({x:p.x,y:p.y,z:p.z,l:enCours});enCours=null;}
 export function tri(m,a,b,c,col,ua=UV0,ub=UV0,uc=UV0){
   if(gameState.CALQUE==="off")return;
   const k=(gameState.CALQUE||"")+m+":"+Math.floor(a[0]/250)+","+Math.floor(a[2]/250);
@@ -140,7 +144,7 @@ export function tri(m,a,b,c,col,ua=UV0,ub=UV0,uc=UV0){
   let L=lots.get(k);if(!L)lots.set(k,L={m,p:[],c:[],u:[],g:[],cal:gameState.CALQUE});
   const e=Math.max(a[1],b[1],c[1])-Math.min(a[1],b[1],c[1]),q=e<Math.max(.5,.25*large_)?genreSol(m,col):0;
   teinte.set(col);
-  const pose=(a,b,c,ua,ub,uc)=>{L.g.push(q,q,q);
+  const pose=(a,b,c,ua,ub,uc)=>{if(enCours)enCours.push([L,L.p.length]);L.g.push(q,q,q);
     L.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
     for(let i=0;i<3;i++)L.c.push(teinte.r,teinte.g,teinte.b);
     L.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);};
@@ -194,7 +198,7 @@ export function tour(x,z,r0,r1,y0,y1,col,n=18){
     quad("plat",p(r0,a,y0),p(r0,b,y0),p(r1,b,y1),p(r1,a,y1),col);
     if(r1>.05)tri("plat",[x,y1,z],p(r1,a,y1),p(r1,b,y1),col);}
 }
-/* voies pavées : partout le même gris. En standard et en ultra, une matière tirée d'une photo suit les rails. u : décalage par rapport à l'axe, plus 100 (ailleurs u reste sous 50) ; v : distance le long de la voie, en mètres, ramenée près de 0 pour la précision */
+/* voies pavées : partout le même gris. En standard et en ultra, le pavé dessiné par pavesPBR suit les rails. u : décalage par rapport à l'axe, plus 100 (ailleurs u reste sous 50) ; v : distance le long de la voie, en mètres, ramenée près de 0 pour la précision */
 export const PAVE_VOIE=0x84868a;
 export const uvPaves=(c,a,b,a2,b2,s,t)=>{if(c!==PAVE_VOIE)return null;const o=Math.floor(s/2.4)*2.4;return[[100+a,s-o],[100+b,s-o],[100+b2,t-o],[100+a2,t-o]];};
 /* ruban le long d'un chemin, entre les décalages a et b : facettes courtes en courbe, longues en ligne droite */
@@ -353,9 +357,99 @@ function*facadePBR(N,couche,normales){
   if(normales)sobel(H,N,150,B,0);
   return[A,B];
 }
+/* pavés usés des voies, dessinés pierre par pierre : 2,40 m de côté, sans raccord visible, rangs en travers des rails. Rend [couleur, pentes + rugosité] */
+function*pavesPBR(N){
+  let g=2718;const h=()=>(g=(g*48271)%2147483647)/2147483647,mm=2400/N,P=N*N;for(let i=0;i<9;i++)h();
+  /* bruit qui se répète : n mailles par côté, plusieurs finesses */
+  const bruit=(n,tours)=>{const o=new Float32Array(P);let f=.5;
+    for(let t=0;t<tours&&n<=N;t++,n*=2,f/=2){const v=Float32Array.from({length:n*n},h);
+      for(let y=0;y<N;y++){let w=y/N*n;const j=w|0,J=(j+1)%n*n;w-=j;w=w*w*(3-2*w);
+        for(let x=0;x<N;x++){let u=x/N*n;const i=u|0,I=(i+1)%n;u-=i;u=u*u*(3-2*u);const a=v[j*n+i],b=v[J+i];o[y*N+x]+=f*(a+(v[j*n+I]-a)*u+(b+(v[J+I]-b)*u-a-(v[j*n+I]-a)*u)*w-.5);}}}
+    return o;};
+  const large=bruit(3,3);yield;const bosses=bruit(26,3);yield;const eclats=bruit(64,3);yield;const fin=bruit(300,2);yield;const grains=bruit(512,2);yield;
+  const H=new Float32Array(P),C=new Float32Array(P*3),R=new Float32Array(P),D=new Float32Array(P).fill(-99);
+  /* les joints : sable sombre, un peu de mousse par endroits */
+  for(let k=0;k<P;k++){const s=.27+fin[k]*.34+grains[k]*.2+eclats[k]*.12,m=Math.max(0,Math.min(1,large[k]*5-.35))*.5;H[k]=-9+fin[k]*3+eclats[k]*3;R[k]=.96;C[k*3]=s*(1-m*.25);C[k*3+1]=s*(.98+m*.08);C[k*3+2]=s*(.93-m*.3);}
+  yield;
+  const RANGS=20,pas=2400/RANGS;let ligne=0;
+  const bords=[];for(let j=0;j<RANGS;j++)bords.push(ligne=(h()-.5)*9);
+  for(let j=0;j<RANGS;j++){
+    /* des pierres de 9 à 19 cm, ramenées à la largeur de la dalle */
+    const l=[];let total=0;while(total<2330){const w=92+h()*62+(h()<.18?34:0);l.push(w);total+=w;}
+    let x0=h()*140;const e=2400/total,bas=j*pas+bords[j],haut=(j+1)*pas+bords[(j+1)%RANGS],onde=h()*6.28;
+    const yb=(x,b,k)=>b+Math.sin(x/2400*6.2832*2+k*1.7)*3.5;
+    for(const w0 of l){
+      const w=w0*e,j1=1.4+h()*2.6,j2=1.4+h()*2.6,j3=1.2+h()*2.6,j4=1.2+h()*2.6,q=()=>(h()-.5)*9;
+      const A=[[x0+j1+q(),yb(x0,bas,j)+j3+q()],[x0+w-j2+q(),yb(x0+w,bas,j)+j3+q()],[x0+w-j2+q(),yb(x0+w,haut,j+1)-j4+q()],[x0+j1+q(),yb(x0,haut,j+1)-j4+q()]];
+      const cotes=A.map((a,i)=>{const b=A[(i+1)%4],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);return[-dy/L,dx/L,(a[0]*dy-a[1]*dx)/L];});
+      const cx=x0+w/2,cy=(bas+haut)/2,rond=3.5+h()*6,px=(h()-.5)*.05,py=(h()-.5)*.05,niveau=(h()-.5)*3.2,usure=.5+h()*.5,dec=(h()*N|0)*N+(h()*N|0);
+      /* gris de granit : plus ou moins clair, tirant vers le bleu, le beige ou, rarement, le roux */
+      const r=h(),clair=.50+(h()+h()-1)*.11,te=r<.5?[.985,1,1.025]:r<.9?[1.012,1,.982]:r<.95?[1.018,1,.978]:[.97,1,1.02],moucheture=.6+h()*.8;
+      const xa=Math.floor(Math.min(A[0][0],A[3][0])/mm)-1,xb=Math.max(A[1][0],A[2][0])/mm+1,ya=Math.floor(Math.min(A[0][1],A[1][1])/mm)-1,yz=Math.max(A[2][1],A[3][1])/mm+1;
+      for(let Y=ya;Y<=yz;Y++)for(let X=xa;X<=xb;X++){
+        const x=X*mm,y=Y*mm,k=((Y%N+N)%N)*N+(X%N+N)%N,kk=(k+dec)%P;
+        /* distance au bord, coins arrondis, arête ébréchée */
+        let s=0;for(const c of cotes){s+=Math.exp(-(c[0]*x+c[1]*y+c[2])/rond);}
+        const d=-Math.log(s)*rond+eclats[kk]*10+fin[kk]*3+bosses[kk]*5;if(d<=0||d<=D[k])continue;D[k]=d;
+        const b=1-Math.exp(-d/(4+usure*5.5)),grain=fin[kk],sel=grains[kk],creux=Math.max(0,-bosses[kk]-.13)*usure;
+        H[k]=-7+b*(8.5+niveau)+b*((x-cx)*px+(y-cy)*py)+bosses[kk]*7.5*b+eclats[kk]*5+grain*2.2-creux*9;
+        /* le dessus, poli, est plus clair ; le pourtour garde la crasse */
+        const pt=Math.max(0,sel-.13)*.55-Math.max(0,-.13-sel)*.8;
+        const v=(clair+bosses[kk]*.16+eclats[kk]*.13+grain*.12+sel*.08+pt*moucheture+large[k]*.13-creux*.5)*(.6+.4*(1-Math.exp(-d/6)))*(1+(b-.8)*.12);
+        for(let c=0;c<3;c++)C[k*3+c]=v*te[c];R[k]=.93-b*.17*usure+eclats[kk]*.12;}
+      x0+=w;}
+    yield;}
+  const A=new Uint8Array(P*4),B=new Uint8Array(P*4);let m=0;
+  for(let k=0;k<P;k++){m+=C[k*3+1];}m=.49/(m/P);          // la teinte moyenne ne dépend pas du tirage
+  for(let k=0;k<P;k++){for(let c=0;c<3;c++)A[k*4+c]=Math.max(0,Math.min(255,C[k*3+c]*m*255));A[k*4+3]=B[k*4+3]=255;B[k*4+2]=Math.max(0,Math.min(255,R[k]*255));}
+  yield;sobel(H,N,4,B,0);return[A,B];
+}
+/* ballast et gazon, 2,40 m de côté, sans raccord visible : [écarts de teinte du ballast, ceux du gazon, pentes des deux (ballast en rouge et vert, gazon en bleu et alpha)].
+   La teinte se multiplie à la couleur du sol (128 : inchangée), pour servir au ballast gris comme au brun-rouge, et suivre les saisons */
+function*ballastHerbe(N){
+  let g=6151;const h=()=>(g=(g*48271)%2147483647)/2147483647,mm=2400/N,P=N*N;for(let i=0;i<9;i++)h();
+  const H=new Float32Array(P),C=new Float32Array(P*3),S=new Uint8Array(P*4),mod=(x)=>((x%N)+N)%N;
+  const sortir=()=>{const d=new Uint8Array(P*4),m=[0,0,0];for(let k=0;k<P*3;k++)m[k%3]+=C[k]/P;
+    for(let k=0;k<P;k++){for(let c=0;c<3;c++)d[k*4+c]=Math.min(255,C[k*3+c]/m[c]*128);d[k*4+3]=255;}return d;};
+  /* ballast : pierres concassées de 3 à 6 cm, chacune un petit polyèdre ; la plus haute cache les autres */
+  H.fill(-60);C.fill(.12);
+  const n=56,pas=2400/n;
+  for(let e=0;e<4;e++){for(let j=0;j<n;j++){for(let i=0;i<n;i++){
+      const x0=(i+h())*pas,y0=(j+h())*pas,r=15+h()*h()*17,z0=(e-3)*7+h()*16,al=.72+h()*.5,ang=h()*3.14,ca=Math.cos(ang),sa=Math.sin(ang),f=[];
+      for(let k=0,q=0;k<7;k++){q+=.55+h()*.7;f.push([Math.cos(q),Math.sin(q),r*(.75+h()*.45),1.1+h()*1.6]);}                       // flancs
+      for(let k=0;k<3;k++){const q=h()*6.283,p=.08+h()*.42;f.push([Math.cos(q),Math.sin(q),r*(.5+h()*.22)/p,p]);}                  // dessus, à peine penché
+      const ton=.74+h()*.46+(h()<.07?.28:0)-(h()<.1?.22:0),ch=(h()-.5)*.10,R=r*1.45,facette=f.map(()=>.9+h()*.2);
+      for(let Y=Math.floor((y0-R)/mm);Y<=(y0+R)/mm;Y++)for(let X=Math.floor((x0-R)/mm);X<=(x0+R)/mm;X++){
+        const dx=X*mm-x0,dy=Y*mm-y0,u=(dx*ca+dy*sa)*al,v=(-dx*sa+dy*ca)/al;let z=1e9,w=0;
+        for(let k=0;k<f.length;k++){const q=f[k],t=(q[2]-u*q[0]-v*q[1])*q[3];if(t<z){z=t;w=k;}}
+        if(z<0)continue;const k=mod(Y)*N+mod(X),hz=z0+Math.min(z,r*1.1);if(hz<=H[k])continue;H[k]=hz;
+        const s=ton*facette[w]*(w>6?1.05:.9)*(.95+h()*.1);C[k*3]=s*(1+ch);C[k*3+1]=s;C[k*3+2]=s*(1-ch);}
+    }if(j%8===0)yield;}}
+  /* le creux entre deux pierres reste sombre */
+  const flou=(H,r)=>{const o=new Float32Array(P),t=new Float32Array(P),L=2*r+1;
+    for(let y=0;y<N;y++){let s=0;for(let x=-r;x<=r;x++)s+=H[y*N+mod(x)];for(let x=0;x<N;x++){t[y*N+x]=s/L;s+=H[y*N+mod(x+r+1)]-H[y*N+mod(x-r)];}}
+    for(let x=0;x<N;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[mod(y)*N+x];for(let y=0;y<N;y++){o[y*N+x]=s/L;s+=t[mod(y+r+1)*N+x]-t[mod(y-r)*N+x];}}
+    return o;};
+  const ombrer=(r,p,mini)=>{const m=flou(H,Math.max(1,Math.round(r/mm)));for(let k=0;k<P;k++){const a=Math.max(mini,Math.min(1.12,1+(H[k]-m[k])*p));C[k*3]*=a;C[k*3+1]*=a;C[k*3+2]*=a;}};
+  ombrer(16,.03,.3);yield;sobel(H,N,2.4,S,0);const ballast=sortir();yield;
+  /* gazon : brins courts couchés dans tous les sens, quelques-uns secs, sur un fond de terre et d'ombre */
+  H.fill(-14);for(let k=0;k<P;k++){const s=.42+h()*.12;C[k*3]=s*.9;C[k*3+1]=s;C[k*3+2]=s*.8;}
+  const touffes=Array.from({length:400},()=>[h(),h(),h()]);
+  for(let i=0;i<150000;i++){
+    const T=touffes[h()*400|0],pres=h()<.3,x0=(pres?T[0]+(h()+h()-1)*.05:h())*2400,y0=(pres?T[1]+(h()+h()-1)*.05:h())*2400,L=22+h()*42,la=2.1+h()*1.9,z0=h()*13-6+(pres?4:0);
+    let a=h()*6.283;const tour=(h()-.5)*.05,sec=h()<.03,v=.62+h()*.62+(pres?(T[2]-.5)*.16:0),ja=sec?1.55:.86+h()*.32,bl=sec?1.05:.72+h()*.5,vv=sec?1.12:1;
+    let x=x0,y=y0;for(let d=0;d<L;d+=mm*.9){const q=d/L,l=la*(1-q*q*.8),z=z0+Math.sin(q*2.4)*9,s=v*(.78+q*.32),nx=-Math.sin(a),ny=Math.cos(a);
+      for(let o=-l/2;o<=l/2+.01;o+=mm*.9){const k=mod(Math.round((y+ny*o)/mm))*N+mod(Math.round((x+nx*o)/mm));if(z<=H[k])continue;H[k]=z;C[k*3]=s*ja;C[k*3+1]=s*vv;C[k*3+2]=s*bl;}
+      x+=Math.cos(a)*mm*.9;y+=Math.sin(a)*mm*.9;a+=tour*mm;}
+    if(i%5000===0)yield;}
+  ombrer(9,.024,.6);yield;
+  /* sans grandes taches : vues de loin, elles dessineraient des rayures régulières */
+  for(let c=0;c<3;c++){const V=new Float32Array(P);for(let k=0;k<P;k++)V[k]=C[k*3+c];const M=flou(flou(V,Math.round(45/mm)),Math.round(45/mm));for(let k=0;k<P;k++)C[k*3+c]/=M[k];}yield;sobel(H,N,.9,S,2);
+  return[ballast,sortir(),S];
+}
 /* toutes les images d'un profil, l'une après l'autre : rien ici ne dépend du reste du jeu, pour pouvoir tourner dans un autre fil */
 function*peindre(N,haut){
-  const s=yield*reliefs(N,true),o={sol:s.d};
+  const s=yield*reliefs(N,true),o={sol:s.d};[o.paveC,o.paveE]=yield*pavesPBR(N);let p;[o.ballast,o.herbe,p]=yield*ballastHerbe(N);if(haut)o.pentes=p;
   if(haut){o.n1=new Uint8Array(N*N*4);o.n2=new Uint8Array(N*N*4);for(const[k,c,f]of[[0,0,14],[1,2,20],[2,0,14],[3,2,20]]){sobel(s.ch[k],N,f,k<2?o.n1:o.n2,c);yield;}}
   /* les couches de façades l'une derrière l'autre : f, couleur et rugosité ; e, pentes et lumières, ou les lumières seules (un octet au lieu de quatre) quand il n'y a pas de relief.
      1024 points dans tous les profils : à 2048, elles prendraient à elles seules 256 Mo de mémoire graphique */
@@ -369,22 +463,13 @@ let ouvrier=null;
 async function fabriquer(nom,tour){
   const N=TAILLES[nom],haut=nom==="high";ouvrier?.terminate();ouvrier=null;
   try{
-    const url=URL.createObjectURL(new Blob([[reliefs,sobel,facadePBR,peindre].join("\n")+";const g=peindre("+N+","+haut+");let e;do e=g.next();while(!e.done);postMessage(e.value,Object.values(e.value).map(a=>a.buffer));"],{type:"text/javascript"}));
+    const url=URL.createObjectURL(new Blob([[reliefs,sobel,facadePBR,pavesPBR,ballastHerbe,peindre].join("\n")+";const g=peindre("+N+","+haut+");let e;do e=g.next();while(!e.done);postMessage(e.value,Object.values(e.value).map(a=>a.buffer));"],{type:"text/javascript"}));
     const w=ouvrier=new Worker(url),o=await new Promise((oui,non)=>{w.onmessage=e=>oui(e.data);w.onerror=e=>{e.preventDefault();non(e);};});
     w.terminate();URL.revokeObjectURL(url);return o;
   }catch(e){
     const g=peindre(N,haut);
     for(let t=performance.now(),e;;){e=g.next();if(tour!==demande)return null;if(e.done)return e.value;if(performance.now()-t>8){await new Promise(r=>setTimeout(r,8));t=performance.now();}}
   }
-}
-/* pavés des voies tirés de photos (modeles/sols) : C, couleur ; E, pentes et rugosité. S'il en manque une, les pavés dessinés restent */
-const PAVES_PHOTO=false;   // à passer à true une fois paveC.webp et paveE.webp dans modeles/sols/ : leurs droits ne sont pas réglés, elles ne sont pas dans le dépôt
-async function chargerPaves(){
-  if(!PAVES_PHOTO)return{};
-  const o={},l=await Promise.allSettled(["paveC","paveE"].map(async n=>{const t=await new THREE.TextureLoader().loadAsync("./modeles/sols/"+n+".webp");
-    t.wrapS=t.wrapT=THREE.RepeatWrapping;Object.defineProperty(t,"anisotropy",{get:()=>ANISO.n,set:()=>{}});o[n]=t;}));
-  if(l.every(r=>r.status==="fulfilled"))return o;
-  for(const t of Object.values(o))t.dispose();console.warn("pavés des voies : images absentes");return{};
 }
 let demande=0,jeu=null;                // jeu : les textures et matières en place {nom, tex, faites}
 const CIEL={rt:null,gen:null};          // reflets : image du ciel, de l'horizon et du sol, refaite quand l'heure ou le temps change
@@ -401,6 +486,8 @@ export function disposeTextures(){
   CIEL.rt?.dispose();CIEL.gen?.dispose();CIEL.rt=CIEL.gen=null;jeu=null;AMIS.forEach(refleter);
 }
 /* la version réaliste d'une matière : mêmes couleurs, image et réglages (partagés, ils continuent de suivre l'heure) */
+/* une image de 2,40 m lue à deux endroits et mélangée par grandes taches : la répétition ne se voit plus */
+export function sansRepetition(t){const q=T.positionWorld.xz.div(2.4),k=T.smoothstep(.4,.6,T.texture(SOLTEX,T.positionWorld.xz.div(31)).level(5).b);return T.mix(T.texture(t,q),T.texture(t,q.add(T.vec2(.37,.61))),k);}
 function realiste(m){
   let v=jeu.faites.get(m);if(v)return v;
   const haut=jeu.nom==="high",f=m.userData.pbr,X=jeu.tex,verni=haut&&(f==="tramBody"||f==="tramGlass");
@@ -409,19 +496,19 @@ function realiste(m){
   if(m.solPart!==undefined)v.solPart=m.solPart;if(CIEL.rt)v.envMap=CIEL.rt.texture;
   const{float,vec3,mix,step,smoothstep,texture,positionWorld:M,normalWorldGeometry:ng}=T,plat=T.abs(ng.y);
   if(f==="sol"){
-    v.solTex=X.sol;const paves=m===MAT.lit&&X.paveC;if(paves)v.paves=X.paveC;
+    v.solTex=X.sol;const paves=m===MAT.lit,vert=paves||m===MAT.parc||m.userData.herbe;if(vert)v.sols={pave:paves&&X.paveC,ballast:paves&&X.ballast,herbe:X.herbe};
     const g0=T.floor(T.attribute("genre","float").add(.5)),g=T.select(g0.equal(9),float(2),g0),est=k=>T.step(T.abs(g.sub(k)),.4),pl=smoothstep(.3,.75,plat);
     const ech=float(3).add(est(2).mul(-.6)).add(est(3).mul(1.5)).add(est(4)).sub(est(5)).add(est(6).mul(5)).sub(est(7).mul(2.1)).add(est(8).mul(4)),q=M.xz.div(ech);
     /* sec : mat ; sous la pluie : pellicule d'eau, et flaques presque lisses là où la couleur les pose déjà (gameState.SOL) */
     const herbe=est(4).add(est(6)).min(1),flaque=smoothstep(.52,.6,texture(SOLTEX,M.xz.div(29)).level(4).b).mul(step(.5,g));
     v.roughnessNode=mix(float(.93).sub(est(2).add(est(7)).mul(.12)),mix(float(.42),float(.06),flaque),MOUILLE.mul(pl).mul(herbe.oneMinus())).add(NEIGE.mul(.05)).min(1);v.metalness=0;
-    const uvP=paves&&T.uv(),photo=paves&&step(50,uvP.x).mul(pl),relief=paves&&texture(X.paveE,uvP.div(2.4));   // pentes, rugosité
-    if(paves)v.roughnessNode=mix(v.roughnessNode,mix(relief.b,mix(float(.42),float(.06),flaque),MOUILLE).add(NEIGE.mul(.05)).min(1),photo);
+    const uvP=paves&&T.uv(),voie=paves&&step(50,uvP.x).mul(pl),relief=paves&&texture(X.paveE,uvP.div(2.4));   // pentes, rugosité
+    if(paves)v.roughnessNode=mix(v.roughnessNode,mix(relief.b,mix(float(.42),float(.06),flaque),MOUILLE).add(NEIGE.mul(.05)).min(1),voie);
     if(haut){
-      const n1=texture(X.n1,q),n2=texture(X.n2,q),pente=n1.rg.mul(est(1).add(est(3)).mul(.6)).add(n1.ba.mul(est(2))).add(n2.rg.mul(est(4))).add(n2.ba.mul(est(5).add(est(7))));
-      const poids=est(1).add(est(3)).mul(.6).add(est(2)).add(est(4)).add(est(5)).add(est(7)),d=pente.sub(poids.mul(.50196)).mul(2).mul(MOUILLE.mul(flaque).mul(.92).oneMinus()).mul(NEIGE.mul(.7).oneMinus()).mul(smoothstep(12,70,T.positionView.length()).oneMinus());   // au loin le relief scintillerait
+      const n1=texture(X.n1,q),n2=texture(X.n2,q),p2=vert&&sansRepetition(X.pentes),pente=n1.rg.mul(est(1).add(est(3)).mul(.6)).add(n1.ba.mul(est(2))).add((vert?p2.ba:n2.rg).mul(est(4).add(est(6).mul(.6)))).add((paves?p2.rg:n2.ba).mul(est(5))).add(n2.ba.mul(est(7)));
+      const poids=est(1).add(est(3)).mul(.6).add(est(2)).add(est(4)).add(est(6).mul(vert?.6:0)).add(est(5)).add(est(7)),d=pente.sub(poids.mul(.50196)).mul(2).mul(MOUILLE.mul(flaque).mul(.92).oneMinus()).mul(NEIGE.mul(.7).oneMinus()).mul(smoothstep(12,70,T.positionView.length()).oneMinus());   // au loin le relief scintillerait
       v.normalNode=T.select(plat.greaterThan(.7),T.cameraViewMatrix.transformDirection(vec3(d.x,1,d.y).normalize()),T.normalViewGeometry.mul(T.faceDirection));
-      if(paves)v.normalNode=mix(v.normalNode,T.normalMap(vec3(relief.rg,1)),photo.mul(smoothstep(12,70,T.positionView.length()).oneMinus()).mul(NEIGE.mul(.7).oneMinus())).normalize();
+      if(paves)v.normalNode=mix(v.normalNode,T.normalMap(vec3(relief.rg,1)),voie.mul(smoothstep(12,70,T.positionView.length()).oneMinus()).mul(NEIGE.mul(.7).oneMinus())).normalize();
     }
   }else if(f==="facade"){
     const u=T.uv(),couche=coucheFacade(),q=u.div(8),a=texture(X.f,q).depth(couche),b=texture(X.e,q).depth(couche),lum=haut?b.b:b.r;
@@ -462,8 +549,8 @@ export async function choisirMatieres(nom,racines,ciel){
   if((jeu?jeu.nom:"low")===nom&&!choisirMatieres.vers||choisirMatieres.vers===nom)return;
   const tour=++demande;choisirMatieres.vers=nom;let tex=null;
   if(nom!=="low"){
-    const[o,p]=await Promise.all([fabriquer(nom,tour),chargerPaves()]);if(!o||tour!==demande){for(const t of Object.values(p))t.dispose();return;}
-    tex=p;for(const k in o)tex[k]=k==="f"||k==="e"?texDonnees(o[k],1024,7):texDonnees(o[k],TAILLES[nom]);
+    const o=await fabriquer(nom,tour);if(!o||tour!==demande)return;
+    tex={};for(const k in o)tex[k]=k==="f"||k==="e"?texDonnees(o[k],1024,7):texDonnees(o[k],TAILLES[nom]);
   }else{ouvrier?.terminate();ouvrier=null;}
   disposeTextures();choisirMatieres.vers=null;
   if(tex){jeu={nom,tex,faites:new Map(),id:nom+tour};majReflets(ciel);}

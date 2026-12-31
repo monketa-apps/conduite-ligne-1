@@ -3,7 +3,7 @@ import {gameState} from "./state.js";
 import {THREE} from "./outils.js";
 import {MONDE,LIEUX} from "./donnees.js";
 import {lire,lireCm,chemin} from "./city-trace.js";
-import {quad,tri,bloc3,poutre,tour,parois,surfacePlane,centre,dans} from "./textures.js";
+import {quad,tri,bloc3,poutre,poteau,tour,parois,surfacePlane,centre,dans} from "./textures.js";
 import {enRoute,distVoie,surFerG} from "./city-voies.js";
 import {hauteurBati,poser,panneau} from "./city-batiments.js";
 import {surQuai,decors} from "./city-stations.js";
@@ -40,7 +40,7 @@ for(let s=3110;s<3290;s+=2.4){const p=A.pt(s,6.4);if(enRoute(p.x,p.z,.2)||surQua
   for(let k=0;k<5;k++){const a=k*Math.PI/5,b=(k+1)*Math.PI/5,q=(t,l)=>r.en(.34*Math.cos(t),6.4+l,.02+.52*Math.sin(t));quad("plat",q(a,-.07),q(b,-.07),q(b,.07),q(a,.07),0x26292b);
     for(const l of[-.07,.07])tri("plat",r.en(0,6.4+l,.02),q(a,l),q(b,l),0x1e2123);}}
 for(let s=2992;s<3560;s+=26){const e=[7.2,6.2,8.4,9.6].find(e=>{const p=A.pt(s,e);return!enRoute(p.x,p.z,.3)&&!hauteurBati(p.x,p.z)&&distVoie(p.x,p.z)>2.4;});if(!e)continue;
-  const p=A.pt(s,e);tour(p.x,p.z,.14,.1,0,7.2,0x8d9497,8);tour(p.x,p.z,.1,.62,7.2,7.75,0x9ea5a8,10);tour(p.x,p.z,.62,.6,7.75,7.82,0xe9ecea,10);}
+  const p=A.pt(s,e);poteau(p,()=>{tour(p.x,p.z,.14,.1,0,7.2,0x8d9497,8);tour(p.x,p.z,.1,.62,7.2,7.75,0x9ea5a8,10);tour(p.x,p.z,.62,.6,7.75,7.82,0xe9ecea,10);});}
 /* barrière basse entre les voies, à quai (photo de 2020) */
 for(let s=3006;s<3078;s+=2){const m=A.pt(s+1,-1.75);if(distVoie(m.x,m.z)<1.4)continue;poutre(P(s,-1.75,.05),P(s,-1.75,.75),.07,0x23282a);for(const y of[.4,.72])poutre(P(s,-1.75,y),P(s+2,-1.75,y),.05,0x23282a);}
 
@@ -51,7 +51,7 @@ for(let s=3006;s<3078;s+=2){const m=A.pt(s+1,-1.75);if(distVoie(m.x,m.z)<1.4)con
     /* caténaire : un poteau de côté tous les 35 m */
     let haut=null;for(let s=Math.max(4,c0-400);s<c0+400&&s<ch.L-6;s+=35){if(Math.abs(s-c0)<16)continue;
       const o=[2.3,3,5].find(o=>{const p=ch.pt(s,o);return!enRoute(p.x,p.z,.3)&&distVoie(p.x,p.z)>2.1&&!hauteurBati(p.x,p.z);}),h=q(s,0,5.75);
-      if(o){poutre(q(s,o,0),q(s,o,7.2),.18,0x1b2021);poutre(q(s,o,6.4),q(s,-.2,6.4),.08,0x1b2021);}
+      if(o)poteau(ch.pt(s,o),()=>{poutre(q(s,o,0),q(s,o,7.2),.18,0x1b2021);poutre(q(s,o,6.4),q(s,-.2,6.4),.08,0x1b2021);});
       if(haut)poutre(haut,h,.03,0x1c2123);haut=h;}
     const s0=m-90,s1=m+1.5;
     for(let s=s0;s<s1-.1;s+=3){const e=Math.min(s1,s+3);quad("lit",q(s,1.32,.32),q(s,4.6,.32),q(e,4.6,.32),q(e,1.32,.32),G);quad("lit",q(s,1.4,.33),q(s,1.75,.33),q(e,1.75,.33),q(e,1.4,.33),0xe6e4dc);
