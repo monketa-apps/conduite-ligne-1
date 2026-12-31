@@ -20,7 +20,7 @@ import {planter,planterArbre} from "./vegetation.js";
       for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*(k+.5)/n,z=a[1]+(b[1]-a[1])*(k+.5)/n;
         if(procheReseau(x,z,2.2)||hauteurBati(x,z)||Math.abs(relief(x,z))>.2)continue;
         const r=Math.atan2(b[0]-a[0],b[1]-a[1]),l=L/n+.1;if([0,-.45,.45].some(k=>ASPHALTE(x+k*l*Math.sin(r),z+k*l*Math.cos(r))))continue;
-        planter("haie",{p:V(x,.5,z),w:.8,h:1,l,r,c:0x3f6b2f},"boite","boite");}}}
+        planter("haie",{p:V(x,.5,z),w:.8,h:1,l,r,c:0x3f6b2f},"boite");}}}
 }
 { /* voirie : lignes blanches sur les rues ; aucun passage ni cheminement en travers des rues et des voies */
   const BLANC=0xe9e9e2,voies=[],G=new Map(),C=30;
@@ -271,7 +271,7 @@ export const LOIRE=!L1?{lampes:[],couronnes:[],rue:[]}:(function(){
     houppiers.push({p:V(q[0],h+w*.62,q[1]),w,h:w*.86,l:w,r:hasard()*6,c:verts[hasard()*5|0]});
     for(let k=0;k<2;k++)houppiers.push({p:V(q[0]+(hasard()-.5)*w*1.1,h+w*(.35+hasard()*.5),q[1]+(hasard()-.5)*w*1.1),w:w*.62,h:w*.55,l:w*.62,r:hasard()*6,c:verts[hasard()*5|0]});
     planterArbre({p:V(q[0],h/2,q[1]),w:.3,h,l:.3,c:0x6a5440},houppiers);};
-  const buisson=(u,v,r,c)=>{const q=W(u,v);if(distVoie(q[0],q[1])<r+1.25){hasard();return;}const e={p:V(q[0],r*.55,q[1]),w:r,h:r*.75,l:r,r:hasard()*6,c};r<.3?planter("fleur",e,"facettes","losange"):planter("buisson",e);};
+  const buisson=(u,v,r,c)=>{const q=W(u,v);if(distVoie(q[0],q[1])<r+1.25){hasard();return;}const e={p:V(q[0],r*.55,q[1]),w:r,h:r*.75,l:r,r:hasard()*6,c};r<.3?planter("fleur",e,"facettes"):planter("buisson",e);};
 
   /* ---- voitures et car garés ---- */
   const auto=(u,v,cap,k,fourgon)=>{const q=W(u,v);garerVoiture(q[0],0,q[1],YU+cap,k,fourgon?"camionnette":undefined);};   // cap : 0 le long du quai, PI/2 perpendiculaire

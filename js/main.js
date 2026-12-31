@@ -111,7 +111,7 @@ function appliquerQualite(){
   /* en auto, les ombres sont la première chose retirée quand l'appareil peine vraiment */
   const p=choixGraph==="auto"&&gameState.niveau>1&&profil()==="ultra"?"standard":profil();
   $("graph").textContent="Graphismes : "+CHOIX_GRAPH[choixGraph]+(choixGraph==="auto"?" ("+CHOIX_GRAPH[p].split(" ")[0]+")":"");
-  ombres(p==="ultra"&&!reduit);choisirVegetation(p==="ultra");
+  ombres(p==="ultra"&&!reduit);choisirVegetation(p);
   /* matières réalistes : retirées pour de bon, en auto, sur un appareil qui peine (jusqu'au prochain choix du joueur) */
   if(reduit||choixGraph==="auto"&&(LOGICIEL||gameState.niveau>2))leger=true;
   matieres(p==="eco"||leger?"low":p==="ultra"?"high":"medium");

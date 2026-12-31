@@ -24,8 +24,8 @@ if(L1)(function(){
     const p=point(s,VOIE+6.4),q=point(s+3.6,VOIE+6.4);
     if(surRue(p.x,p.z)||hauteurBati(p.x,p.z))continue;
     haies.push([(p.x+q.x)/2,(p.z+q.z)/2]);
-    planter("petit",{p:V(p.x,.9,p.z),w:.28,h:1.8,l:.28,c:0x6a5440},"boite","boite");
-    {const mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,v=(s/3.6|0)%2?0x47702f:0x50792f;planter("petit",{p:V(mx,0,mz),w:1,h:1,l:1,c:v},"taille","tailleLoin");}
+    planter("petit",{p:V(p.x,.9,p.z),w:.28,h:1.8,l:.28,c:0x6a5440},"boite");
+    {const mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,v=(s/3.6|0)%2?0x47702f:0x50792f;planter("petit",{p:V(mx,0,mz),w:1,h:1,l:1,c:v},"taille");}
   }
 })();
 
@@ -123,7 +123,7 @@ if(L1){ /* l'esplanade de Bouffay à Médiathèque : dallage chaud, pelouses, ma
       if((u/4.5|0)%2===0){arbre(m[0],m[1]);}else massif(m[0],m[1],COUL[(u/9|0)%COUL.length]);}
     for(const[x,z]of[[-462,1935],[-330,1846]]){poutre([x,0,z],[x,3.6,z],.14,0x4a5056);poser(panneau("P  GLORIETTE",4.4,1.1,"#1d4f9c","#ffffff"),x,4.1,z,yaw);}
   }
-  for(const e of fleurs)planter("fleur",e,"facettes","losange");for(const e of buis)e.w<.4?planter("herbe",e,"facettes","losange"):planter("buisson",e);
+  for(const e of fleurs)planter("fleur",e,"facettes");for(const e of buis)e.w<.4?planter("herbe",e,"facettes"):planter("buisson",e);
 }
 
   { // bois : houppiers serrés, géométrie légère
@@ -135,7 +135,7 @@ if(L1){ /* l'esplanade de Bouffay à Médiathèque : dallage chaud, pelouses, ma
         const x=gx+alea()*5.5,z=gz+alea()*5.5;
         const w=3+alea()*2.2,h=w*(.9+alea()*.7);
         if(!dans(r,x,z)||rings.slice(1).some(h=>dans(h,x,z))||hauteurBati(x,z)||surLigne(x,z,w+2.5)||surFer(x,z)||dansTranchee(x,z,w))continue;
-        planter("bois",{p:V(x,h*.85,z),w,h,l:w,r:alea()*3,c:[0x3d6136,0x4c7440,0x355630,0x5a7c3b][alea()*4|0]});
+        planter("bois",{p:V(x,h*.85,z),w,h,l:w,r:alea()*3,c:[0x3d6136,0x4c7440,0x355630,0x5a7c3b][alea()*4|0]},procheReseau(x,z,16)?"boule":"facettes");
       }
     }
   }
